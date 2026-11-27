@@ -1,0 +1,72 @@
+# Runtime and delivery
+
+## Purpose
+
+Players and modders can run the same campaign across supported platforms, manipulate the same objects and replace scripts and art without rebuilding native code.
+
+## ADDED Requirements
+
+### Requirement: Engine and editable distribution
+
+Zauberer SHALL use the C11 SDL3 and OpenGL engine from `stbange/engine` under `engine/` at a reproducible revision of `main`. It SHALL ship Lua scripts, scenes, shaders, models, textures and sound in folders beside the native executable and as independently retrievable files on the web.
+
+#### Scenario: Modifying a distributed game
+
+- **WHEN** a modder changes a shipped Lua effect's duration and replaces a texture and sound, then starts a fresh campaign with those files on native or web
+- **THEN** the changes are visible and audible while the native executable or WebAssembly module retains the same checksum.
+
+### Requirement: First-person cross-platform controls and rendering
+
+Windows, Linux and macOS SHALL run a native first-person 3D game. Emscripten web SHALL provide the same game with automatically enabled touch controls on mobile devices and optional stereoscopic WebXR on supported devices. All inputs SHALL operate the same workbench, casting and ritual actions.
+
+#### Scenario: From door latch to glass receiver
+
+- **WHEN** a desktop, touch or XR player moves to the workbench, picks up a receiver, pours, sets it down and selects a known gesture from the spell UI
+- **THEN** the same target and ordered operations reach the simulation on each device. A touch player can complete the sequence by touch alone, and an XR player can point and confirm the gesture choice.
+
+#### Scenario: Winter scene
+
+- **WHEN** the player looks from a lit hearth through the frosted window
+- **THEN** meshes, sprites and voxel scenery appear through the low-resolution presentation, with a moving flame light, occluding shadows, rising smoke, distant fog and visible liquid. The journal and instrument readings remain legible.
+
+#### Scenario: Entering and leaving a headset session
+
+- **WHEN** a supported headset enters immersive mode and later exits it mid-experiment
+- **THEN** both eyes receive their correct viewpoint and controller poses can manipulate the bench. Returning to the flat screen preserves the current batch. A browser without immersive support can play in flat mode.
+
+### Requirement: Durable and recoverable saves
+
+A living save SHALL retain campaign identity, generated laws, injuries, rival state, knowledge, inventory, apparatus and unfinished operations. Restoring an earlier supported format SHALL preserve discoveries. Interrupted writes SHALL allow recovery of a living campaign. A recorded campaign death SHALL take precedence over every living checkpoint for that campaign.
+
+#### Scenario: Interrupted collection
+
+- **WHEN** the player saves mid-distillation and restarts a native process or reloads the browser
+- **THEN** the same fraction is in the same vessel, with the same quantity and next pending operation. A failed write gives a visible error and allows recovery.
+
+#### Scenario: Death takes precedence over a backup
+
+- **WHEN** the current campaign has a recorded death and a previous living backup still exists, including in a second open browser tab
+- **THEN** reload, crash recovery and stale saves cannot make the dead mage playable. Only a new campaign can start a new mage.
+
+### Requirement: Test evidence for a release
+
+Every playable release SHALL pass strict OpenSpec validation, unit tests measuring at least 95% executable-line coverage for each of Zauberer's first-party C and Lua groups, automated player-path tests and platform build checks. Untested executable files SHALL count towards the denominator.
+
+#### Scenario: A weak Lua suite
+
+- **WHEN** a candidate has 99% C unit coverage and 94.9% Lua unit coverage, or a required file is missing from the report
+- **THEN** the quality gate rejects the candidate even when the headless game test succeeds.
+
+#### Scenario: Unplayable content
+
+- **WHEN** a candidate removes the only reachable starter resource or breaks a mobile workbench action
+- **THEN** a seed or device game test fails with a reproducible case and the Pages deployment is blocked.
+
+### Requirement: Publication and attribution
+
+Source changes SHALL use the game's `main` branch. A passing web build SHALL deploy through GitHub Actions to the repository's GitHub Pages project URL, linked at the top of its README. Original code SHALL carry MIT licensing and original art and audio SHALL carry CC BY 4.0 attribution. Dependencies SHALL retain their notices.
+
+#### Scenario: Visiting the release
+
+- **WHEN** a player opens the README's first link after a successful deployment
+- **THEN** the HTTPS project URL boots Zauberer, its assets resolve under the repository subpath, and the distributed credits identify creators, sources, licenses and modifications.

@@ -1,0 +1,91 @@
+# Experimental magic
+
+## Purpose
+
+Players learn magic by manipulating materials, testing hypotheses and repeating procedures that have observable physical and magical consequences.
+
+## ADDED Requirements
+
+### Requirement: One procedure per exact effect and campaign
+
+An exact effect SHALL be identified by its physical or magical result and parameters, including target class, magnitude, reach, targeting condition, onset and duration. Each exact effect SHALL have exactly one canonical procedure per campaign, shared by all mages. Related effects with different parameters can belong to different arts. Ingredient names, costs and art labels SHALL NOT make identical outcomes distinct.
+
+#### Scenario: Detecting a duplicate
+
+- **WHEN** an alchemical and a runic candidate have the same complete heat-transfer parameters in one world
+- **THEN** the generator resolves the collision before play and exactly one procedure produces that exact effect.
+
+#### Scenario: Different reach and duration
+
+- **WHEN** a mage learns a brief immediate heat spell for a target in sight and a prepared overnight warming ritual for a distant hearth
+- **THEN** they have discovered two distinct effects in the same family. The spell cannot warm a hidden hearth. The supplied long ritual can.
+
+#### Scenario: A new campaign
+
+- **WHEN** contrasting reference seeds generate procedures for an effect whose parameters are compatible with more than one art
+- **THEN** the reference pair assigns it to different compatible arts with different recipes, and each world contains exactly one valid procedure for that effect.
+
+#### Scenario: An inconvenient discovery
+
+- **WHEN** a player follows a physically valid unpublished procedure matching the world's conditions before finding its book
+- **THEN** it works and can be recorded in the journal.
+
+### Requirement: Hands-on alchemical equipment
+
+Alchemy SHALL track the identity, quality, quantity and condition of materials in individual vessels. The player SHALL be able to connect equipment, add ingredients in order, heat, shake, split fractions, mix and distil again. Each operation SHALL act on the batch actually in the apparatus.
+
+#### Scenario: Comparing two batches
+
+- **WHEN** the player repeats a recorded route with poorer material, or reverses two order-sensitive additions, while holding other settings fixed
+- **THEN** a diagnostic observation changes and the measured yield or magical result reflects the affected condition.
+
+#### Scenario: Second distillation
+
+- **WHEN** a player collects a fraction, mixes it with the specified reagent and runs it through the still again
+- **THEN** the second receiver contains the result of that mixture, with measured quantities accounting for the residue, collected liquid and losses.
+
+### Requirement: Spell composition from known choices
+
+The casting UI SHALL offer every word, gesture and focus pattern the mage knows in its category. The player SHALL select these by mouse click, tap or keyboard navigation, interleaving ingredients in the learned order. Correct casting SHALL produce an immediate, short-lived effect on a target in sight. Casting SHALL require neither text entry, speech, drawing nor physical performance of the chosen gesture or focus pattern.
+
+#### Scenario: All four elements
+
+- **WHEN** the player selects the correct word, gesture and focus pattern but presents an ingredient at the wrong step
+- **THEN** the cast misses the intended effect and yields a perceptible clue. Committing the correct order with a visible target applies the short effect immediately.
+
+#### Scenario: An honest selection list
+
+- **WHEN** a mage knows three gestures and opens the gesture selector for a spell that accepts one of them
+- **THEN** all three are available, with no disclosure of the correct choice. Clicking, tapping and navigating with arrow keys and confirming produce the same selection.
+
+### Requirement: Spatial ritual circles and runes
+
+Rituals SHALL evaluate glyph identity, position, facing, connectivity and the relative geometry defined in the procedure. Runes SHALL be usable both on a ritual surface and on a physical component.
+
+#### Scenario: The compass mark
+
+- **WHEN** an outward-facing glyph in an otherwise complete circle is reversed, then corrected
+- **THEN** the relevant arc first fails to conduct and then conducts. Moving the whole layout together preserves a relative-only ritual. An explicitly north-bound ritual still requires its indicated bearing.
+
+### Requirement: Summoning, herbalism and enchantment
+
+Each of these arts SHALL have performable operations, dependencies and observable outcomes. The condition of a harvested specimen, the compatibility of an enchanted substrate and the terms of a summoned being's agreement SHALL affect the result.
+
+#### Scenario: Trace the origin of a failed enchantment
+
+- **WHEN** the mage compares two identical supports fitted with fresh and spoiled fictional herb preparations
+- **THEN** the recorded difference in condition explains the measured difference in charge retention for a procedure sensitive to freshness.
+
+#### Scenario: A spirit's terms
+
+- **WHEN** a complete summoning circle invites a spirit, and the player accepts its stated upkeep
+- **THEN** the spirit performs the agreed action while the terms hold, and signals its departure when they lapse.
+
+### Requirement: Building magical and mechanical apparatus
+
+The player SHALL assemble, inspect, operate and repair mundane and enchanted components through common physical connections. Inputs, outputs, capacity, upkeep and failure SHALL be observable for both.
+
+#### Scenario: Mechanism and enchantment in one machine
+
+- **WHEN** the player fits a rune actuator to a bellows linkage and engages it
+- **THEN** the bellows produce the same airflow as an equivalent hand stroke. Breaking the link interrupts the flow. Repair restores it.

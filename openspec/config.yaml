@@ -1,0 +1,20 @@
+schema: spec-driven
+
+context: |
+  Zauberer is a first-person game about learning magic through physical experiments.
+  A mage's motive comes from player interaction before campaign generation.
+  Generate exactly one procedure per exact effect in each campaign. Related
+  effects with different parameters can belong to different arts. Casting is
+  immediate, short-lived and limited to sight. Long rituals can reach far and last.
+  Select words, gestures and focus patterns from all known choices in the UI.
+  Model ordinary science consistently, with scarce materials, lasting injury
+  and permanent death. Death ends the campaign. The next mage gets a new vow
+  interaction and a newly generated world. AI mages advance with spent game time.
+  Six visitable realms influence the human world. Fulfilling the vow allows continued play.
+  Use stbange/engine from main under engine/, C11, SDL3, OpenGL and external
+  Lua 5.1 scripts. Ship editable assets next to the executable.
+  Target Windows, Linux, macOS, Emscripten web with automatic mobile touch
+  controls, and WebXR. Publish the web game from main using GitHub Pages.
+  First-party C and Lua each require at least 95% unit-test line coverage.
+  Automated game tests exercise the normal player actions.
+  Original code is MIT. Original art, including audio, is CC BY 4.0.
