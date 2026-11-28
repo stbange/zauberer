@@ -56,6 +56,10 @@ function Stair.force(h)
 end
 
 local function at_landing(s)
+    if GreatTower.inside(s) and not s.tower.flight then
+        if s.tower.floor==2 then return "lower" end
+        if s.tower.floor==GreatTower.kitchen then return "upper" end
+    end
     if not s.stair then return nil end
     local a=s.stair.angle
     if a<=.51 then return "upper" end

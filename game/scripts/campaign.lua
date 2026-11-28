@@ -36,10 +36,13 @@ local function newest(store,restore)
     return best,selected
 end
 
-local function install(s)
+local function install(s,morning)
     Parish.install(s.world)
     Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s)
     Packs.install(s);Priority.install(s);Scriptorium.install(s);Waypact.install(s);Inkbench.install(s)
+    GreatTower.install(s)
+    TowerHouse.install(s,morning)
+    Civilization.install(s)
 end
 
 function Campaign.resume(store)
@@ -49,7 +52,7 @@ function Campaign.resume(store)
     return s,head and head.slot
 end
 
-function Campaign.birth(seed, vow, price, store)
+function Campaign.birth(seed, vow, price, store, tower_version, morning)
     local previous = newest(store)
     local rev = previous and previous.rank or 0
     if previous then
@@ -57,14 +60,14 @@ function Campaign.birth(seed, vow, price, store)
         if seed==previous.seed then seed=seed%1000000000+1 end
     end
     local s = {version=1, id=tostring(seed) .. "_" .. (rev+1), rev=rev,
-        world=World.generate(seed, vow, price), life=Life.start(),
+        world=World.generate(seed, vow, price,tower_version), life=Life.start(),
         stock=Archive.stores(),
         tools={condenser=false, anchor=false}, notes={}, discoveries={}, spell={},
         circle={"","",""}, facing=1, batch=Practice.new_batch(),
         outside=false, x=0.15, z=2.0, yaw=0, pitch=-4, trip=0, covered=false,
         kettle=Life.water(0.25, 20), rival_claim=false, loans=0}
     s.life.charge = 4320000 + 6000
-    install(s)
+    install(s,morning)
     return s
 end
 
@@ -90,17 +93,22 @@ end
 
 function Campaign.spend(s, seconds, outside)
     if outside==nil then outside=s.outside end
+    if Overland.active(s) and s.land.room then outside=false end
     Life.spend(s.life,seconds,outside,function()
         local magic=FieldMagic.before(s)
         local event=Workshop.before(s)
+        local house=TowerHouse.before(s)
+        if house then event=math.min(event or house,house) end
         if magic then event=math.min(event or magic,magic) end
         return s.pulse and math.min(s.pulse.remaining,event or 60) or event
     end,function(dt)
         Practice.advance_heat(s,dt)
         Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt)
         Scriptorium.advance(s);Waypact.advance(s,dt);Inkbench.advance(s,dt)
+        if dt>0 then TowerHouse.advance(s,dt) end
     end)
     Observatory.settle(s)
+    Civilization.advance(s)
     if s.life.rival_seconds >= 10800 and not s.rival_claim then
         s.rival_claim = true
         Practice.note(s, "rival_claim")
@@ -109,6 +117,9 @@ end
 
 local function finish(s,message)
     if message=="parish_travel" then Parish.finish(s) end
+    if message=="tower_travel" then GreatTower.finish(s) end
+    if message=="land_travel" then Overland.finish(s) end
+    if message=="vow_kept" and not s.life.dead then Civilization.fulfil(s) end
     if message=="slept" then Workshop.end_night(s) end
     if message=="ritual_ok" then
         -- Older pending saves already credited the discovery when the vigil began.
@@ -140,15 +151,8 @@ function Campaign.act(s, action, value, limit)
         if keeper and keeper.health==0 then return "field_keeper_injured",0 end
     end
     local b, stock, msg, seconds = s.life, s.stock, "not_ready", 0
-    if action == "wood" then
-        if Practice.take(stock, "wood", 1) then b.fuel=b.fuel+0.6; msg,seconds="wood_added",20 else msg="empty" end
-    elseif action == "light" then
-        if b.lit then msg="already_lit"
-        elseif b.fuel <= 0 then msg="need_wood"
-        elseif not b.draft then msg="need_draft"
-        elseif Practice.take(stock, "tinder", 1) then b.lit=true; msg,seconds="new_flame",25 else msg="empty" end
-    elseif action == "draft" then
-        b.draft=not b.draft; msg,seconds=b.draft and "draft_open" or "draft_shut",4
+    if action=="wood" or action=="light" or action=="draft" then
+        msg,seconds=Life.fire(b,stock,action)
     elseif action == "water" then
         if Practice.take(stock,"water",0.25) then
             b.pot.mass=b.pot.mass+0.25; b.pot.energy=b.pot.energy+Life.water(0.25,4).energy
@@ -169,6 +173,16 @@ function Campaign.act(s, action, value, limit)
         msg,seconds=Life.drink_pot(b)
     elseif action=="parish_travel" then
         msg,seconds=Parish.begin(s,value)
+    elseif action=="land_walk" and GreatTower.inside(s) and s.tower.floor==GreatTower.foot and not s.tower.flight then
+        msg,seconds=Overland.enter(s)
+    elseif action=="land_enter" and Overland.active(s) then
+        msg,seconds=Overland.cross_gate(s)
+    elseif action=="land_travel" and Overland.active(s) then
+        msg,seconds=Overland.journey(s,value)
+    elseif action=="land_parcel" and Overland.active(s) then
+        msg,seconds=Overland.parcel(s,value)
+    elseif action=="land_hall" and Overland.active(s) then
+        msg,seconds=Overland.room(s,value~=false,value)
     elseif action=="wait" or action=="sleep" or action=="dusk" or action=="sunrise" then
         local sleeping=action=="sleep" or action=="sunrise"
         if sleeping then Workshop.begin_night(s) end
@@ -256,7 +270,9 @@ function Campaign.act(s, action, value, limit)
         if FieldMagic.protect(s,"scald") then msg,seconds="field_ward_used",60
         else Life.injure(b,"scald",172800); msg,seconds="wrist",60 end
     else
-        msg,seconds=Inkbench.act(s,action,value)
+        msg,seconds=TowerHouse.act(s,action,value)
+        if not msg then msg,seconds=Civilization.act(s,action,value) end
+        if not msg then msg,seconds=Inkbench.act(s,action,value) end
         if not msg then msg,seconds=Waypact.act(s,action,value) end
         if not msg then msg,seconds=Stair.act(s,action,value) end
         if not msg then msg,seconds=Observatory.act(s,action,value) end

@@ -42,6 +42,25 @@ function Life.start()
         ritual_seconds=0, charge=0, rival_seconds=0}
 end
 
+function Life.fire(body,stock,action)
+    if action=="wood" then
+        if not Practice.take(stock,"wood",1) then return "empty",0 end
+        body.fuel=body.fuel+.6
+        return "wood_added",20
+    elseif action=="light" then
+        if body.lit then return "already_lit",0 end
+        if body.fuel<=0 then return "need_wood",0 end
+        if not body.draft then return "need_draft",0 end
+        if not Practice.take(stock,"tinder",1) then return "empty",0 end
+        body.lit=true
+        return "new_flame",25
+    elseif action=="draft" then
+        body.draft=not body.draft
+        return body.draft and "draft_open" or "draft_shut",4
+    end
+    return "not_ready",0
+end
+
 function Life.injure(body,kind,seconds)
     if body.injury<seconds then
         body.injury=seconds;body.wound=kind;body.support=0

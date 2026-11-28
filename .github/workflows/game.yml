@@ -116,6 +116,8 @@ jobs:
           subprocess.run([sys.executable,'tests/test_content_pack.py','--game',str(game),
                           '--report','campaign-records/lamplighter.json'],check=True)
           subprocess.run([sys.executable,'tests/test_field_magic.py','--game',str(game)],check=True)
+          subprocess.run([sys.executable,'tests/test_expansion.py','--game',str(game),
+                          '--report','campaign-records/expansion.json'],check=True)
           subprocess.run([sys.executable,'tests/handling_controls.py','--game',str(game),'--save','build/qa-bench',
                           '--report','campaign-records/handling.json'],check=True)
       - uses: actions/upload-artifact@v4
@@ -228,6 +230,7 @@ jobs:
           python3 tools/playtest.py --web dist/zauberer --witness-dir campaign-records --bench-save build-web/qa-bench --bed-save build-web/qa-bed
           python3 tests/test_content_pack.py --web dist/zauberer --report campaign-records/lamplighter.json
           python3 tests/test_field_magic.py --web dist/zauberer
+          python3 tests/test_expansion.py --web dist/zauberer --report campaign-records/expansion.json
           python3 tests/handling_controls.py --web dist/zauberer --save build-web/qa-bench --report campaign-records/handling.json
       - uses: actions/upload-artifact@v4
         with:
@@ -240,6 +243,7 @@ jobs:
           python -m pip install playwright==1.56.0 'Pillow>=10,<14'
           python tests/browser_game.py --dist dist/zauberer --screenshots artifacts
           python tests/browser_tower_lights.py --dist dist/zauberer --screenshots artifacts
+          python tests/browser_expansion.py --dist dist/zauberer --screenshots artifacts
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
           python tests/browser_frame_capture.py --dist dist/zauberer
           python tests/browser_stride.py --dist dist/zauberer --save build-web/qa-bench --out artifacts/point-to-floor.json

@@ -10,6 +10,10 @@ function Survey.place(s)
         return (f.kind=="realm" and "realm." or "frontier.")..f.axis
     end
     if s.stair then return "loc.stair" end
+    if GreatTower.inside(s) then
+        return s.tower.flight and "loc.tower_landing" or "floor."..GreatTower.level(s)[1]
+    end
+    if Overland.active(s) then return "loc.overland" end
     return s.outside and "place."..s.world.village or "tower"
 end
 local rooms={{"window",0,-3.75},{"hearth",-3.2,-.7},{"bench",3.04,-1.3},{"case",0,1},
@@ -28,6 +32,8 @@ end
 
 local function fixed_landmarks(s)
     if s and s.stair then return Stair.landmarks(s) end
+    if GreatTower.inside(s) then return GreatTower.landmarks(s) end
+    if Overland.active(s) then return Overland.landmarks(s) end
     if s and s.field.kind~="valley" then
         local p=RealmArt.points
         return {{"r_entry",p.entrance.x,p.entrance.z},{"r_record",p.record.x,p.record.z},{"r_gate",p.threshold.x,p.threshold.z}}
@@ -68,6 +74,18 @@ function Survey.read(s,ui,t)
     if s.stair then
         x0,x1,z0,z1=Stair.x-4.2,Stair.x+4.2,Stair.z-4.2,Stair.z+4.2
         for i=0,Stair.steps do road[#road+1]={Stair.point(i*Stair.turn/Stair.steps)} end
+    elseif GreatTower.inside(s) then
+        local r=GreatTower.level(s)[3]
+        x0,x1,z0,z1=-r,r,-r,r
+        if s.tower.flight then
+            local f=GreatTower.flight(s.tower.flight.lower,s.tower.flight.lane)
+            for i=0,20 do road[i+1]={GreatTower.point(f,i/20)} end
+        end
+    elseif Overland.active(s) then
+        local x,z=Overland.position(s)
+        local ox,oz=x-ui.x,z-ui.z
+        x0,x1,z0,z1=ui.x-80,ui.x+80,ui.z-80,ui.z+80
+        for i,node in ipairs(s.world.landscape.road) do road[i]={node[1]-ox,node[2]-oz} end
     elseif s.field.kind~="valley" then
         local p=RealmArt.points
         road={{p.entrance.x,p.entrance.z},{150,-174},{150,-184},{p.threshold.x,p.threshold.z}}
@@ -90,6 +108,14 @@ function Survey.read(s,ui,t)
     if s.stair then
         local y=Stair.floor(s.stair.angle)
         readings[#readings+1]=string.format(t("stair.plan"),-y,CraftCatalog.lift.height_m+y)
+    end
+    if GreatTower.inside(s) then
+        readings[#readings+1]=string.format(t("tower.level_reading"),t(Survey.place(s)),
+            GreatTower.height(s)+Parish.tower_height,TowerHouse.temperature(s))
+    end
+    if Overland.active(s) then
+        local x,z=Overland.position(s)
+        readings[#readings+1]=string.format(t("land.survey"),x,z,t("biome."..Overland.biome(s.world,x,z)),Overland.danger(s))
     end
     for _,node in ipairs(points) do
         local mark=position(node[2],node[3])

@@ -4,6 +4,8 @@ Stride = {}
 local radius, reach, spacing = .18, 3.5, .075
 
 function Stride.clear(s,x,z,angle)
+    if GreatTower.inside(s) then return GreatTower.clear(s,x,z,angle,radius) end
+    if Overland.active(s) then return Overland.clear(s,x,z,radius) end
     if s and s.stair then
         local a=Stair.step(angle,x,z,radius)
         return a~=nil,a
@@ -12,7 +14,21 @@ function Stride.clear(s,x,z,angle)
     return TowerArt.walkable(x,z,s and s.outside or false,radius,s and FieldMagic.crosses_water(s))
 end
 
+function Stride.position(s)
+    if s and s.stair then return s.stair.angle end
+    if GreatTower.inside(s) and s.tower.flight then return s.tower.flight.t end
+end
+
+function Stride.set_position(s,value)
+    if s.stair then s.stair.angle=value
+    else s.tower.flight.t=value end
+end
+
 local function floor_at(s,x,z)
+    if GreatTower.inside(s) and s.tower.flight then
+        if Stride.clear(s,x,z,Stride.position(s)) then return GreatTower.height(s,x,z) end
+        return nil
+    end
     if s.stair then
         local angle=Stair.step(s.stair.angle,x,z,radius)
         if angle then return Stair.floor(angle) end
@@ -28,7 +44,7 @@ local function destination(s,x,z)
     local distance=math.sqrt(dx*dx+dz*dz)
     if distance<.25 or distance>reach then return end
     local steps=math.ceil(distance/spacing)
-    local a=s.stair and s.stair.angle
+    local a=Stride.position(s)
     for i=1,steps do
         local clear,angle=Stride.clear(s,s.x+dx*i/steps,s.z+dz*i/steps,a)
         if not clear then return end
@@ -74,7 +90,9 @@ function Stride.mark(point,s)
         mesh=mesh or eng.asset.load_mesh("assets/meshes/landing-ring.glb")
         marker=eng.scene.spawn("xr_landing_ring")
         eng.scene.set_mesh(marker,mesh,paint)
-        eng.scene.set_pocket(marker,s.stair and StairArt.pocket() or TowerArt.view_pocket(s))
+        local pocket=s.stair and StairArt.pocket() or GreatTower.inside(s) and GreatTowerArt.pocket()
+            or Overland.active(s) and OverlandArt.pocket() or TowerArt.view_pocket(s)
+        eng.scene.set_pocket(marker,pocket)
     end
     -- The parish road's packed snow is 41 mm above the surrounding terrain mesh.
     local lift=s.stair and .12 or (s.outside and s.field.kind=="valley" and .055 or .035)

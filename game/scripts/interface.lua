@@ -56,7 +56,7 @@ local function set_region(s,ascending)
         ui.x,ui.z,ui.yaw=at.x,at.z,ascending and 180 or 0
     else
         RealmArt.hide()
-        local bank=TowerArt.landmarks.specimen
+        local bank=Overland.active(s) and Overland.poi(s,"specimen") or TowerArt.landmarks.specimen
         ui.x,ui.z,ui.yaw=bank.x,bank.z+0.5,180
     end
     ui.pitch=-3;s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
@@ -69,8 +69,9 @@ local function act(name,value)
     s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
     local was,old_level=s.field.kind,s.field.level
     local origin=ui.mode
-    local message, seconds = Campaign.act(s,name,value,900)
-    local journey=name=="parish_travel" and seconds>0
+    local budget=name=="tower_route" and 60 or 900
+    local message, seconds = Campaign.act(s,name,value,budget)
+    local journey=seconds>0 and (name=="parish_travel" or message=="land_travel" or message=="tower_travel")
     if journey or s.x~=ui.x or s.z~=ui.z then read_pose(s);ui.footsteps=0 end
     local feedback=message
     if s.life.dead and (message=="ritual_ok" or message=="cast_ok") then
@@ -83,7 +84,8 @@ local function act(name,value)
     if s.pending then
         s.pending.return_to=(moved or journey) and "walk" or origin
         menu("working")
-    elseif journey then menu("walk")
+    elseif journey or message=="tower_crossed" or message=="tower_travel"
+        or message=="land_departed" or message=="land_arrived" or message=="land_room" then menu("walk")
     end
     if message=="vow_kept" then menu("victory") end
     ScriptoriumUI.sound(s,message)
@@ -113,7 +115,7 @@ local function target()
             if worth > score then best, score = p[1],worth end
         end
     end
-    if not ui.run and best ~= "case" then return nil end
+    if not ui.run and best~="case" and best~="hearth" then return nil end
     return best
 end
 
@@ -155,8 +157,9 @@ local function seq_text(s)
 end
 local function progress(s)
     local body=s.life
+    local ambient=s.stair and Stair.temperature(s) or GreatTower.inside(s) and TowerHouse.temperature(s) or body.room
     return fmt(s.stair and "status.stair" or "status.reading",math.floor(body.seconds/86400)+1,
-        math.floor((body.seconds/3600+7)%24),math.floor(body.seconds/60)%60,s.stair and Stair.temperature(s) or body.room)
+        math.floor((body.seconds/3600+7)%24),math.floor(body.seconds/60)%60,ambient)
 end
 
 function menus.walk()
@@ -188,20 +191,29 @@ function menus.price()
 end
 
 function menus.oath()
+    local function accept(tower_version)
+        local seed=math.floor(eng.math.range(1,1000000000))
+        ui.run=Campaign.birth(seed,ui.vow,ui.price,eng.save,tower_version,ui.morning)
+        ui.morning=nil
+        ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
+        local w=ui.run.world
+        if not ui.run.tower then TowerArt.reveal(w.scenery,w.copyhouse,w.distance.village) end
+        notify("vow");commit();menu("walk")
+    end
     return t("oath.title"),t("vow."..ui.vow..".promise").."\n"..t("price."..ui.price..".line"),{
-        button(t("do.vow"),function()
-            local seed=math.floor(eng.math.range(1,1000000000))
-            ui.run=Campaign.birth(seed,ui.vow,ui.price,eng.save)
-            ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
-            local w=ui.run.world
-            TowerArt.reveal(w.scenery,w.copyhouse,w.distance.village)
-            notify("vow"); commit(); menu("walk")
-        end),link("case","do.reconsider")}
+        button(t("do.vow"),function() accept(nil) end),link("case","do.reconsider"),
+        button(t("do.vow_tower"),function() accept(GreatTower.version) end)}
 end
 
 function menus.window()
     local s=ui.run
     local village=t("place."..s.world.village)
+    if GreatTower.inside(s) then
+        village=Civilization.site_name(s.world,Overland.site(s.world,"parish"),t)
+        local reading=fmt("land.outlook",Parish.tower_height,s.world.distance.sight/1000,s.world.distance.village/1000)
+        return village,reading.."\n"..Notebook.history(s,t),
+            {action("tower_shutters","do.shutters"),link("chronicle")}
+    end
     return village,fmt("parish.outlook",Parish.tower_height, s.world.distance.village/1000).."\n"
         ..Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
         {button(t("do.observe"),function() Practice.note(s,"observation",tostring(s.world.village)); Campaign.spend(s,60); commit(); notify("observed") end),
@@ -209,6 +221,29 @@ function menus.window()
 end
 
 function menus.hearth()
+    if not ui.run then
+        ui.morning=ui.morning or {life=Life.start(),stock=Archive.stores()}
+        local morning=ui.morning
+        local b=morning.life
+        local options={}
+        for _,id in ipairs({"wood","light","draft"}) do
+            local fire_action=id
+            options[#options+1]=button(t("do."..id),function()
+                local message,seconds=Life.fire(b,morning.stock,fire_action)
+                Life.spend(b,seconds,false)
+                notify(message)
+            end)
+        end
+        return t("loc.hearth"),fmt("hearth.body",b.fuel,morning.stock.wood,t(b.lit and "flame" or "embers"),
+            t(b.draft and "open" or "closed")),options
+    end
+    if GreatTower.inside(ui.run) and ui.run.tower.floor==GreatTower.bedroom then
+        local fire=ui.run.tower.bedfire
+        return t("loc.hearth"),fmt("hearth.body",fire.fuel,ui.run.stock.wood,t(fire.lit and "flame" or "embers"),
+            t(fire.draft and "open" or "closed")),{
+            action("tower_fire","do.wood","wood"),action("tower_fire","do.light","light"),
+            action("tower_fire","do.draft","draft"),action("wait")}
+    end
     local b=ui.run.life
     return t("loc.hearth"),fmt("hearth.body",b.fuel,ui.run.stock.wood,
         t(b.lit and "flame" or "embers"),t(b.draft and "open" or "closed")),
@@ -452,12 +487,17 @@ function menus.working()
     if journey then
         return t("loc.parish_travel"),fmt("parish.working",journey.metres/1000,(p.total-p.remaining)/60,p.total/60),{}
     end
+    if p.message=="tower_travel" then
+        local route=ui.run.tower.route
+        return t("loc.tower_index"),fmt("tower.route_progress",t("floor."..GreatTower.floors[route.floor][1]),
+            route.metres,p.total-p.remaining,p.total),{}
+    end
     return t("loc.working"),fmt("working.body",math.floor((p.total-p.remaining)/60),math.ceil(p.total/60)),{}
 end
 function menus.death()
     return t("death.title"),t("death.body"),{button(t("do.rebegin"),function()
         if not commit() then return end
-        ui.run=nil; ui.vow=nil; ui.price=nil
+        ui.run=nil; ui.vow=nil; ui.price=nil;ui.morning=nil
         ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
         RealmArt.hide();TowerArt.reset(); ui.notice=""; menu("walk")
     end)}
@@ -487,6 +527,8 @@ ArchiveUI.attach(menus,ui,t,fmt,link,action,button,menu)
 for _,pack in ipairs(Packs.ordered) do
     if pack.attach then pack.attach(menus,ui,t,fmt,link,action,button,menu,back_to) end
 end
+GreatTowerUI.attach(menus,ui,t,fmt,link,action,button,menu)
+CivilizationUI.attach(menus,ui,t,fmt,link,action,button)
 
 function ui.choose(index)
     local job=RealmArt.transfer
@@ -496,7 +538,12 @@ function ui.choose(index)
         end
         return false
     end
-    if ui.run and ui.run.pending then return false end
+    if ui.run and ui.run.pending then
+        if index~=-2 or ui.run.pending.message~="tower_travel" or not ui.run.tower.route.legs then return false end
+        GreatTower.interrupt(ui.run)
+        read_pose(ui.run);commit();menu("walk")
+        return true
+    end
     if index==-2 then
         if ui.mode=="death" then return false end
         local parent=(ui.mode=="circle" and ui.circle_origin) or (ui.mode=="spell" and ui.spell_origin)
@@ -550,12 +597,13 @@ function ui.init()
     ui.notice=""; ui.elapsed=0; ui.footsteps=0; ui.wind=0; ui.crackle=0;ui.dirty=false;ui.distance_since_save=0
     local s=ui.run
     ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
+    ui.morning=nil
     TowerArt.build()
     ObservatoryArt.build()
     LunarArt.build()
     InstrumentArt.build()
     if s and not s.life.dead then
-        TowerArt.reveal(s.world.scenery,s.world.copyhouse,s.world.distance.village)
+        if not s.tower then TowerArt.reveal(s.world.scenery,s.world.copyhouse,s.world.distance.village) end
         if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level) end
         if s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds,true) end
         read_pose(s)
@@ -568,6 +616,18 @@ end
 
 function ui.camera()
     local s=ui.run
+    GreatTowerArt.sync(s)
+    OverlandArt.sync(s)
+    if GreatTower.inside(s) or Overland.active(s) then
+        local floor=Practice.floor_height(s,ui.x,ui.z)
+        local pocket=GreatTower.inside(s) and GreatTowerArt.pocket() or OverlandArt.pocket()
+        if GreatTower.inside(s) and s.tower.floor==6 and ui.mode=="gauge" and not eng.xr.is_active() then
+            InstrumentArt.read_receiver(s.batch.receiver,floor,pocket)
+            return
+        end
+        eng.camera.set(ui.x,floor+1.62+FieldMagic.height(s),ui.z,ui.pitch,ui.yaw,0,pocket)
+        return
+    end
     if s and not eng.xr.is_active() then
         if not s.outside and not s.stair and (ui.mode=="circle" or ui.mode=="slate" or ui.mode=="slate_socket" or ui.mode=="glyphs") then
             InstrumentArt.read_slate();return
@@ -617,13 +677,19 @@ local function account_move(s,ox,oz,previous_y,settle)
     FieldMagic.moved(s,travelled)
     ui.footsteps=ui.footsteps+travelled
     if ui.footsteps>=1 or (settle and ui.footsteps>0) then
-        Campaign.spend(s,ui.footsteps*(s.outside and 4 or 1))
+        local measured=GreatTower.inside(s) or Overland.active(s)
+        local seconds=measured and GreatTower.walk_seconds(s,ui.footsteps) or ui.footsteps*(s.outside and 4 or 1)
+        Campaign.spend(s,seconds)
         if s.x~=ui.x or s.z~=ui.z then read_pose(s);ui.dirty=true end
         ui.distance_since_save=ui.distance_since_save+ui.footsteps
         ui.footsteps=0
         if s.life.dead then commit();menu("death")
         elseif ui.distance_since_save>=20 then commit() end
     end
+end
+
+local function recenter(s)
+    if Overland.active(s) and Overland.rebase(s) then read_pose(s);ui.dirty=true end
 end
 
 function ui.blink(phase,x,y,z,dx,dy,dz)
@@ -641,14 +707,18 @@ function ui.blink(phase,x,y,z,dx,dy,dz)
     local start_x,start_z=ui.x,ui.z
     for i=1,target.steps do
         local ox,oz=ui.x,ui.z
-        local a=s.stair and s.stair.angle
+        local a=Stride.position(s)
         local previous_y=Practice.floor_height(s,ox,oz)
         ui.x=start_x+(target.x-start_x)*i/target.steps
         ui.z=start_z+(target.z-start_z)*i/target.steps
-        if a then s.stair.angle=Stair.step(a,ui.x,ui.z,.18) end
+        if a then
+            local _,next_position=Stride.clear(s,ui.x,ui.z,a)
+            Stride.set_position(s,next_position)
+        end
         account_move(s,ox,oz,previous_y,i==target.steps)
         if s.life.dead then return end
     end
+    recenter(s)
     commit();ui.camera()
 end
 
@@ -658,9 +728,11 @@ function ui.update(dt)
     local s=ui.run
     if s and s.pending then
         local p=s.pending
-        Campaign.continue(s,900);ui.dirty=true
+        if p.message=="tower_travel" and eng.input.pressed("back") then ui.choose(-2);return end
+        Campaign.continue(s,p.message=="tower_travel" and math.max(1,dt*360) or 900);ui.dirty=true
         if not s.pending then
-            if p.message=="parish_travel" or p.message=="field_cast" then read_pose(s) end
+            if p.message=="parish_travel" or p.message=="field_cast" or p.message=="tower_travel"
+                or p.message=="land_travel" then read_pose(s) end
             if p.message~="ritual_ok" or not s.life.dead then
                 notify(p.message)
                 if p.message=="ritual_ok" and Sounds.magic_resonance then eng.audio.play(Sounds.magic_resonance) end
@@ -684,13 +756,16 @@ function ui.update(dt)
             local ox,oz=ui.x,ui.z
             local previous_y=Practice.floor_height(s,ox,oz)
             local function clear(x,z)
-                local allowed,a=Stride.clear(s,x,z,s and s.stair and s.stair.angle)
-                if a then s.stair.angle=a end
+                local allowed,a=Stride.clear(s,x,z,Stride.position(s))
+                if a then Stride.set_position(s,a) end
                 return allowed
             end
             if clear(ui.x+dx,ui.z) then ui.x=ui.x+dx end
             if clear(ui.x,ui.z+dz) then ui.z=ui.z+dz end
-            if s then account_move(s,ox,oz,previous_y,false) end
+            if s then
+                account_move(s,ox,oz,previous_y,false)
+                recenter(s)
+            end
         end
     elseif eng.input.pressed("next") then ui.choose(-6)
     elseif eng.input.pressed("previous") then ui.choose(-5)
@@ -698,11 +773,14 @@ function ui.update(dt)
     ui.camera()
     local pot=s and s.life.pot
     local ice_share=pot and pot.mass>0 and 1-Life.liquid(pot)/pot.mass or 0
-    TowerArt.update(s and s.life.lit or false,ui.elapsed,pot and pot.mass or .25,ice_share)
+    local fire=s and s.life or ui.morning and ui.morning.life
+    TowerArt.update(fire and fire.lit or false,ui.elapsed,pot and pot.mass or .25,ice_share)
     if s and not s.life.dead and not region(s) then
-        TowerArt.shutters(s.life.shutters);TowerArt.solar(s.world,s.life.seconds)
-        TowerArt.wood_stack(Atlas.woodlot(s));TowerArt.guild_seal(s.priority.first)
-        TowerArt.shadow_rule(s);TowerArt.scribe(s)
+        TowerArt.shutters(s.life.shutters);TowerArt.solar(Overland.sky_world(s),s.life.seconds)
+        if not s.tower then
+            TowerArt.wood_stack(Atlas.woodlot(s));TowerArt.guild_seal(s.priority.first)
+            TowerArt.shadow_rule(s);TowerArt.scribe(s)
+        end
     elseif s and not s.life.dead and s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds) end
     StairArt.sync(s,ui.elapsed)
     WayArt.sync(s,ui)
@@ -720,8 +798,12 @@ function ui.update(dt)
             eng.audio.play(Sounds["realm_"..s.field.axis]);ui.wind=periods[s.field.axis]
         else eng.audio.play(Sounds.winter_wind); ui.wind=8 end
     end
-    if s and s.life.lit and not s.outside then
+    local tower_fire=GreatTower.inside(s) and GreatTower.visible_fire(s)
+    if tower_fire or (s and not s.tower and s.life.lit and not s.outside) then
         ui.crackle=ui.crackle-dt
-        if ui.crackle<=0 then eng.audio.play(Sounds.hearth_crackle,-3.2,0.7,-0.7); ui.crackle=5.5 end
+        if ui.crackle<=0 then
+            eng.audio.play(Sounds.hearth_crackle,-3.2,(tower_fire and GreatTower.base(tower_fire) or 0)+.7,-.7)
+            ui.crackle=5.5
+        end
     end
 end

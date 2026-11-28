@@ -24,6 +24,7 @@ function Parish.duration(s,destination)
     local outward=destination=="village"
     local cistern=outward and s.stair or destination=="cistern"
     local rise=Parish.tower_height-(cistern and CraftCatalog.lift.height_m or 0)
+    if s.tower then rise=0 end
     local speed=Life.trail_speed(s.life)/(1+Atlas.load(s)*.045)
     local stairs=math.ceil(rise/(speed*(outward and .39 or .31)))
     local road=math.ceil(s.world.distance.village/(.92*speed))
@@ -60,10 +61,21 @@ function Parish.finish(s)
     if s.life.dead then return end
     local note=Practice.note(s,"parish_travel",leg.destination)
     note.metres,note.minutes=leg.metres,(s.life.seconds-leg.started)/60
+    if leg.destination=="village" and s.world.landscape then
+        local site=Overland.site(s.world,"parish")
+        Overland.place(s,site.x,site.z+4.5)
+    end
     if leg.destination=="tower" then
+        s.land=nil
         s.outside=false;s.carrying_condenser=false;Atlas.unload_wood(s)
-        s.x,s.z,s.yaw,s.pitch=0,2.95,0,-3
+        if s.tower then GreatTower.arrive(s,GreatTower.foot)
+        else s.x,s.z,s.yaw,s.pitch=0,2.95,0,-3 end
     elseif leg.destination=="cistern" then
-        s.x,s.z,s.yaw=Stair.enter(s,true);s.pitch=-8
+        s.land=nil
+        if s.tower then
+            s.outside=false;GreatTower.arrive(s,2)
+        else
+            s.x,s.z,s.yaw=Stair.enter(s,true);s.pitch=-8
+        end
     end
 end

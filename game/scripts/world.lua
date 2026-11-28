@@ -101,7 +101,7 @@ function World.index(laws)
     return registry
 end
 
-function World.generate(seed, vow, price)
+function World.generate(seed, vow, price, tower_version)
     local origin
     for i, id in ipairs(World.vows) do if id == vow then origin = i end end
     assert(origin, "Unknown vow")
@@ -126,7 +126,12 @@ function World.generate(seed, vow, price)
     local world={version=3, seed=seed, vow=vow, price=price, village=history(8),
         witness=history(8), faction=history(8), rival=history(4), scenery=history(1000000),
         laws=laws, axes={heaven=0, order=0, magic=0}}
+    world.tower_version=tower_version
     Parish.install(world)
+    if tower_version==GreatTower.version then
+        Overland.init(world)
+        Civilization.generate(world)
+    end
     CraftCatalog.extend(world);Packs.extend(world)
     Atlas.generate(world);Archive.generate(world);Scriptorium.extend(world);Waypact.extend(world);Inkbench.extend(world)
     return world

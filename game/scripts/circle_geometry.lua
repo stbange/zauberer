@@ -66,6 +66,10 @@ function Circle.distance(s)
     if s.field.kind~="valley" then return s.world.distance.village+s.world.sites[s.field.axis].km*1000 end
     local x,z,height=s.x,s.z,0
     if s.stair then height=Stair.floor(s.stair.angle)
+    elseif Overland.active(s) then
+        x,z=Overland.position(s)
+        height=Overland.ground(s.world,x,z)-GreatTower.base(GreatTower.kitchen)
+    elseif GreatTower.inside(s) then height=GreatTower.height(s)-GreatTower.base(GreatTower.kitchen)
     elseif s.outside then x,height,z=Parish.from_tower(s.world,x,TowerArt.ground(x,z),z)
     else
         local slate=s.slate or blank

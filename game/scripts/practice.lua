@@ -14,6 +14,8 @@ local function eye_sees(planes,p,center_y,radius)
 end
 
 function Practice.floor_height(s,x,z)
+    if GreatTower.inside(s) then return GreatTower.height(s,x,z) end
+    if Overland.active(s) then return Overland.height(s,x,z) end
     if s and s.stair then return Stair.floor(s.stair.angle) end
     if s and s.field and s.field.kind~="valley" then return RealmArt.ground(x,z) end
     if s and s.outside then return TowerArt.ground(x,z) end
@@ -27,6 +29,12 @@ function Practice.target(s,point,blocked)
     local y=view.y or (1.62+Practice.floor_height(s,s.x,s.z)+FieldMagic.height(s))
     local z=view.z or s.z
     local center_y=p.y+(p.height or 0)*.5
+    if GreatTower.inside(s) and not p.held then
+        center_y=center_y+GreatTower.base(s.tower.floor)
+        if s.tower.flight or (p==Practice.vessel and s.tower.floor~=12 and s.tower.floor~=6) then
+            return false,math.sqrt((p.x-x)^2+(center_y-y)^2+(p.z-z)^2),"sight.other_room"
+        end
+    end
     local dx,dy,dz=p.x-x,center_y-y,p.z-z
     local distance=math.sqrt(dx*dx+dy*dy+dz*dz)
     if view.untracked then return false,distance,"sight.tracking" end
@@ -187,7 +195,7 @@ function Practice.collect(s,limit_s)
     local b = s.batch
     if not s.tools.condenser then return "missing_tool", 0 end
     if not s.connected then return "disconnected", 0 end
-    if not s.life.lit then return "no_fire", 0 end
+    if not Lab.fire(s).lit then return "no_fire", 0 end
     if b.water == 0 or #b.order ~= 2 or b.stage > 1 then return "not_ready", 0 end
     local cut=b.stage+1
     local target=b.water*Lab.cut_end[cut]
@@ -200,7 +208,7 @@ function Practice.collect(s,limit_s)
     if caught>0 and b.cuts[r]~=cut then b.cuts[r]=b.cuts[r]==0 and cut or 3 end
     b.spill=b.spill+vapour-caught
     b.residue=math.max(0,b.mass-b.vapour)
-    if b.vapour+1e-8<target then return s.life.fuel>1e-8 and "heating" or "heat_lost",seconds end
+    if b.vapour+1e-8<target then return Lab.fire(s).fuel>1e-8 and "heating" or "heat_lost",seconds end
     b.stage=cut
     if caught+1e-8<vapour then return "warm_jacket",seconds end
     return cut==1 and "early_cut" or "late_cut",seconds
@@ -224,7 +232,7 @@ end
 
 function Practice.redistil(s,limit_s)
     local b, law = s.batch, s.world.laws[2]
-    if b.stage ~= 3 or not s.life.lit then return "not_ready", 0 end
+    if b.stage ~= 3 or not Lab.fire(s).lit then return "not_ready", 0 end
     if not s.tools.condenser then return "missing_tool",0 end
     if not s.connected then return "disconnected",0 end
     local correct = b.order[1] == law.order[1] and b.order[2] == law.order[2] and
@@ -236,7 +244,7 @@ function Practice.redistil(s,limit_s)
         b.target_yield-b.second_vapour,b.second_temp or 12,limit_s)
     b.second_temp=temp;b.second_vapour=b.second_vapour+vapour;b.second_received=b.second_received+caught
     b.spill=b.spill+vapour-caught
-    if b.second_vapour+1e-8<b.target_yield then return s.life.fuel>1e-8 and "heating" or "heat_lost",seconds end
+    if b.second_vapour+1e-8<b.target_yield then return Lab.fire(s).fuel>1e-8 and "heating" or "heat_lost",seconds end
     b.yield=b.second_received;b.residue=b.residue+b.mixed-b.second_vapour;b.stage=4
     correct=b.final_quality and b.yield>=b.target_yield*.9
     local repeated=s.discoveries.alchemy

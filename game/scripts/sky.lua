@@ -8,7 +8,7 @@ Sky.sidereal_day=86164.0905
 function Sky.sidereal(world,seconds)
     local lambda=2*math.pi*(world.orbit.epoch-80)/365.2422
     local sun_ra=math.deg(math.atan2(math.cos(23.44*radians)*math.sin(lambda),math.cos(lambda)))/15
-    return (sun_ra-5*86400/Sky.sidereal_day+seconds*24/Sky.sidereal_day)%24
+    return (sun_ra-5*86400/Sky.sidereal_day+seconds*24/Sky.sidereal_day+(world.orbit.offset_hours or 0))%24
 end
 
 function Sky.horizontal(latitude,hour_deg,dec)
@@ -33,11 +33,12 @@ function Sky.position(latitude,day,hour)
 end
 
 function Sky.read(world,seconds)
-    local day=math.floor((seconds+7*3600)/86400)
-    local hour=(seconds/3600+7)%24
     local orbit=world.orbit
+    local clock=seconds/3600+7+(orbit.offset_hours or 0)
+    local day=math.floor(clock/24)
+    local hour=clock%24
     local reading=Sky.position(orbit.latitude,orbit.epoch+day,hour)
-    reading.phase=((orbit.moon_day+day+hour/24)/29.53059)%1
+    reading.phase=((orbit.moon_day+(seconds/3600+7)/24)/29.53059)%1
     reading.light=(1-math.cos(2*math.pi*reading.phase))/2
     reading.hour=hour
     return reading

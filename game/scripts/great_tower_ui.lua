@@ -1,0 +1,201 @@
+-- SPDX-License-Identifier: MIT
+GreatTowerUI={}
+
+function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
+    local T,H=GreatTower,TowerHouse
+    local function level(i) return t("floor."..T.floors[i][1]) end
+    local function read(id,body,options)
+        m[id]=function()
+            return t("loc."..id),body(),options and options() or {}
+        end
+    end
+    local function description(id) return function() return t("tower."..id) end end
+
+    for lane=1,2 do
+        for _,up in ipairs({true,false}) do
+            local id="tower_stair_"..lane..(up and "_up" or "_down")
+            local direction=up and 1 or -1
+            read(id,function()
+                local s=ui.run
+                local i=s.tower.floor+direction
+                return fmt("tower.stair",level(i),T.floors[i][2])
+            end,function()
+                return {action("tower_cross","do.tower_cross",id),action("tower_bar","do.tower_bar",id),link("tower_index")}
+            end)
+        end
+    end
+    read("tower_landing",function()
+        local s=ui.run
+        local f=s.tower.flight
+        local i=f.lower+(f.t>.5 and 1 or 0)
+        return fmt("tower.stair",level(i),T.floors[i][2])
+    end,function() return {action("tower_cross","do.tower_land","tower_landing")} end)
+
+    read("tower_index",function()
+        local s=ui.run
+        local i=s.tower.floor
+        return fmt("tower.level_reading",level(i),T.floors[i][2],H.temperature(s))
+    end,function()
+        local options={}
+        for i,floor in ipairs(T.floors) do
+            if i~=ui.run.tower.floor then
+                options[#options+1]=action("tower_route","floor."..floor[1],i)
+            end
+        end
+        return options
+    end)
+    local map=m.map
+    function m.map()
+        local title,body,options,chart=map()
+        if T.inside(ui.run) and not ui.run.tower.flight then options[#options+1]=link("tower_index") end
+        if Overland.active(ui.run) then options[#options+1]=link("land_routes") end
+        return title,body,options,chart
+    end
+
+    read("tower_gate",function()
+        local s=ui.run
+        return fmt("tower.gate_reading",s.world.distance.village/1000,Parish.duration(s,"village")/60)
+    end,function()
+        return {action("land_walk"),action("parish_travel","do.depart","village"),link("satchel"),link("tower_index")}
+    end)
+    read("land_gate",description("land_gate"),function() return {action("land_enter"),link("land_routes")} end)
+    read("land_routes",description("land_routes"),function()
+        local options={action("land_travel","loc.land_gate","gate")}
+        for _,site in ipairs(ui.run.world.landscape.places) do
+            options[#options+1]=action("land_travel","loc.land_"..site.id,site.id)
+        end
+        local distant=Overland.remote(ui.run)
+        if distant then options[#options+1]=action("land_travel","loc.land_remote",distant.id) end
+        options[#options+1]=action("land_parcel","do.land_drop",true)
+        return options
+    end)
+    read("land_remote",function()
+        local plan=Overland.remote(ui.run)
+        return fmt("land.settlement",t("land.layout."..plan.style),plan.households)
+    end,function()
+        local options={}
+        if not ui.run.land.room then options[#options+1]=action("land_hall","do.land_hall",Overland.remote(ui.run).id) end
+        return options
+    end)
+    read("land_hall_exit",description("land_hall_exit"),function() return {action("land_hall","do.land_hall_exit",false)} end)
+    read("land_parcel",description("land_parcel"),function()
+        return {action("land_parcel","do.land_pickup",false)}
+    end)
+    read("land_rival",description("land_rival"),function() return {action("history_rival")} end)
+    for _,id in ipairs({"parish","market","capital","port","province"}) do
+        local site=id
+        read("land_"..site,function()
+            local plan=Overland.site(ui.run.world,site)
+            return fmt("land.settlement",t("land.layout."..plan.style),plan.households)
+        end,function()
+            if ui.run.land.room then return {} end
+            return {action("land_hall","do.land_hall",site),link("land_routes")}
+        end)
+    end
+    read("practice_screen",function() return t(ui.run.covered and "hidden" or "visible") end,
+        function() return {action("cover")} end)
+    read("lab_fire",function()
+        local fire=ui.run.tower.furnace
+        return fmt("hearth.body",fire.fuel,ui.run.stock.wood,t(fire.lit and "flame" or "embers"),
+            t(fire.draft and "open" or "closed"))
+    end,function()
+        return {action("tower_lab_fire","do.wood","wood"),action("tower_lab_fire","do.light","light"),
+            action("tower_lab_fire","do.draft","draft")}
+    end)
+    read("wash",function()
+        local wash=ui.run.tower.bath
+        return fmt("tower.bath_reading",wash.cold,wash.hot,wash.waste)
+    end,function()
+        return {action("tower_wash","do.bath_cold","cold"),action("tower_wash","do.bath_hot","hot"),
+            action("tower_wash","do.bath_wash","wash")}
+    end)
+    read("infirmary",function()
+        local body=ui.run.life
+        return fmt("care.read",t("wound."..(body.injury>0 and (body.wound or "strain") or "none")),
+            (body.support or 0)/3600,ui.run.stock.linen,ui.run.stock.water*1000)
+    end,function() return {action("dress"),action("wait")} end)
+    read("kitchen_table",description("kitchen_table"),function()
+        return {action("eat"),action("drink"),action("tower_load_tray")}
+    end)
+    read("freight",function()
+        local delivery=ui.run.tower.delivery
+        if not delivery then return t("tower.freight") end
+        return fmt("tower.parcel_reading",delivery.id,delivery.kg,t("tower."..delivery.shelf))
+    end,function() return {action("tower_freight"),action("wait")} end)
+    read("breakfast_shelf",function()
+        local tray=ui.run.tower.breakfast
+        return tray and fmt("tower.parcel_reading",tray.id,tray.kg,t("tower.solar")) or t("tower.breakfast_shelf")
+    end,function() return {action("tower_eat_tray"),action("wait")} end)
+    read("floor_circle",description("floor_circle"),function() return {link("circle"),link("slate")} end)
+    read("gallery_stair",description("gallery_stair"),function() return {action("tower_gallery")} end)
+    for i=1,3 do
+        local pin=i
+        read("tower_pin_"..pin,function()
+            local s=ui.run
+            return fmt("tower.pin_reading",pin,T.ritual_scale*s.slate.radii[pin],
+                t(s.slate.arrows[pin]==1 and "slate.out" or "slate.in"))
+        end,function()
+            local options={}
+            for _,glyph in ipairs(World.glyphs) do
+                options[#options+1]=action("place_glyph","part."..glyph,{socket=pin,glyph=glyph})
+            end
+            options[#options+1]=action("slate_inner",nil,pin)
+            options[#options+1]=action("slate_outer",nil,pin)
+            options[#options+1]=action("slate_reverse",nil,pin)
+            options[#options+1]=action("slate_join",nil,pin)
+            return options
+        end)
+    end
+    read("ewer",description("ewer"),function() return {action("tower_ewer")} end)
+    read("library_table",description("library_table"),function() return {link("folio"),link("plate"),link("compare")} end)
+    read("circulation",description("circulation"),function() return {link("journal"),link("chronicle")} end)
+    read("field_scope",description("field_scope"),function() return {link("field_journal")} end)
+    read("roof_sight",description("roof_sight"),function() return {link("armillary"),link("star_sight")} end)
+    read("carpet_landing",description("carpet_landing"),function() return {link("field_orders")} end)
+    read("day_desk",description("day_desk"),function() return {link("journal"),link("compare")} end)
+    read("oratory",description("oratory"),function() return {link("chronicle")} end)
+    read("record_desk",description("record_desk"),function() return {link("chronicle"),link("journal")} end)
+    read("receiver_store",description("receiver_store"),function() return {link("thermal"),link("gauge")} end)
+    read("wash_bench",description("wash_bench"),function() return {action("clean")} end)
+    read("roof_rain",function()
+        return fmt("tower.roof_collection",ui.run.tower.roof_water or 0)
+    end,function() return {action("tower_roof_water"),action("wait")} end)
+    for _,id in ipairs({"seep","outfall","winter_store","petition","receiving","linen","privy",
+            "chalk_store","guest_cell","parlour","drying","guest"}) do
+        read(id,description(id))
+    end
+    local folio=m.folio
+    function m.folio()
+        local title,body,options=folio()
+        local h=ui.run.tower
+        if h and T.inside(ui.run) and h.floor==13 then
+            options[#options+1]=h.folio_carried and action("tower_book","do.tower_book_return","return")
+                or action("tower_book","do.tower_book_take","take")
+        end
+        return title,body,options
+    end
+    local journal=m.journal
+    function m.journal()
+        local title,body,options=journal()
+        if ui.run.tower and ui.run.tower.folio_carried then
+            table.insert(options,math.max(1,#options),link("folio"))
+        end
+        return title,body,options
+    end
+    local gauge=m.gauge
+    function m.gauge()
+        local title,body,options=gauge()
+        local h=ui.run.tower
+        local high=h and h.experiments and h.experiments.meniscus
+        if high then body=body.."\n"..fmt("tower.meniscus",high.receiver,high.ml) end
+        return title,body,options
+    end
+    local thermal=m.thermal
+    function m.thermal()
+        local title,body,options=thermal()
+        local h=ui.run.tower
+        local collar=h and h.experiments and h.experiments.collar
+        if collar then body=body.."\n"..t(collar.blue and "tower.collar_blue" or "tower.collar_pale") end
+        return title,body,options
+    end
+end

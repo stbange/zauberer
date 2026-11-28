@@ -286,14 +286,18 @@ function RealmArt.guide(s,x,z,dt)
         despawn(person);waiting[kin]=nil
     end
     local c=companion
+    local tower=GreatTower.inside(s)
+    local land=Overland.active(s)
+    local zone=(tower or land) and FieldMagic.place(s)
     if not c.id then
         load_atlas();c.id=eng.scene.spawn("returning_traveller")
         bind_model(c.id,"traveller-"..kin,stone)
     end
     if f.won then
         if s.outside then
-            local keeper=TowerArt.landmarks.custodian
-            c.x,c.z=keeper.x-.95,keeper.z+.85
+            local keeper=land and Overland.poi(s,"custodian") or TowerArt.landmarks.custodian
+            if keeper then c.x,c.z=keeper.x-.95,keeper.z+.85
+            else c.x,c.z=x,z end
         else c.x,c.z=-1.32,-2.35 end
     elseif s.stair then
         local a=s.stair.angle
@@ -304,12 +308,15 @@ function RealmArt.guide(s,x,z,dt)
             c.stair_angle=c.stair_angle+(gap>0 and move or -move)
         end
         c.x,c.z=Stair.point(c.stair_angle,2.20)
-    elseif c.scene~=RealmArt.points or c.outside~=s.outside or c.stair then
+    elseif c.scene~=RealmArt.points or c.outside~=s.outside or c.stair or c.zone~=zone then
         c.trail={{x,z}};c.x,c.z=x,z
         for _,off in ipairs({{.65,.45},{-.65,.45},{0,-.65}}) do
             local xx,zz=x+off[1],z+off[2]
-            if (current and RealmArt.walkable(xx,zz,.22)) or
-                (not current and TowerArt.walkable(xx,zz,s.outside,.22)) then c.x,c.z=xx,zz;break end
+            local clear
+            if tower or land then clear=Stride.clear(s,xx,zz,Stride.position(s))
+            elseif current then clear=RealmArt.walkable(xx,zz,.22)
+            else clear=TowerArt.walkable(xx,zz,s.outside,.22) end
+            if clear then c.x,c.z=xx,zz;break end
         end
     else
         local trail=c.trail;local last=trail[#trail]
@@ -323,10 +330,12 @@ function RealmArt.guide(s,x,z,dt)
         end
     end
     c.scene,c.outside,c.stair=RealmArt.points,s.outside,s.stair~=nil
+    c.zone=zone
     local stair_y=s.stair and not f.won and Stair.floor(c.stair_angle)
-    c.y=stair_y or current and RealmArt.ground(c.x,c.z) or (s.outside and TowerArt.ground(c.x,c.z) or 0)
+    c.y=stair_y or Practice.floor_height(s,c.x,c.z)
     c.yaw=math.deg(math.atan2(x-c.x,z-c.z))
-    local pocket=s.stair and not f.won and StairArt.pocket() or TowerArt.view_pocket(s)
+    local pocket=s.stair and not f.won and StairArt.pocket()
+        or tower and GreatTowerArt.pocket() or land and OverlandArt.pocket() or TowerArt.view_pocket(s)
     if c.pocket~=pocket then eng.scene.set_pocket(c.id,pocket);c.pocket=pocket end
     eng.scene.set_pos(c.id,c.x,c.y,c.z)
     RealmArt.person_injured(c,FieldMagic.person(s,"traveller_"..kin).health==0)

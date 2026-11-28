@@ -9,18 +9,19 @@ function Atlas.generate(world)
     if world.sites then return end
     local pick=World.stream(world.seed,89)
     local history=World.stream(world.seed,97)
+    local year=world.civilization and world.civilization.year or 1430
     world.sites={}
     for i,axis in ipairs(Atlas.axes) do
         local signs={(pick(101)-51)/100,(pick(101)-51)/100,(pick(101)-51)/100}
         signs[math.ceil(i/2)]=(i%2==1 and 1 or -1)*(.65+pick(30)/100)
         local distance=2+pick(25)/5
         world.sites[axis]={id=axis,km=distance,baseline=1+math.floor(distance/2),influence=signs,
-            person=history(8),faction=history(8),dated=1430-history(35),sigil=World.glyphs[pick(3)],
+            person=history(8),faction=history(8),dated=year-history(35),sigil=World.glyphs[pick(3)],
             bearing=pick(4),phase=pick(4)-1,rank=pick(3),herb=signs[3]>=0 and "emberseed" or "frostsalt"}
     end
     -- A concrete connection between the chosen motive, a person, a dated event and a site.
     world.lead=focus[world.vow]
-    world.kin=history(4);world.dynasty=history(4);world.year=1430
+    world.kin=history(4);world.dynasty=history(4);world.year=year
     world.sites[world.lead].person=world.witness
     world.sites[world.lead].faction=world.faction
 end
@@ -54,6 +55,7 @@ function Atlas.load(s)
     local f=s.field
     local load=f.packed_water+f.packed_food*.16+(f.open_cake or 0)+(f.coat and .8 or 0)+(f.logs or 0)*.6+
         (s.carrying_condenser and .62 or 0)+Packs.weight(s)+Scriptorium.weight(s)+Inkbench.weight(s)+Proof.weight(s)
+    if s.tower and s.tower.folio_carried then load=load+.59 end
     return FieldMagic.load(s,load)
 end
 
@@ -157,6 +159,7 @@ function Atlas.fulfil(s)
     local ready=(v=="rescue" and f.companion and f.seal) or
         (v=="rule" and f.council>=2 and f.evidence.order and f.evidence.mundane) or
         (v=="research" and f.reproduced) or (v=="defend" and f.wards==3)
+    if v=="research" and s.civil and s.civil.reproduced then ready=true end
     if f.kind~="valley" or not ready then return "unfinished",0 end
     f.won=true;log(s,"vow_kept",v);return "vow_kept",180
 end

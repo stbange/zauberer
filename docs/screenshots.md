@@ -2,6 +2,8 @@
 
 Screens from playable native OpenGL and WebGL builds across several campaigns. Some close-ups use the engine's capture camera. Select a screenshot to open the full-size frame.
 
+[Great Tower preview screenshots](great-tower.md#screens-from-the-preview)
+
 ## The vow and the first morning
 
 | | |

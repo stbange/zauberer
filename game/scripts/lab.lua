@@ -72,14 +72,19 @@ function Lab.ice(s)
     return "jacket_packed",180
 end
 
+function Lab.fire(s)
+    return s.tower and s.tower.furnace or s.life
+end
+
 function Lab.transfer(s,liquid_mass,wanted,temp,limit_s)
     local _,boil=Lab.conditions(s)
     local sensible=math.max(0,boil-temp)*liquid_mass*cp
     local need=sensible+wanted*latent
     local setting=s.lab.setting
-    local available=math.min(need,s.life.fuel*wood*efficiency[setting],limit_s and power[setting]*limit_s or need)
+    local fire=Lab.fire(s)
+    local available=math.min(need,fire.fuel*wood*efficiency[setting],limit_s and power[setting]*limit_s or need)
     local used=available/(wood*efficiency[setting])
-    s.life.fuel=math.max(0,s.life.fuel-used)
+    fire.fuel=math.max(0,fire.fuel-used)
     local b=s.batch
     b.wood=b.wood+used;b.energy=b.energy+available
     local heated=liquid_mass>0 and math.min(boil,temp+available/(cp*liquid_mass)) or temp

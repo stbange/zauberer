@@ -52,6 +52,7 @@ local function place(key, shape, material, x, y, z, yaw, sx, sy, sz, pitch)
     if p.x ~= x or p.y ~= y or p.z ~= z then
         eng.scene.set_pos(p.id, x, y, z)
         p.x, p.y, p.z = x, y, z
+        p.display_y=y
     end
     yaw, pitch = yaw or 0, pitch or 0
     if p.yaw ~= yaw or p.pitch ~= pitch then
@@ -175,9 +176,10 @@ function InstrumentArt.read_slate()
     end
 end
 
-function InstrumentArt.read_receiver(i)
+function InstrumentArt.read_receiver(i,base,pocket)
     local z=seat_z[i]
-    eng.camera.look_at(2.43,1.248,z+.055,2.735,1.085,z+.021)
+    local y=base or 0
+    eng.camera.look_at(2.43,y+1.248,z+.055,2.735,y+1.085,z+.021,pocket)
 end
 
 local cut_colours = {[0]=fluid.heads,[20]=fluid.tails}
@@ -224,7 +226,7 @@ local function measuring_glass(s)
     if m and m.at=="pan" then x,y,z=2.95,1.160,-1.543
     elseif m and m.at=="hand" then
         local a=math.rad(s.yaw)
-        local floor=s.stair and Stair.floor(s.stair.angle) or s.outside and (s.field.kind=="valley" and TowerArt.ground(s.x,s.z) or RealmArt.ground(s.x,s.z)) or 0
+        local floor=Practice.floor_height(s,s.x,s.z)
         x,y,z,yaw=s.x+.25*math.cos(a)-.38*math.sin(a),floor+1.43,s.z-.25*math.sin(a)-.38*math.cos(a),s.yaw
     end
     place("measure_glass","measuring-glass",glass,x,y,z,yaw)
@@ -234,6 +236,38 @@ local function measuring_glass(s)
     for _,name in ipairs({"measure_glass","measure_marks","measure_water"}) do
         local p=objects[name]
         if p and (p.pocket or 0)~=pocket then eng.scene.set_pocket(p.id,pocket);p.pocket=pocket end
+    end
+end
+
+local function station(key,i)
+    if key:find("^serving") or key:find("^bellows") then return GreatTower.kitchen end
+    if key:find("^crop") or key:find("^seed") or key:find("^sill") or key:find("^test_plate") then return 15 end
+    if key=="anchor" or key=="chalk" or key=="slate" or key=="live_circuit"
+        or key:find("^glyph") or key:find("^slate_") or key:find("^arc_") then return GreatTower.hall end
+    if key:find("^test_") or key=="hood_grip" then return i==6 and 6 or 12 end
+    if key:find("^proof_") then return i==6 and 6 or 8 end
+    if key:find("^measure") then return i==8 and 8 or 6 end
+    return 6
+end
+
+local function mount(s)
+    local inside=GreatTower.inside(s) and not s.tower.flight
+    local active=inside and s.tower.floor
+    for key,p in pairs(objects) do
+        local holding=s and s.lab and s.lab.measure and s.lab.measure.at=="hand" and
+            (key=="measure_glass" or key=="measure_marks" or key=="measure_water")
+        local moved=active and (holding or active==station(key,active))
+        local pocket=moved and GreatTowerArt.pocket() or holding and s.stair and StairArt.pocket()
+            or holding and Overland.active(s) and OverlandArt.pocket() or 0
+        local y=p.y+(moved and not holding and GreatTower.base(active) or 0)
+        if p.display_y~=y then
+            eng.scene.set_pos(p.id,p.x,y,p.z)
+            p.display_y=y
+        end
+        if (p.pocket or 0)~=pocket then
+            eng.scene.set_pocket(p.id,pocket)
+            p.pocket=pocket
+        end
     end
 end
 
@@ -309,7 +343,7 @@ function InstrumentArt.sync(s, elapsed)
     local receiver = batch and batch.receiver == 2 and 2 or 1
     local owns = s and s.tools and s.tools.condenser and not s.carrying_condenser
     local connected = owns and s.connected
-    local lit = s and s.life and s.life.lit or false
+    local lit = s and s.life and Lab.fire(s).lit or false
     local works = s and s.works
     local hand = works and (works.stroke_seconds or 0) or 0
     local driven = works and works.linkage and (works.drive_seconds or 0)>0 and (works.cell or 0)>=8
@@ -363,4 +397,5 @@ function InstrumentArt.sync(s, elapsed)
     end
     vessels(batch, stage)
     circle(s)
+    mount(s)
 end

@@ -1,0 +1,243 @@
+-- SPDX-License-Identifier: MIT
+OverlandArt={}
+local A,L,T=OverlandArt,Overland,GreatTower
+local pocket,cube,disc,atlas,sun,key,rival,loading,fir
+local woods={}
+local meshes,pieces={},{}
+local soil={
+    forest={.74,.78,.78,1},upland={.82,.86,.88,1},bog={.30,.39,.32,1},
+    coast={.55,.56,.45,1},salt={.80,.71,.55,1},steppe={.64,.63,.37,1},
+    delta={.34,.48,.32,1},terrace={.54,.54,.34,1},
+}
+local material={roughness=.93,cast_shadow=true}
+local water={color={.26,.49,.54,1},roughness=.24,metallic=.39,cast_shadow=false}
+local road={color={.48,.43,.35,1},roughness=.94,cast_shadow=false}
+
+function A.pocket()
+    pocket=pocket or eng.scene.register_pocket("overland")
+    return pocket
+end
+
+local function mesh(id)
+    if not meshes[id] then meshes[id]=eng.asset.load_mesh("assets/meshes/"..id..".glb") end
+    return meshes[id]
+end
+
+local function put(id,model,mat,x,y,z,sx,sy,sz,yaw)
+    local entity=eng.scene.spawn(id)
+    eng.scene.set_pocket(entity,A.pocket())
+    eng.scene.set_mesh(entity,model,mat)
+    eng.scene.set_pos(entity,x,y,z)
+    if sx then eng.scene.set_scale(entity,sx,sy,sz) end
+    if yaw then eng.scene.set_rot_deg(entity,0,yaw,0) end
+    pieces[#pieces+1]=entity
+end
+
+local function roofs(w,site,emit)
+    for i=1,site.households do
+        local p=L.plot(w,site,i)
+        emit(p)
+    end
+end
+
+function A.outlook(s,emit)
+    local w=s.world
+    local site=L.site(w,"parish")
+    local pivot=1.62*11/12
+    local snow={tex=atlas or eng.asset.load_texture("assets/textures/tower-atlas.png",true),roughness=.92,cast_shadow=false}
+    emit("basin_horizon",mesh("winter-overlook"),snow,0,pivot,0,1,1,w.distance.sight/3000)
+    for i=1,math.min(site.households,36) do
+        local p=L.plot(w,site,i)
+        emit("roof_in_the_valley",mesh("village-house"),snow,p.x/12,pivot+L.ground(w,p.x,p.z)/12,p.z/12,
+            p.scale/12,p.scale/12,p.scale/12,p.angle)
+    end
+end
+
+local poi_assets={custodian="glassmaker",priority_board="guild-notice",specimen="specimen-shrine",
+    scriptorium="copying-house",field_chapel="village-chapel",bridge="footbridge",moon_staff="lunar-staff"}
+
+local function sites(s,x,z)
+    local w=s.world
+    local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
+    for _,site in ipairs(L.near_sites(w,x,z)) do
+        if math.abs(site.x-x)<150 and math.abs(site.z-z)<site.households*1.5+150 then
+            local model=mesh("village-house")
+            roofs(w,site,function(p)
+                if math.abs(p.x-x)<65 and math.abs(p.z-z)<65 then
+                    put(p.id,model,material,p.x-ox,L.ground(w,p.x,p.z),p.z-oz,p.scale,p.scale,p.scale,p.angle)
+                end
+            end)
+            local name=site.id=="capital" and "glassmakers-house" or "watermill"
+            put("settlement_hall",mesh(name),material,site.x-ox+6,L.ground(w,site.x+6,site.z),site.z-oz,1.35,1.35,1.35,0)
+        end
+    end
+    local parcel=s.land_parcel
+    if parcel and math.abs(parcel.x-x)<80 and math.abs(parcel.z-z)<80 then
+        put("marked_parcel",mesh("parish-billet"),material,parcel.x-ox,L.ground(w,parcel.x,parcel.z)+.13,parcel.z-oz)
+    end
+    for id,shape in pairs(poi_assets) do
+        local p=L.poi(s,id)
+        if math.abs(p.x-s.x)<80 and math.abs(p.z-s.z)<80 then
+            put(id,mesh(shape),material,p.x,p.y,p.z)
+        end
+    end
+end
+
+local function tower(ox,oz)
+    local colour={color={.69,.69,.66,1},tex=eng.asset.load_texture("assets/textures/tower-masonry.png",true),
+        roughness=.93,cast_shadow=true}
+    local start=0
+    while start<16 do
+        local i=T.foot+start
+        local level=T.floors[i]
+        if not level then break end
+        local next_floor=T.floors[i+1]
+        local height=next_floor and next_floor[2]-level[2] or 1.18
+        put("round_tower_storey",disc,colour,-ox,T.base(i)+height/2,-oz,level[3],height,level[3])
+        start=start+1
+    end
+    put("oak_gate",cube,{color={.24,.14,.09,1},roughness=.84},-ox,T.base(T.foot)+1.88,20.02-oz,3.5,3.76,.18)
+end
+
+local function finish_ground(s,cellx,cellz)
+    local w=s.world
+    local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
+    local x,z=L.position(s)
+    local biome=L.biome(w,x,z)
+    local base=soil[biome]
+    -- Low detail ground extends past the occupied cells. The eight-metre
+    -- surface inside the ring is the authoritative walking surface.
+    local distant={color={base[1]*.89,base[2]*.92,base[3]*.93,1},roughness=.98,cast_shadow=false}
+    for a=-1,1 do for b=-1,1 do
+        if a~=0 or b~=0 then
+            local wx,wz=cellx*8+a*86,cellz*8+b*86
+            put("distant_ground",cube,distant,wx-ox,L.ground(w,wx,wz)-5.5,wz-oz,87,8,87)
+        end
+    end end
+    if math.abs(x)<170 and math.abs(z)<170 then tower(ox,oz) end
+    sites(s,x,z)
+    if biome=="forest" or biome=="upland" then
+        for u=math.floor(x/27)-3,math.floor(x/27)+3 do
+            for v=math.floor(z/27)-3,math.floor(z/27)+3 do
+                local seed=L.hash(w.seed,759,u,v)
+                local wx,wz=u*27+seed%21,v*27+math.floor(seed/21)%22
+                if seed%3~=0 and not L.on_road(w,wx,wz) and not L.water(w,wx,wz)
+                    and wx*wx+wz*wz>45^2 then
+                    local height=3+seed%22*.29
+                    woods[#woods+1]={wx-ox,L.ground(w,wx,wz)+height/2,wz-oz,height*.60,height}
+                end
+            end
+        end
+    end
+end
+
+local function begin_ground(cx,cz)
+    local cells={}
+    for r=0,5 do
+        for x=-r,r do for z=-r,r do
+            if math.max(math.abs(x),math.abs(z))==r then cells[#cells+1]={cx+x,cz+z} end
+        end end
+    end
+    return {cells=cells,cursor=1,cx=cx,cz=cz}
+end
+
+local function stream_ground(s)
+    local batch=loading
+    local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
+    local w=s.world
+    if batch.cursor>#batch.cells then
+        finish_ground(s,batch.cx,batch.cz)
+        loading=nil
+        return
+    end
+    local last=math.min(#batch.cells,batch.cursor+23)
+    for i=batch.cursor,last do
+        local cell=batch.cells[i]
+        local wx,wz=8*cell[1]+4,8*cell[2]+4
+        local h=L.ground(w,wx,wz)
+        local c=soil[L.biome(w,wx,wz)]
+        local hue=.90+(L.hash(w.seed,734,cell[1],cell[2])%13)*.01
+        local mat={color={c[1]*hue,c[2]*hue,c[3]*hue,1},roughness=.98,cast_shadow=false}
+        if L.water(w,wx,wz) then mat=water elseif L.on_road(w,wx,wz) then mat=road end
+        put("ground_cell",cube,mat,wx-ox,h-2,wz-oz,8.011,4,8.011)
+    end
+    batch.cursor=last+1
+end
+
+local function clear()
+    for _,id in ipairs(pieces) do eng.scene.despawn(id) end
+    pieces={}
+    woods={}
+    key,loading=nil,nil
+end
+
+function A.draw(s)
+    if not L.active(s) or s.land.room or #woods==0 then return end
+    fir=fir or eng.asset.load_texture("assets/textures/snow-fir.png",true)
+    for _,tree in ipairs(woods) do
+        eng.render.draw_sprite(tree[1],tree[2],tree[3],tree[4],tree[5],fir,1,1,1,A.pocket())
+    end
+end
+
+local function hall(s)
+    local site=L.site(s.world,s.land.room)
+    local x,z=site.x-s.land.cx*L.chunk,site.z-s.land.cz*L.chunk
+    local y=L.ground(s.world,site.x,site.z)
+    local wood={color={.29,.18,.11,1},roughness=.82,cast_shadow=true}
+    local wall={color={.64,.60,.51,1},roughness=.95,cast_shadow=true}
+    local tile={color={.45,.35,.24,1},roughness=.92}
+    put("hall_floor",cube,tile,x,y-.1,z,8.6,.2,10.2)
+    put("hall_ceiling",cube,wood,x,y+3.9,z,8.6,.18,10.2)
+    for _,direction in ipairs({-1,1}) do
+        put("hall_long_wall",cube,wall,x+4.26*direction,y+1.9,z,.14,3.8,10)
+        put("hall_end_wall",cube,wall,x,y+1.9,z+5*direction,8.6,3.8,.14)
+    end
+    for i=-2,2 do put("hall_beam",cube,wood,x,y+3.75,z+i*2,8.6,.22,.19) end
+    put("counter",cube,wood,x,y+.87,z-3.55,3.25,.34,.65)
+    put("roll_of_obligations",mesh("loaned-register"),material,x,y,z-3.5)
+    put("door_leaf",cube,wood,x,y+1.1,z+4.91,1.5,2.2,.12)
+end
+
+local function travellers(s)
+    local x,z=Civilization.rival_pose(s)
+    if x and (x-s.x)^2+(z-s.z)^2<60^2 then
+        if not rival then
+            rival=eng.scene.spawn("the_travelling_copyist")
+            eng.scene.set_pocket(rival,A.pocket())
+            eng.scene.set_mesh(rival,mesh("rival-scholar"),material)
+        end
+        eng.scene.set_pos(rival,x,Practice.floor_height(s,x,z),z)
+        eng.scene.set_rot_deg(rival,0,s.civil.rival.stage=="journey" and 90 or -90,0)
+    elseif rival then
+        eng.scene.despawn(rival)
+        rival=nil
+    end
+end
+
+function A.sync(s)
+    if not L.active(s) or s.life.dead then
+        if key then clear() end
+        if rival then eng.scene.despawn(rival);rival=nil end
+        return
+    end
+    local x,z=L.position(s)
+    local cx,cz=math.floor(x/8),math.floor(z/8)
+    local place=s.land.room or (cx.."/"..cz)
+    local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel)
+    if not cube then
+        cube=eng.asset.box(1,1,1)
+        disc=eng.asset.cylinder(1,1,1,48)
+        atlas=eng.asset.load_texture("assets/textures/tower-atlas.png",true)
+        material.tex=atlas
+        sun=eng.render.add_light({type="dir",pocket=A.pocket(),dir={.38,-.61,.29},color={1.18,1.15,1.11},shadow=true})
+    end
+    travellers(s)
+    if key==wanted then
+        if loading then stream_ground(s) end
+        return
+    end
+    clear()
+    if s.land.room then hall(s) else loading=begin_ground(cx,cz) end
+    eng.render.set_light(sun,{color={1.18,1.15,1.11}})
+    key=wanted
+end

@@ -3,7 +3,7 @@
 FieldMagicArt={}
 local art=FieldMagicArt
 local magic=FieldMagic
-local cube,ball,fx,fox,servant,rain,snow,boundary,spirit_light
+local cube,ball,fx,fox,servant,rain,snow,boundary,spirit_light,carrying_fox,horn_mesh
 local impact_identity,impact_time,sky_key
 local palette={heat={1,.19,.035},spark={.37,.72,1},force={.94,.68,.41},frost={.66,.91,1},
     light={1,.86,.36},sound={.69,.49,1},void={.34,.14,.66}}
@@ -61,7 +61,7 @@ local function ready()
 end
 
 local function create_servant(p)
-    local school=magic.entries[p.id].school
+    local school=p.school or magic.entries[p.id].school
     if p.profile=="fox" or p.profile=="hound" then return shape("summoned_stone_animal",fox_shape,stone) end
     if p.profile=="carpet" then return shape("enchanted_carpet",carpet_shape,cloth,seam) end
     if school=="artifacts" then return shape("clockwork_servant",machine_shape,copper) end
@@ -71,9 +71,9 @@ local function create_servant(p)
     local crown=mesh("spirit_crown",ball,painted,{.21,.21,.21})
     local parts={{id=body,x=0,y=.71,z=0},{id=crown,x=0,y=1.40,z=0}}
     if school=="demons" then
-        local horns=eng.asset.cylinder(.10,.005,.38,5)
+        horn_mesh=horn_mesh or eng.asset.cylinder(.10,.005,.38,5)
         for _,x in ipairs({-.14,.14}) do
-            local horn=mesh("demon_horn",horns,stone)
+            local horn=mesh("demon_horn",horn_mesh,stone)
             eng.scene.set_rot_deg(horn,-16,0,x*150)
             parts[#parts+1]={id=horn,x=x,y=1.64,z=.02}
         end
@@ -192,6 +192,7 @@ function art.scene(s,ui)
     if not p or s.life.dead then
         magic.impact=nil
         release(fox);release(servant and servant.parts);fox,servant=nil,nil
+        release(carrying_fox);carrying_fox=nil
         if boundary then release(boundary.pieces);boundary=nil end
         if spirit_light then eng.render.set_light(spirit_light,{color={0,0,0}}) end
         if fx then eng.scene.despawn(fx);fx=nil end
@@ -199,10 +200,17 @@ function art.scene(s,ui)
         if snow then eng.particles.set_rate(snow,0) end
         return
     end
-    local pocket=s.stair and StairArt.pocket() or TowerArt.view_pocket(s)
+    local pocket=s.stair and StairArt.pocket() or GreatTower.inside(s) and GreatTowerArt.pocket()
+        or Overland.active(s) and OverlandArt.pocket() or TowerArt.view_pocket(s)
     local current=magic.place(s)
+    local rival_x,rival_z,bound=Civilization.rival_pose(s)
+    if bound and (ui.x-rival_x)^2+(ui.z-rival_z)^2<30^2 then
+        ready()
+        carrying_fox=carrying_fox or shape("rivals_stone_fox",fox_shape,stone)
+        place(carrying_fox,pocket,rival_x-.7,Practice.floor_height(s,rival_x,rival_z),rival_z+1)
+    elseif carrying_fox then release(carrying_fox);carrying_fox=nil end
     local x,z=magic.habitat(s)
-    if x and (ui.x-x)^2+(ui.z-z)^2<28^2 and magic.person(s,"fox").health>0 then
+    if x and not bound and (ui.x-x)^2+(ui.z-z)^2<28^2 and magic.person(s,"fox").health>0 then
         ready();fox=fox or shape("quarry_fox",fox_shape,stone)
         place(fox,pocket,x,Practice.floor_height(s,x,z),z)
     elseif fox then release(fox);fox=nil end

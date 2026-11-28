@@ -1,6 +1,19 @@
 # Implementation plan
 
-**Design review stage.** All boxes below describe future work. The first playable review should be the walk from the highest bedroom to the kitchen and entrance. The next should put a real sample through the library, stillhouse and ritual hall. Both reviews use ordinary player controls and leave a campaign that can be resumed.
+**Playable campaign preview.** At the vow screen, **Accept and enter the great tower** opens the new campaign. Both the tower walk and the library, stillhouse and great hall trial run through ordinary player controls and leave resumable campaigns. The unchecked boxes below retain their original acceptance criteria. [Great Tower guide and local verification](../../../docs/great-tower.md)
+
+| Milestone | Implemented in the preview | Remaining acceptance work |
+| --- | --- | --- |
+| M0 | Campaign version and stable law slots separate the new campaign from the original. A real older checkpoint was restored in native and WASM. | Complete the baseline fixture library and exercise all torn-write boundaries with expansion jobs. |
+| M1 | Both spiral lanes, 18 floors, crown, barred thresholds, height at each tread, measured hall, floor plan, and brief views and sound at open stair landings. | Full adjacent-room streaming, traversal and fall cases at each portal, and a complete journey using mobile and XR controls. |
+| M2 | Independent bedroom and kitchen fires, stillhouse furnace, 8 m well lift, bath, ordered distillation, full-scale chalk and thermal measurements. | Reconcile all household water and flue connections. Compare interrupted and continuous experiments at every transfer. |
+| M3 | Named workrooms and desks, some relocated instrument views, physical folio loans, and one covered breakfast route with a barred-door stop and resume. | Equip and dress the side rooms, finish the separate goods cages and give jobs to staff, constructs and contracted keepers throughout the house. |
+| M4 | Seeded winter basin and parish roofs, terrain cells with floating origin, eight biome families, regional water edges, markets, capitals, ports, and a persistent parcel. | Move signed region keys to the C host, conserve regional water, connect roads to every site, and qualify streaming and long-distance exploration on devices. |
+| M5 | Household rolls, grain ledgers and committed shipment time, named polity offices, charters and a succession decision. | Derive city growth from livelihoods, expand inhabitable wards, and simulate settlement-wide justice, credit, petitions, migration and couriers. |
+| M6 | Dated upheavals with visible geographic traces, rival creation accounts and two local cults, six realm contacts, and corroborated evidence from tower, market and Order. | More regional episodes, schisms and competing source lineages, with independent generated investigations and material consequences for each vow. |
+| M7 | 312 field laws plus 17 originals, with stable legacy IDs. Towers and settlements supply real stations, sources and targets. A rival walks to animate a fox and returns a sample. | Finish the individual physical and social interactions in the revised catalogue, including chalk protection, joint assent and named catchments. Qualify public workings through normal controls. |
+| M8 | Two native and WASM control journeys for each of the four vows. Fixed-seed result records match between hosts. | Test every interruption and dependency-loss path in the new campaign and measure save growth after extended travel. |
+| M9 | External Lua and art, strict OpenSpec and separate C and Lua coverage gates. Actions builds and compares the new native and WASM journeys before Pages publication. | Capture the full visual tour and qualify new scenes on the reference phone and headset. |
 
 ## Boundaries and dependencies
 
@@ -52,7 +65,7 @@ Using the M0 measurements, build a player-scale greybox of all eighteen interior
 Use the M1 building for the first breakfast and a working journey through the library, stillhouse and great hall.
 
 - [ ] Carry the existing hearth, pot, water physics, injury and nutrition into named rooms. Connect the −3 m intake and +5 m kitchen header, bath mixing, heat loss, shutters, flues, distinct water stores and greywater. Give doors and containers saved state.
-- [ ] Keep the pre-vow morning interactive and transfer its committed local actions once at acceptance. Support tending the bedroom fire before or after the vow. Place a real route from a shelf, to the stillhouse, to a measurable working.
+- [x] Keep the pre-vow morning interactive and transfer its committed local actions once at acceptance. Support tending the bedroom fire before or after the vow. Place a real route from a shelf, to the stillhouse, to a measurable working.
 - [ ] Move the alchemy handling, vessel slots and instrument inspections into the stillhouse. Keep inventory identity while moving a batch, replacing a receiver, transferring heat and comparing the second run with a control.
 - [ ] Translate the portable slate's circuit and existing circle geometry into measured, full-scale pins, radii, bearings and chalk paths. Let keyboard, touch and XR place, inspect, rotate and lift marks precisely. Charge material and time on committing each action.
 

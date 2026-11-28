@@ -21,10 +21,11 @@ function StairUI.attach(m,ui,t,fmt,action,button,enter,leave)
     end
     function m.well_hoist()
         local s=ui.run;local h=s.hoist
-        local below=s.stair.angle>math.pi
+        local below=s.stair and s.stair.angle>math.pi or not s.stair and s.tower.floor==2
         local body=t(below and "stair.lower_rule" or "stair.upper_rule").."\n"..
             fmt("stair.reading",h.height,h.water,Stair.empty_kg,h.falls,Stair.force(h),h.rope,h.work).."\n"..
-            fmt("stair.reservoir",s.works.well,s.stock.water,h.delivered).."\n"..fmt("stair.air",Stair.temperature(s))
+            fmt("stair.reservoir",s.works.well,s.stock.water,h.delivered).."\n"..
+            fmt("stair.air",s.stair and Stair.temperature(s) or TowerHouse.temperature(s))
         local opts={action("hoist_haul"),action("hoist_lower")}
         if below then
             opts[#opts+1]=action("hoist_fill")

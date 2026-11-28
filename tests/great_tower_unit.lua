@@ -1,0 +1,142 @@
+-- Tour all generated floors and validate the same stairs used by the game.
+local T,H=GreatTower,TowerHouse
+local function near(a,b) assert(math.abs(a-b)<.00001, a.." ~= "..b) end
+local records={}
+local storage={read=function(k) return records[k] end,write=function(k,v) records[k]=v;return true end}
+local morning={life=Life.start(),stock=Archive.stores()}
+assert(Life.fire(morning.life,morning.stock,"wood")=="wood_added")
+assert(Life.fire(morning.life,morning.stock,"light")=="new_flame")
+Life.spend(morning.life,45,false)
+local first=Campaign.birth(711,"research","comfort",storage,T.version,morning)
+assert(T.inside(first) and first.tower.floor==T.bedroom and first.tower.bedfire.lit and not first.life.lit)
+near(first.life.seconds,45)
+assert(first.stock.tinder==2 and first.stock.wood==3)
+assert(first.world.tower_version==T.version)
+near(T.base(T.bedroom)-T.base(T.foot),104)
+near(T.base(T.kitchen)-T.base(2),8)
+assert(#T.floors==19)
+local s=first
+local legacy=Campaign.birth(711,"research","comfort",{read=function() end})
+assert(not legacy.tower and not legacy.world.tower_version)
+assert(World.signature(s.world.laws[1])==World.signature(legacy.world.laws[1]))
+assert(not H.before(legacy) and H.act(legacy,"tower_route",4)==nil)
+
+local prev_eng=eng
+local entities,serial={},0
+local function noop() end
+eng={
+    scene={spawn=function(id) serial=serial+1;entities[serial]=id;return serial end,
+        despawn=function(id) assert(entities[id]);entities[id]=nil end,
+        set_mesh=noop,set_scale=noop,set_pos=noop,set_rot_deg=noop,set_pocket=noop,register_pocket=function()return 3 end},
+    asset={box=function()return 1 end,cylinder=function()return 1 end,load_mesh=function()return 1 end,
+        load_texture=function()return 1 end},
+    render={add_light=function()return 1 end,set_light=noop},
+}
+assert(not T.door(1,1,false))
+assert(not T.door(#T.floors,2,true))
+for i,floor in ipairs(T.floors) do
+    assert(Words["floor."..floor[1]] and T.base(i)==floor[2]-104)
+    T.arrive(s,i)
+    GreatTowerArt.sync(s)
+    local count=serial
+    GreatTowerArt.sync(s)
+    assert(count==serial)
+    assert(T.clear(s,0,3.1,nil,.18))
+    assert(not T.clear(s,T.inner(i),0,nil,.18))
+    for _,landmark in ipairs(T.landmarks(s)) do assert(Words["open."..landmark[1]],landmark[1]) end
+    for _,seg in ipairs(T.partitions(s)) do
+        assert(not T.clear(s,(seg.x+seg.xx)*.5,(seg.z+seg.zz)*.5,nil,.18))
+    end
+    assert(H.temperature(s)<20)
+    for _,d in ipairs(T.doors(i)) do
+        assert(T.clear(s,d.x,d.z,nil,.18))
+        assert(not T.cross(s,d.id))
+        s.x,s.z=d.x,d.z
+        assert(H.act(s,"tower_bar",d.id)=="tower_barred")
+        GreatTowerArt.sync(s)
+        assert(not T.cross(s,d.id))
+        assert(H.act(s,"tower_bar",d.id)=="tower_unbarred")
+        assert(T.cross(s,d.id))
+        assert(#T.landmarks(s)==1)
+        GreatTowerArt.sync(s)
+        local f=T.flight(d.lower,d.lane)
+        assert(f.length>f.dy and f.count>=10)
+        local x,z=T.point(f,.5)
+        local clear,p=Stride.clear(s,x,z,d.t)
+        assert(clear and p==.5 or clear and math.abs(p-.5)<1e-7)
+        Stride.set_position(s,p)
+        assert(Stride.position(s)==p and not T.cross(s,"tower_landing"))
+        assert(not Stride.clear(s,0,0,p))
+        near(T.height(s,x,z),T.stair_height(d.lower,f,.5))
+        local goal=1-d.t
+        s.x,s.z=T.point(f,goal)
+        Stride.set_position(s,goal)
+        assert(T.cross(s,"tower_landing"))
+        assert(s.tower.floor==d.lower+goal)
+        T.arrive(s,i)
+    end
+end
+GreatTowerArt.reset()
+assert(next(entities)==nil)
+GreatTowerArt.sync(legacy)
+eng=prev_eng
+
+T.arrive(s,T.bedroom)
+assert(H.act(s,"tower_fire","raft")=="not_ready")
+assert(H.act(s,"tower_shutters")=="shutters_closed")
+assert(H.act(s,"tower_shutters")=="shutters_open")
+assert(Campaign.act(s,"tower_ewer")=="drunk")
+assert(Campaign.act(s,"tower_route",T.bedroom)=="tower_route_closed")
+assert(Campaign.act(s,"tower_route",-5)=="tower_route_closed")
+s.tower.doors[T.door_key(T.door(T.bedroom,1,false))]=true
+assert(Campaign.act(s,"tower_route",T.kitchen)=="tower_route_closed")
+s.tower.doors={}
+assert(Campaign.act(s,"tower_route",T.kitchen,90)=="tower_travel")
+assert(s.pending and s.tower.route.floor==T.kitchen)
+assert(Campaign.persist(s,storage))
+local part=Campaign.resume(storage)
+assert(part.tower.route.floor==T.kitchen)
+near(part.life.seconds,s.life.seconds)
+while part.pending do Campaign.continue(part,900) end
+s=part
+assert(s.tower.floor==T.kitchen and not s.tower.route)
+
+assert(Campaign.act(s,"wood")=="wood_added")
+assert(Campaign.act(s,"light")=="new_flame")
+assert(Campaign.act(s,"grain")=="grain_added")
+Campaign.spend(s,550)
+assert(s.life.cooked)
+assert(Campaign.act(s,"tower_load_tray")=="tower_tray_loaded")
+local parcel=s.tower.delivery.id
+assert(Campaign.act(s,"tower_load_tray")=="tower_tray_busy")
+T.arrive(s,10)
+assert(Campaign.act(s,"tower_freight")=="tower_barred")
+Campaign.spend(s,310)
+assert(s.tower.delivery.blocked and s.tower.delivery.id==parcel)
+assert(Campaign.persist(s,storage))
+s=Campaign.resume(storage)
+assert(s.tower.delivery.id==parcel and s.tower.delivery.blocked)
+assert(Campaign.act(s,"tower_freight")=="tower_unbarred")
+Campaign.spend(s,425)
+assert(s.tower.breakfast.id==parcel and not s.tower.delivery)
+T.arrive(s,17)
+assert(Campaign.act(s,"tower_eat_tray")=="eaten")
+assert(Campaign.act(s,"tower_eat_tray")=="tower_tray_empty")
+
+T.arrive(s,5)
+assert(Campaign.act(s,"tower_wash","wash")=="tower_bath_short")
+s.stock.water=2
+local before=s.life.charge
+assert(Campaign.act(s,"tower_wash","cold")=="tower_bath_filled")
+assert(Campaign.act(s,"tower_wash","hot")=="tower_bath_filled")
+assert(Campaign.act(s,"tower_wash","wash")=="tower_washed")
+near(s.tower.bath.waste,.5)
+near(s.life.charge,before-41800)
+T.arrive(s,2)
+s.stock.water=0
+assert(Campaign.act(s,"hoist_fill")=="hoist_filled")
+assert(Campaign.act(s,"hoist_rig",2)=="hoist_rigged")
+for _=1,8 do assert(Campaign.act(s,"hoist_haul")=="hoist_raised") end
+T.arrive(s,T.kitchen)
+assert(Campaign.act(s,"hoist_empty")=="hoist_poured")
+near(s.stock.water,1)

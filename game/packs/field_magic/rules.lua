@@ -30,24 +30,25 @@ local function delivery(e)
     return "cast",0
 end
 
-local signatures,slots={},{}
-for _,entry in ipairs(magic.ordered) do
-    assert(entry.serial>=1 and entry.serial<=combinations and entry.serial==math.floor(entry.serial) and not slots[entry.serial],
-        "Invalid or duplicate field recipe slot for "..entry.id)
-    slots[entry.serial]=true
-    local art,onset=delivery(entry)
-    entry.art,entry.onset_s=art,onset
-    local kind=entry.op.."_"..entry.channel
-    local target=((entry.op=="impact" and "body_or_surface") or (entry.op=="social" and "person") or "bound_subject")
-    local limits=World.signature({family=kind,target=target,targeting=entry.reach_mm==0 and "contact" or "sight",
-        watts=0,reach_mm=entry.reach_mm,onset_s=onset,duration_s=entry.duration_s})
-    entry.signature=limits.."/"..entry.magnitude.."/"..entry.extent
-    assert(not signatures[entry.signature],"Two equivalent field effects "..entry.signature)
-    signatures[entry.signature]=entry.id
+for _,catalogue in ipairs({magic.ordered,magic.expanded}) do
+    local signatures,slots={},{}
+    for _,entry in ipairs(catalogue) do
+        assert(entry.serial>=1 and entry.serial<=combinations and entry.serial==math.floor(entry.serial) and not slots[entry.serial],
+            "Invalid or duplicate field recipe slot for "..entry.id)
+        slots[entry.serial]=true
+        if not entry.art then entry.art,entry.onset_s=delivery(entry) end
+        local kind=entry.op.."_"..entry.channel
+        local target=((entry.op=="impact" and "body_or_surface") or (entry.op=="social" and "person") or "bound_subject")
+        local limits=World.signature({family=kind,target=target,targeting=entry.reach_mm==0 and "contact" or "sight",
+            watts=0,reach_mm=entry.reach_mm,onset_s=entry.onset_s,duration_s=entry.duration_s})
+        entry.signature=limits.."/"..entry.magnitude.."/"..entry.extent
+        assert(not signatures[entry.signature],"Two equivalent field effects "..entry.signature)
+        signatures[entry.signature]=entry.id
+    end
 end
 
 function magic.law(s,id)
-    local entry=magic.entries[id]
+    local entry=magic.entry(s,id)
     if not entry then return end
     local law={}
     for key,value in pairs(entry) do law[key]=value end
@@ -65,13 +66,14 @@ function magic.law(s,id)
     law.watts=0
     local extra=entry.op=="craft" and math.max(0,entry.magnitude) or 0
     if entry.op=="other" and entry.channel=="coal" then extra=entry.magnitude*entry.duration_s end
-    law.energy_j=math.floor(60+math.abs(entry.magnitude)*.45+entry.duration_s*.2+math.abs(entry.extent)*12+extra)
+    local duration=entry.op=="experiment" and math.min(entry.duration_s,3600) or entry.duration_s
+    law.energy_j=math.floor(60+math.abs(entry.magnitude)*.45+duration*.2+math.abs(entry.extent)*12+extra)
     law.discovery="field_"..id;law.success="field_cast"
     return law
 end
 
 function pack.target(s,id)
-    local entry=magic.entries[id]
+    local entry=magic.entry(s,id)
     if not entry or (entry.op~="impact" and entry.op~="social") then return true,0 end
     local aim,metres,visible=magic.look(s,entry)
     return visible,metres,not visible and "field.no_person" or nil,aim
@@ -91,8 +93,12 @@ function magic.complete(s,law,aim)
 end
 
 local function available(s,law)
+    local station=FieldMagicExpansion.available(s,law)
+    if station then return station end
     if law.op=="craft" and (s.outside or s.stair) then return "field_need_bench" end
-    if law.op=="travel" and law.channel=="flight" and (not s.outside or s.stair) then return "field_grounded" end
+    if law.op=="travel" and law.channel=="flight" and not GreatTower.can_fly(s) and (not s.outside or s.stair) then
+        return "field_grounded"
+    end
     if law.op=="call" and law.channel=="carpet" and s.stair then return "field_grounded" end
     if law.op=="call" and law.art=="artifact" and not ((s.stock.binder or 0)>0) then return "field_need_binder" end
     if law.sockets then
@@ -269,21 +275,28 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
         return t("loc.field_weather"),body,choices
     end
     function m.field_school()
-        local group=magic.schools[school]
+        local ids={}
+        for _,entry in ipairs(magic.catalogue(ui.run)) do
+            if entry.school==school then ids[#ids+1]=entry.id end
+        end
         local choices={}
         local first=1+(page-1)*8
-        for i=first,math.min(first+7,#group.effects) do
-            local id=group.effects[i][1]
+        for i=first,math.min(first+7,#ids) do
+            local id=ids[i]
             choices[#choices+1]=button(t("field.effect."..id),function() effect=id;menu("field_detail") end)
         end
         if page>1 then choices[#choices+1]=button(t("do.prevpage"),function() page=page-1;ui.focus=1 end) end
-        if first+7<#group.effects then choices[#choices+1]=button(t("do.nextpage"),function() page=page+1;ui.focus=1 end) end
-        return t("field.school."..school),fmt("field.page",page,math.ceil(#group.effects/8)),choices
+        if first+7<#ids then choices[#choices+1]=button(t("do.nextpage"),function() page=page+1;ui.focus=1 end) end
+        return t("field.school."..school),fmt("field.page",page,math.ceil(#ids/8)),choices
     end
     function m.field_detail()
         local s=ui.run;local law=magic.law(s,effect);local group=magic.schools[school]
         local read=magic.state(s).learned[school] or {}
         local body=fmt("field.law",t("field.art."..law.art),law.reach_mm/1000,law.onset_s,law.duration_s,law.energy_j)
+        if law.station then
+            local station=law.station==0 and t("loc.land_parish") or t("floor."..GreatTower.floors[law.station][1])
+            body=body.."\n"..fmt("field.station",station).."\n"..t("field.outcome."..law.id)
+        end
         for half,site in ipairs({group.first,group.second}) do
             local key=tostring(half)
             body=body.."\n\n"..t("field.source."..site).."\n"..(read[key] and excerpt(law,key,t,fmt) or t("field.unread"))

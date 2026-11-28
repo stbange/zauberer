@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- Effects change the same saved people, supplies, instruments and clock used by ordinary actions.
 FieldMagic = {entries={}, ordered={}, schools={}}
-local magic=FieldMagic
+local magic,E=FieldMagic,FieldMagicExpansion
 local clamp=function(value,lo,hi) return math.min(hi,math.max(lo,value)) end
 
 for _,school in ipairs(FieldMagicCatalogue) do
@@ -15,6 +15,38 @@ for _,school in ipairs(FieldMagicCatalogue) do
     end
 end
 
+magic.expanded={}
+local reviewed={}
+for _,entry in ipairs(magic.ordered) do
+    if not E.retired[entry.id] then
+        local add=entry
+        if E.revisions[entry.id] then
+            add={}
+            for k,v in pairs(entry) do add[k]=v end
+            add.review=true
+        end
+        reviewed[add.id]=add
+        magic.expanded[#magic.expanded+1]=add
+    end
+end
+for i,row in ipairs(E.definitions) do
+    local id,school,art,onset,duration,reach,magnitude,station=unpack(row)
+    local entry={id=id,school=school,op="experiment",channel=id,art=art,onset_s=onset,
+        duration_s=duration,reach_mm=1000*reach,magnitude=magnitude,extent=0,station=station,serial=300+i}
+    assert(not magic.entries[id] and magic.schools[school])
+    reviewed[id]=entry
+    magic.expanded[#magic.expanded+1]=entry
+end
+
+function magic.entry(s,id)
+    if E.enabled(s) then return reviewed[id] end
+    return magic.entries[id]
+end
+
+function magic.catalogue(s)
+    return E.enabled(s) and magic.expanded or magic.ordered
+end
+
 function magic.state(s) return s and s.packs and s.packs.field_magic end
 function magic.start() return {learned={}, active={}, people={}, catchments={}, incidents=0, health=100, serial=0} end
 
@@ -22,6 +54,10 @@ function magic.place(s)
     if s.stair then return "stair" end
     local f=s.field
     if f.kind~="valley" then return f.kind.."_"..f.axis.."_"..f.level end
+    if Overland.active(s) then return "land/"..s.land.cx.."/"..s.land.cz end
+    if GreatTower.inside(s) and s.tower.floor~=GreatTower.kitchen then
+        return "tower_"..s.tower.floor..(s.tower.flight and "_stair" or "")
+    end
     return s.outside and "parish" or "tower"
 end
 
@@ -71,7 +107,7 @@ end
 function magic.protect(s,channel)
     for _,ward in ipairs({"ward/"..channel,"ward/all"}) do
         local record=magic.active(s,ward)
-        if record and record.value>0 then
+        if record and record.value>0 and (not record.bridge or record.bridge==magic.place(s)) then
             record.value=record.value-1
             if record.value==0 then magic.state(s).active[ward]=nil end
             Practice.note(s,"field_ward_used",channel)
@@ -86,7 +122,7 @@ local function distance(x,z,xx,zz) return math.sqrt((x-xx)^2+(z-zz)^2) end
 function magic.habitat(s)
     if s.stair or not s.outside then return end
     if s.field.kind=="valley" then
-        local bank=TowerArt.landmarks.specimen
+        local bank=Overland.active(s) and Overland.poi(s,"specimen") or TowerArt.landmarks.specimen
         if bank then return bank.x-2.8,bank.z-.6 end
     elseif s.field.kind=="road" and RealmArt.points and RealmArt.points.record then
         local record=RealmArt.points.record
@@ -97,10 +133,15 @@ end
 function magic.actors(s)
     local list={}
     if s.outside and not s.stair and s.field.kind=="valley" then
-        local keeper=TowerArt.landmarks.custodian
+        local keeper=Overland.active(s) and Overland.poi(s,"custodian") or TowerArt.landmarks.custodian
         if keeper then list[#list+1]={id="keeper",x=keeper.x,y=keeper.y+1,z=keeper.z,person=true} end
         local p=s.world.copyhouse
-        if p and s.scriptorium then
+        if Overland.active(s) then
+            local copyist=Overland.poi(s,"scriptorium")
+            local x,z=Civilization.rival_pose(s)
+            x,z=x or copyist.x,z or copyist.z
+            list[#list+1]={id="copyist",x=x,z=z,y=Practice.floor_height(s,x,z)+.95,person=true}
+        elseif p and s.scriptorium then
             local x,z=Scriptorium.departure(s)
             local home=Scriptorium.resident(s)
             if x or home then list[#list+1]={id="copyist",x=x or p.x+1.03,y=-7,z=z or p.z-1.03,person=true} end
@@ -122,12 +163,16 @@ function magic.along(s,x,z,standing)
     -- Use the same collision geometry as the mage, starting at the standing position.
     local dx,dz=x-s.x,z-s.z
     local n=math.max(1,math.ceil(math.sqrt(dx*dx+dz*dz)/.20))
-    local a=s.stair and s.stair.angle
+    local a=Stride.position(s)
     for i=1,n do
         local step=i/n
         local px,pz=s.x+dx*step,s.z+dz*step
         local free,next_angle
-        if not standing and s.outside and not s.stair and s.field.kind=="valley" then
+        if not standing and GreatTower.inside(s) then
+            free,next_angle=GreatTower.clear(s,px,pz,a,.04,s.z)
+        elseif not standing and Overland.active(s) then
+            free=Overland.clear(s,px,pz,.04,true)
+        elseif not standing and s.outside and not s.stair and s.field.kind=="valley" then
             free=TowerArt.walkable(px,pz,true,.04,true)
         else free,next_angle=Stride.clear(s,px,pz,a) end
         if not free then return false,px,pz end
@@ -334,6 +379,7 @@ end
 
 function magic.altitude(s,step)
     local cap=magic.value(s,"flight")
+    if GreatTower.inside(s) then cap=math.min(cap,GreatTower.clearance(s)) end
     if cap<=0 then return "field_no_flight",0 end
     if step<0 and magic.height(s)<=1 then
         magic.land(s)
@@ -377,8 +423,12 @@ local function call(s,law)
         if p.servant.riding then magic.land(s) end
     end
     p.servant={id=law.id,profile=law.channel,strength=law.magnitude,fuel=law.extent*120,
-        until_s=s.life.seconds+law.duration_s,order="follow",logs=0,x=s.x,z=s.z,place=magic.place(s)}
+        until_s=s.life.seconds+law.duration_s,order="follow",logs=0,x=s.x,z=s.z,place=magic.place(s),school=law.school}
     return law.duration_s,"seconds"
+end
+
+function magic.bind(s,law,profile,reserve)
+    return call(s,{id=law.id,school=law.school,channel=profile,magnitude=2,extent=reserve,duration_s=law.duration_s})
 end
 
 local function heat(water,joules)
@@ -452,11 +502,13 @@ local unusual={
 local function other(s,law) return unusual[law.channel](s,law.magnitude,law.duration_s) end
 
 local effects={impact=strike,ward=bless,vital=vital,veil=veil,sense=sense,social=social,
-    travel=travel,weather=weather,call=call,craft=craft,other=other}
+    travel=travel,weather=weather,call=call,craft=craft,other=other,experiment=E.apply}
 
 function magic.apply(s,law,aim)
     local p=magic.state(s)
-    local value,unit,targets=effects[law.op](s,law,aim)
+    local value,unit,targets
+    if law.review then value,unit=E.revise(s,law,aim) end
+    if value==nil then value,unit,targets=effects[law.op](s,law,aim) end
     p.serial=p.serial+1
     p.last={id=law.id,value=value,unit=unit,targets=targets or 0,aim=aim and aim.id or "self",serial=p.serial}
     return p.last
@@ -479,6 +531,14 @@ local function servant_order(s,t,order)
         magic.set(s,"flight",t.strength+2,remaining);magic.set(s,"altitude",1+t.strength*.5,remaining)
         magic.state(s).airborne=true;t.riding=true
     elseif order=="carry" then
+        local cargo=s.tower and s.tower.delivery
+        if t.id=="copper_stairwalker" and cargo and GreatTower.inside(s) and s.tower.floor==10 then
+            if cargo.carrier then return "field_order_refused",0 end
+            cargo.carrier=t.id
+            t.order="guard"
+            t.fuel=t.fuel-12
+            return "field_ordered",6
+        end
         if t.logs>=t.strength or not Practice.take(s.stock,"wood",1) then return "field_order_refused",0 end
         t.logs=t.logs+1
     elseif order=="return" then
@@ -543,7 +603,7 @@ function magic.elapse(s,p,dt)
     end
     if p.pending and s.life.seconds>=p.pending.ends-1e-5 then
         local pending=p.pending;p.pending=nil
-        if not s.life.dead then magic.complete(s,magic.entries[pending.id],pending.aim) end
+        if not s.life.dead then magic.complete(s,assert(magic.law(s,pending.id)),pending.aim) end
     end
     if p.airborne and not magic.flying(s) then
         magic.land(s)
@@ -580,4 +640,5 @@ function magic.elapse(s,p,dt)
     for _,person in pairs(p.people) do
         if person.recover and person.recover<=s.life.seconds then person.health=50;person.recover=nil end
     end
+    E.advance(s)
 end

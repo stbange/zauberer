@@ -1,0 +1,384 @@
+-- SPDX-License-Identifier: MIT
+GreatTowerArt={}
+local T,A=GreatTower,GreatTowerArt
+local pi=math.pi
+local pieces,meshes={},{}
+local key,space,cube,disc,stone_tex,sun,lamplight,chandelier_light,glyph_plane
+local gallery_lamps={}
+local flames,glyphs={},{}
+local walls=48
+local stone={color={.83,.80,.73,1},roughness=.93,cast_shadow=true}
+local dark={color={.58,.56,.51,1},roughness=.95,cast_shadow=true}
+local wood={color={.24,.135,.083,1},roughness=.81,cast_shadow=true}
+local gold={color={.67,.45,.21,1},metallic=.65,roughness=.48,cast_shadow=true}
+local iron={color={.31,.34,.34,1},metallic=.48,roughness=.64,cast_shadow=true}
+local bench={roughness=.83,cast_shadow=true}
+local fittings={metallic=.46,roughness=.49,cast_shadow=true}
+local wax={color={.96,.68,.32,1},emissive={1.4,.78,.3},cast_shadow=false}
+local ink={color={.22,.32,.34,1},roughness=.85,cast_shadow=false}
+local linen={color={.76,.68,.48,1},roughness=.96,cast_shadow=false}
+local gauze={color={.76,.68,.48,.30},roughness=.96,cast_shadow=false}
+local enchanted_linen={color={.48,.63,.60,1},emissive={.055,.12,.096},roughness=.95,cast_shadow=true}
+local chalk={color={.8,.77,.60,1},emissive={.08,.065,.044},cast_shadow=false}
+local live_chalk={color={.25,.77,.65,1},emissive={.06,.77,.44},cast_shadow=false}
+local water={color={.16,.31,.35,1},metallic=.35,roughness=.22,cast_shadow=false}
+local tile={color={.39,.43,.42,1},roughness=.88,cast_shadow=false}
+local velvet={color={.28,.086,.074,1},roughness=.98,cast_shadow=false}
+
+function A.pocket()
+    space=space or eng.scene.register_pocket("great_tower")
+    return space
+end
+
+local function asset(name)
+    if not meshes[name] then meshes[name]=eng.asset.load_mesh("assets/meshes/"..name..".glb") end
+    return meshes[name]
+end
+
+local function object(name,mesh,mat,x,y,z,sx,sy,sz,yaw)
+    local id=eng.scene.spawn("tower_"..name)
+    eng.scene.set_pocket(id,A.pocket())
+    eng.scene.set_mesh(id,mesh,mat)
+    eng.scene.set_pos(id,x,y,z)
+    if sx then eng.scene.set_scale(id,sx,sy,sz) end
+    if yaw then eng.scene.set_rot_deg(id,0,yaw,0) end
+    pieces[#pieces+1]=id
+    return id
+end
+
+local function box(name,mat,x,y,z,w,h,d,a)
+    return object(name,cube,mat,x,y,z,w,h,d,a)
+end
+
+local function plank(name,mat,x,z,xx,zz,y,h,w)
+    local dx,dz=xx-x,zz-z
+    return box(name,mat,(x+xx)/2,y,(z+zz)/2,w,h,math.sqrt(dx*dx+dz*dz)+.025,
+        math.deg(math.atan2(dx,dz)))
+end
+
+local function table_at(x,y,z,w,d)
+    local height=.92
+    box("tabletop",wood,x,y+height,z,w,.12,d)
+    for _,dx in ipairs({-.41,.41}) do
+        for _,dz in ipairs({-.37,.37}) do
+            box("table_leg",wood,x+dx*w,y+.44,z+dz*d,.14,.88,.14)
+        end
+    end
+end
+
+local function hearth(x,y,z,lit)
+    box("hearth_back",dark,x-.42,y+1,z,.25,2,1.65)
+    box("hearth_base",stone,x,y+.1,z,1.08,.2,1.76)
+    for _,dz in ipairs({-.79,.79}) do box("fire_jamb",stone,x,y+.73,z+dz,.92,1.35,.20) end
+    box("fire_lintel",stone,x,y+1.43,z,1.14,.24,1.87)
+    box("flue",dark,x-.17,y+2.26,z,.71,1.43,1.04)
+    if lit then
+        for i=1,5 do
+            object("ember",cube,wax,x+.03*(i%2),y+.26+i%3*.07,z+.18*(i-3),.23,.14+i%3*.07,.14,i*17)
+        end
+    end
+end
+
+local function shelf(x,y,z)
+    for _,a in ipairs({-1.46,1.46}) do box("shelf_end",wood,x+a,y+1.31,z,.14,2.62,.46) end
+    for tier=0,4 do
+        local h=y+.23+tier*.52
+        box("shelf_board",wood,x,h,z,2.95,.075,.46)
+        for i=0,8 do
+            local mat=(i+tier)%3==0 and linen or (i+tier)%3==1 and ink or gold
+            local height=.24+(i*3+tier)%4*.046
+            box("volume",mat,x-1.2+i*.265,h+.047+height/2,z-.02,.17,height,.32)
+        end
+    end
+end
+
+local function fitting(kind,x,y,z,index,s)
+    if kind=="hearth" then
+        local fire=T.fire(s,index)
+        hearth(x,y,z,fire and fire.lit)
+    elseif kind=="shelf" or kind=="rack" then
+        shelf(x,y,z)
+    elseif kind=="still" then
+        object("still_bench",asset("laboratory"),bench,0,y,0)
+        object("copperwork",asset("instruments"),fittings,0,y,0)
+        object("receivers",asset("flasks"),{color={.63,.79,.72,.37},roughness=.19},0,y,0)
+    elseif kind=="sight" then
+        table_at(x,y,z,1.22,.72)
+        object("celestial_sight",asset("armillary"),gold,x-.03,y+.23,z+3.91,.95,.95,.95)
+    elseif kind=="windlass" then
+        table_at(x,y,z,1.7,.8)
+        object("windlass",asset("windlass-drum"),iron,x,y+.8,z)
+        object("bucket",asset("cistern-bucket"),wood,x+.96,y,z)
+    elseif kind=="tub" or kind=="barrel" or kind=="spring" then
+        local r=kind=="tub" and .87 or .57
+        object(kind,disc,wood,x,y+.33,z,r,.66,r)
+        if kind~="barrel" then object("water",disc,water,x,y+.66,z,r*.89,.02,r*.89) end
+    elseif kind=="bed" then
+        box("bedframe",wood,x,y+.24,z,1.24,.46,2.0)
+        box("mattress",linen,x,y+.49,z,1.15,.14,1.82)
+        box("pillow",linen,x,y+.60,z-.63,1.0,.12,.35)
+        box("coverlet",ink,x,y+.585,z+.34,1.18,.09,1.2)
+        box("headboard",wood,x,y+.79,z-.97,1.30,1.54,.12)
+    elseif kind=="chest" or kind=="crate" or kind=="keepsake" then
+        local scale=kind=="keepsake" and .65 or 1
+        box("chest",wood,x,y+.32*scale,z,1.18*scale,.64*scale,.69*scale)
+        for _,dx in ipairs({-.35,.35}) do box("band",iron,x+dx*scale,y+.66*scale,z,.072*scale,.04,.74*scale) end
+    elseif kind=="gate" then
+        box("gate",wood,x,y+1.42,z+.8,2.75,2.84,.18)
+        for _,dy in ipairs({.71,1.5,2.36}) do box("strap",iron,x,y+dy,z+.69,2.7,.11,.08) end
+    elseif kind=="screen" then
+        box("linen_screen",T.screen_opaque(s,s.z) and enchanted_linen or gauze,x,y+.92,z,1.8,1.75,.10)
+        for _,dx in ipairs({-.91,.91}) do box("screen_pole",wood,x+dx,y+1,z,.12,2,.12) end
+    elseif kind=="anvil" then
+        box("anvil_block",wood,x,y+.31,z,.71,.62,.59)
+        box("anvil",iron,x,y+.71,z,.83,.22,.45)
+        hearth(x-2,y,z,false)
+    elseif kind and kind~="window" then
+        table_at(x,y,z,kind=="wide_table" and 2.86 or 1.48,.76)
+        box("working_surface",kind=="garden" and ink or linen,x+.13,y+1.01,z,.82,.07,.52)
+        if kind=="desk" or kind=="pact" then box("candle",wax,x-.42,y+1.16,z,.047,.26,.047) end
+    end
+end
+
+local function shell(index,y,height,sealed)
+    local radius=T.inner(index)+.19
+    local cap=index==#T.floors
+    local wall_height=cap and 1.18 or height
+    for j=0,walls-1 do
+        local a,b=(j-.5)*2*pi/walls,(j+.5)*2*pi/walls
+        local x,z,xx,zz=radius*math.sin(a),-radius*math.cos(a),radius*math.sin(b),-radius*math.cos(b)
+        local opening=not cap and index>=T.foot and (j==0 or index==T.bedroom and (j==1 or j==walls-1))
+        if opening then
+            plank("window_seat",stone,x,z,xx,zz,y+.38,.76,.71)
+            plank("window_head",stone,x,z,xx,zz,y+(height+2.9)/2,height-2.9,.71)
+            if sealed then plank("closed_shutter",wood,x,z,xx,zz,y+1.83,2.14,.28) end
+        else
+            plank("outer_wall",j%7==0 and dark or stone,x,z,xx,zz,y+wall_height/2,wall_height,.43)
+        end
+        if not cap and j%4==2 then
+            local angle=(a+b)*.5
+            local r=radius-.22
+            box("bonded_pier",dark,r*math.sin(angle),y+height*.5,-r*math.cos(angle),.37,height,.57,-math.deg(angle))
+        end
+    end
+end
+
+local function threshold(d,y,closed)
+    local a=math.atan2(d.x,-d.z)
+    local c,sn=math.cos(a),math.sin(a)
+    for _,side in ipairs({-1,1}) do
+        box("door_pier",dark,d.x+c*side*.82,y+1.18,d.z+sn*side*.82,.23,2.36,.33,-math.deg(a))
+    end
+    box("door_head",wood,d.x,y+2.40,d.z,1.83,.19,.38,-math.deg(a))
+    box("door_threshold",gold,d.x,y+.014,d.z,1.36,.025,.28,-math.deg(a))
+    if closed then box("barred_door",wood,d.x,y+1.13,d.z,1.41,2.24,.12,-math.deg(a)) end
+end
+
+local function circle_gallery(y)
+    box("chandelier_rod",iron,0,y+9.99,0,.08,3.97,.08)
+    object("chandelier_rim",disc,iron,0,y+7.99,0,1.12,.07,1.12)
+    for i=0,7 do
+        local a=i*2*pi/8
+        local x,z=.86*math.sin(a),-.86*math.cos(a)
+        box("chandelier_candle",gold,x,y+8.14,z,.15,.29,.15)
+        box("chandelier_flame",wax,x,y+8.36,z,.075,.18,.075)
+    end
+    for i=0,11 do
+        local a=(i+.5)*2*pi/12
+        local x,z=14*math.sin(a),-14*math.cos(a)
+        box("gallery_corbel",dark,x,y+5.39,z,.54,.52,.77,-math.deg(a))
+        box("gallery_pillar",stone,x,y+2.68,z,.44,5.36,.44,-math.deg(a))
+        box("gallery_shoe",dark,x,y+.25,z,.64,.50,.61,-math.deg(a))
+        if i%3==1 then
+            box("brass_sconce",gold,x,y+2.96,z,.43,.19,.38)
+            box("sconce_flame",wax,x,y+3.19,z,.15,.39,.17)
+            box("wool_tapestry",velvet,x,y+5,z,1.32,2.20,.08,-math.deg(a))
+        end
+    end
+    for i=0,23 do
+        local a,b=i*pi/24,(i+1)*pi/24
+        local x,z=14.65*math.sin(a),-14.65*math.cos(a)
+        local xx,zz=14.65*math.sin(b),-14.65*math.cos(b)
+        plank("gallery_walk",wood,x,z,xx,zz,y+5.91,.25,2.83)
+        local ix,iz=13.15*math.sin(a),-13.15*math.cos(a)
+        local jx,jz=13.15*math.sin(b),-13.15*math.cos(b)
+        plank("gallery_rail",gold,ix,iz,jx,jz,y+6.9,.10,.11)
+        box("gallery_baluster",wood,ix,y+6.43,iz,.13,.94,.13)
+    end
+    for i=0,30 do
+        local a=math.rad(60+i)
+        local x,z=14.45*math.sin(a),-14.45*math.cos(a)
+        box("gallery_stair_tread",wood,x,y+i*.2-.10,z,1.16,.20,.29,-math.deg(a)+90)
+    end
+end
+
+local function floor(s,index)
+    local y=T.base(index)
+    local cap=index==#T.floors
+    local height=cap and 1.18 or T.base(index+1)-y
+    local r=T.inner(index)+.35
+    object("pavement",disc,dark,0,y-.09,0,r,.18,r)
+    if not cap then object("vault",disc,stone,0,y+height+.12,0,r,.24,r) end
+    shell(index,y,height,index==T.bedroom and s.tower.bedfire.shutters)
+    for _,line in ipairs(T.partitions(s)) do
+        plank("radial_wall",stone,line.x,line.z,line.xx,line.zz,y+height*.5,height,.25)
+    end
+    for _,d in ipairs(T.doors(index)) do threshold(d,y,s.tower.doors[T.door_key(d)]) end
+    for _,node in ipairs(T.floors[index][4]) do fitting(node[4],node[2],y,node[3],index,s) end
+    if index==T.hall then
+        circle_gallery(y)
+        object("clear_field",disc,tile,0,y+.011,0,12,.019,12)
+        for i=0,47 do
+            local a,b=i*2*pi/48,(i+1)*2*pi/48
+            plank("circle_reference",gold,12*math.sin(a),-12*math.cos(a),12*math.sin(b),-12*math.cos(b),y+.035,.008,.042)
+        end
+        object("datum_pin",disc,chalk,0,y+.025,0,.11,.027,.11)
+        local pins=T.circle_nodes(s)
+        local cursor=s.slate.impression or 0
+        local active=s.discoveries.circle and cursor==6
+        for i,pin in ipairs(pins) do
+            local pattern=glyphs[s.circle[i]]
+            local reached=cursor>=i*2-1
+            local hue=reached and (active and live_chalk or wax) or chalk
+            object("ritual_pin",disc,dark,pin.x,y+.028,pin.z,.20,.046,.20)
+            local sign=s.slate.arrows[i]
+            if pattern then
+                local material=pattern[reached and (active and 2 or 3) or 1]
+                object("ritual_glyph",glyph_plane,material,pin.x,y+.064,pin.z,1.40,1,1.40,
+                    -pin.angle-(sign<0 and 180 or 0))
+            end
+            local tip_x,tip_z=pin.x+pin.dx*.88,pin.z+pin.dz*.88
+            plank("ritual_bearing",hue,pin.x,pin.z,tip_x,tip_z,y+.039,.027,.08)
+            for _,side in ipairs({-1,1}) do
+                plank("ritual_arrow",hue,tip_x,tip_z,tip_x-(pin.dx+side*pin.dz)*.20,
+                    tip_z-(pin.dz-side*pin.dx)*.20,y+.039,.027,.065)
+            end
+            local next_pin=pins[i%3+1]
+            if s.slate.joins[i] and s.circle[i]~="" and s.circle[i%3+1]~="" then
+                local strip=cursor>=i*2 and (active and live_chalk or wax) or chalk
+                plank("chalk_join",strip,pin.x,pin.z,next_pin.x,next_pin.z,y+.041,.009,.041)
+            end
+        end
+    end
+    if index>=T.foot and s.world.landscape then
+        OverlandArt.outlook(s,object)
+    elseif index>=T.foot then
+        -- The current outlook is shared with the first-release exterior. It is
+        -- scaled around the bedroom sight point to fit the renderer's far plane.
+        local distance=s.world.distance.village
+        object("winter_valley_beyond",asset("winter-overlook"),stone,0,1.47,0,1,1,distance/3000)
+        object("parish_roofs",asset("parish-horizon"),wood,0,1.47-(104+24)/12,-distance/12)
+    end
+end
+
+local function stairs(s,flight)
+    local i,lane=flight.lower,flight.lane
+    local f=T.flight(i,lane)
+    for j=0,f.count do
+        local p=j/f.count
+        local x,z=T.point(f,p)
+        local h=T.stair_height(i,f,p)
+        local angle=f.a+math.rad(151)*p
+        box("stone_tread",j%5==0 and stone or dark,x,h-.12,z,1.68,.24,f.arc/f.count+.09,-math.deg(angle)+90)
+        if j<f.count then
+            local xx,zz=T.point(f,(j+1)/f.count,.83)
+            local ax,az=T.point(f,p,.83)
+            plank("stair_wall",stone,ax,az,xx,zz,h+1.34,3.2,.27)
+            if j%5==0 then
+                local rx,rz=T.point(f,p,-.83)
+                box("rail_post",wood,rx,h+.49,rz,.11,1.0,.11)
+            end
+            local bx,bz=T.point(f,p,-.83)
+            local cx,cz=T.point(f,(j+1)/f.count,-.83)
+            plank("stair_rail",wood,bx,bz,cx,cz,h+1,.13,.10)
+        end
+    end
+    for _,p in ipairs({0,1}) do
+        local x,z=T.point(f,p)
+        local y=T.stair_height(i,f,p)
+        local closed=s.tower.doors[T.door_key(flight)]
+        threshold({x=x,z=z},y,closed)
+        if not closed then
+            local r=math.sqrt(x*x+z*z)
+            local a=math.atan2(x,-z)
+            local landing=T.floors[i+p]
+            box("landing",dark,x*(r-1.85)/r,y-.12,z*(r-1.85)/r,3.24,.24,3.65,-math.deg(a))
+            box("landing_lintel",stone,x*(r-.58)/r,y+2.61,z*(r-.58)/r,2.05,.30,.18,-math.deg(a))
+            local node=landing[4][1]
+            fitting(node[4],node[2],y,node[3],i+p,s)
+        end
+    end
+end
+
+function A.reset()
+    if not key then return end
+    for _,id in ipairs(pieces) do eng.scene.despawn(id) end
+    pieces={}
+    key=nil
+end
+
+function A.sync(s)
+    if not T.inside(s) or s.life.dead then A.reset();return end
+    local tower=s.tower
+    local flight=tower.flight
+    local lit=T.visible_fire(s)
+    local place=flight and ("stair/"..flight.lower.."/"..flight.lane) or ("floor/"..tower.floor)
+    local wanted=s.id.."/"..place.."/"..tostring(lit).."/"..tostring(tower.door_revision or 0)
+    if not flight and tower.floor==T.hall then
+        wanted=wanted.."/"..Codec.save({s.slate,s.circle,s.facing})
+    elseif not flight and tower.floor==5 then
+        wanted=wanted.."/"..tostring(not not T.screen_opaque(s,s.z))
+    elseif not flight and tower.floor==T.bedroom then
+        wanted=wanted.."/"..tostring(tower.bedfire.shutters)
+    end
+    if key==wanted then return end
+    A.reset()
+    if not cube then
+        cube=eng.asset.box(1,1,1)
+        disc=eng.asset.cylinder(1,1,1,walls)
+        stone_tex=eng.asset.load_texture("assets/textures/tower-masonry.png",true)
+        stone.tex,dark.tex=stone_tex,stone_tex
+        bench.tex=eng.asset.load_texture("assets/textures/tower-atlas.png",true)
+        fittings.tex=bench.tex
+        for i=1,6 do flames[i]=eng.asset.load_texture("assets/textures/flame-"..i..".png",true) end
+        glyph_plane=eng.asset.load_mesh("assets/workbench/chalk-plane.glb")
+        for _,name in ipairs({"source","gate","return"}) do
+            local tex=eng.asset.load_texture("assets/workbench/glyph-"..name..".png",true)
+            glyphs[name]={}
+            for i,material in ipairs({chalk,live_chalk,wax}) do
+                glyphs[name][i]={tex=tex,color=material.color,emissive=material.emissive,cast_shadow=false}
+            end
+        end
+        sun=eng.render.add_light({type="dir",pocket=A.pocket(),dir={.14,-.56,-.34},color={.92,.94,1.03},shadow=true})
+        lamplight=eng.render.add_light({type="point",pocket=A.pocket(),pos={-3,2,0},color={2.7,1.46,.64},range=11})
+        chandelier_light=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=37})
+        for i=1,2 do
+            gallery_lamps[i]=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=23})
+        end
+    end
+    if flight then stairs(s,flight) else floor(s,tower.floor) end
+    local height=flight and (T.base(flight.lower)+T.flight(flight.lower,flight.lane).dy*.5) or T.base(tower.floor)
+    eng.render.set_light(sun,{color=flight and {1.5,1.38,1.27} or {1.94,1.88,1.80}})
+    eng.render.set_light(lamplight,{pos=flight and {0,height+4,0} or {-3.42,height+1.47,-.73},
+        color={3.6,2.53,1.56},range=flight and 25 or 16})
+    local hall=not flight and tower.floor==T.hall
+    eng.render.set_light(chandelier_light,{pos={0,height+8,0},color=hall and {23,18,13} or {0,0,0}})
+    for i,id in ipairs(gallery_lamps) do
+        eng.render.set_light(id,{pos={i==1 and -7 or 7,height+4.5,i==1 and -8 or 5},
+            range=30,color=hall and {18,12,6.7} or {0,0,0}})
+    end
+    key=wanted
+end
+
+function A.draw(s,seconds)
+    if not T.inside(s) or s.life.dead then return end
+    local i=T.visible_fire(s)
+    if not i then return end
+    local y=T.base(i)
+    local frame=math.floor(seconds*9)%6+1
+    local flicker=1+.085*math.sin(seconds*9.3)+.057*math.sin(seconds*14.8)
+    eng.render.set_light(lamplight,{pos={-3.05,y+.83,-.73},
+        color={7.2*flicker,3.9*flicker,1.5*flicker},range=13})
+    eng.render.draw_sprite(-3.19,y+.38,-.84,.62,.64,flames[frame],1,.74,.51,A.pocket(),true)
+    eng.render.draw_sprite(-3.18,y+.34,-.57,.43,.47,flames[(frame+2)%6+1],1,.62,.38,A.pocket(),true)
+end

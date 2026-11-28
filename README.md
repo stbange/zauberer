@@ -8,6 +8,12 @@ You wake in the highest room of a cold tower. The hearth is out, the water is co
 
 [Screenshot tour](docs/screenshots.md) · [300 field workings](docs/expanded-magic.md) · [Original magical effects](docs/magical-effects.md)
 
+## Great Tower preview
+
+At the vow screen, choose **Accept and enter the great tower**. You start 104 m above the entrance, with eighteen interior levels and an open crown. Inspect a landing to walk the stairs or press **M** and open **Tower floor plan** to commit to a journey. The kitchen has its own fire. Spell practice takes place in the casting gallery, the stillhouse has the distillation furnace, and the great hall has a measured chalk floor and a raised gallery.
+
+The new campaign generates the parish, roads, trading towns, historical records and clues to the vow from the world seed. It has 312 field workings plus the 17 original effects. Existing saves and the first-release campaign remain available. [Great Tower guide and test results](docs/great-tower.md) · [Implementation plan and remaining acceptance work](openspec/changes/expand-tower-and-world/tasks.md)
+
 ## The first morning
 
 Choose a keepsake, commit to a vow, and make yourself breakfast. The handwritten folio and a copper plate offer different pieces of a working spell. Try it on the vessel at the bench. Move the pewter hood aside and bring the glass into view before you release the spell. To pursue the still’s second distillation, walk down to the village, visit the glassmaker and bring the borrowed instrument back. The still has a barometer, a flask thermometer and a snow-packed condenser. You can heat a batch for thirty seconds, inspect a cut, change receivers and compare the measured yield with an earlier run. The glassmaker’s tracing gives the radius, winding and direction of each ritual glyph. At the slate you can slide its pins, reverse a glyph and lift a chalk strip to see where the current stops. Your journal keeps the order of your trials and their results. The procedures change with every campaign. [The test vessel and its sight hood](docs/spell-sight.jpg)

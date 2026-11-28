@@ -4,7 +4,7 @@ local frame,task
 local function tick() coroutine.yield() end
 local function choose(i)
     assert(ui.choose(i),tostring(i).." in "..ui.mode);tick()
-    while ui.run.pending do tick() end
+    while ui.run and ui.run.pending do tick() end
 end
 local function label(key)
     local wanted=assert(Words[key],key)
