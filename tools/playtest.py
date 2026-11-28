@@ -27,7 +27,7 @@ def run_script(binary, web, seed, script, profile, frames):
         command.extend(["--profile", str(profile), "--headless", "--seed", str(seed),
                         "--test", script.name, "--frames", frames])
         success = "[PLAYTEST PASS]"
-    result = subprocess.run(command, cwd=profile, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    result = subprocess.run(command, cwd=profile, encoding="utf-8", errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if result.returncode or success not in result.stdout:
         raise RuntimeError(f"Seed {seed}, {script.name}\n{result.stdout[-8000:]}")
 
@@ -40,7 +40,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
         prefix = 'test_vow="' + mode + '"\n' if mode in VOWS else ""
         if mode == "bench":
             prefix = "test_stop_at_bench=true\n"
-        scenario.write_text(prefix + content + "\n" + (ROOT / "tests/campaign_witness.lua").read_text(encoding='utf-8'))
+        scenario.write_text(prefix + content + "\n" + (ROOT / "tests/campaign_witness.lua").read_text(encoding="utf-8"), encoding="utf-8")
         saves = profile / "saves"
         frames = "39000" if mode in VOWS else "13000"
         run_script(binary,web,seed,scenario,profile,frames)
@@ -66,7 +66,7 @@ def mortality(binary, web, bed_save):
         fixture = (ROOT / "tests/mortality.lua").read_text(encoding='utf-8')
         for stage in ("before", "die", "rebirth"):
             script = profile / f"{stage}.lua"
-            script.write_text(f'mortality_stage="{stage}"\n' + fixture)
+            script.write_text(f'mortality_stage="{stage}"\n' + fixture,encoding="utf-8")
             run_script(binary,web,42,script,profile,"500")
             if stage == "before" and bed_save:
                 bed_save.mkdir(parents=True,exist_ok=True)
