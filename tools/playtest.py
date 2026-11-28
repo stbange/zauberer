@@ -8,11 +8,34 @@ import struct
 import subprocess
 import tempfile
 
+from playtest_failures import PlaytestFailure, TRACE_KEYS, copy_saves, record
+
 ROOT = Path(__file__).resolve().parents[1]
 VOWS = ["rescue", "rule", "research", "defend"]
 
 
-def run_script(binary, web, seed, script, profile, frames):
+def run_script(binary, web, seed, script, profile, frames, failure_dir=None, instrument=True):
+    saves = profile / "saves"
+    with tempfile.TemporaryDirectory(prefix="zauberer-replay-") as folder:
+        initial = Path(folder) / "initial"
+        copy_saves(saves, initial)
+        fixture = profile / "_za_run_fixture.lua"
+        source = script.read_text(encoding="utf-8")
+        if instrument:
+            source += "\n" + (ROOT / "tests/record_inputs.lua").read_text(encoding="utf-8")
+        fixture.write_text(source, encoding="utf-8")
+        try:
+            result, success = invoke(binary, web, seed, fixture, profile, frames)
+            if result.returncode or success not in result.stdout:
+                failed = record(failure_dir, binary, web, seed, script, fixture, initial, saves, frames, result.stdout)
+                raise PlaytestFailure(failed, result.stdout)
+        finally:
+            fixture.unlink(missing_ok=True)
+            for key in TRACE_KEYS:
+                (saves / f"{key}.engb").unlink(missing_ok=True)
+
+
+def invoke(binary, web, seed, script, profile, frames):
     saves = profile / "saves"
     if web:
         command = ["node", str(ROOT / "tests/wasm_journey.cjs"), "--dist", str(web), "--seed", str(seed),
@@ -28,8 +51,7 @@ def run_script(binary, web, seed, script, profile, frames):
                         "--test", script.name, "--frames", frames])
         success = "[PLAYTEST PASS]"
     result = subprocess.run(command, cwd=profile, encoding="utf-8", errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if result.returncode or success not in result.stdout:
-        raise RuntimeError(f"Seed {seed}, {script.name}\n{result.stdout[-8000:]}")
+    return result, success
 
 
 def field_fixture(name):
@@ -163,6 +185,23 @@ def hearth_night(binary, web, seed, profile, witness_dir):
     print(f"Winter night · {warm['rest_minutes']} min · tower at sunrise {warm['morning_deci_c']/10:.1f} °C.", flush=True)
 
 
+def first_morning(binary, web, witness_dir):
+    seed = 1519
+    with tempfile.TemporaryDirectory(prefix="zauberer-morning-") as tmp:
+        profile = Path(tmp)
+        fixture = (ROOT / "game/tests/playtest.lua").read_text(encoding="utf-8")
+        script = profile / "morning.lua"
+        for stage in ("opening", "resume"):
+            script.write_text(f'test_morning_leg="{stage}"\n' + fixture, encoding="utf-8")
+            run_script(binary, web, seed, script, profile, "4000")
+        record = saved_record(profile / "saves", "winter_morning")
+        assert record["charge_j"] == 1000 and record["meal"] and record["paused_components"] == 2
+        if witness_dir:
+            witness_dir.mkdir(parents=True, exist_ok=True)
+            (witness_dir / f"morning-{seed}.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        print(f"Winter morning · seed {seed} · half-composed spell resumed and delivered 1,000 J.", flush=True)
+
+
 def exercise(binary, web, seed, mode, witness_dir, bench_save):
     with tempfile.TemporaryDirectory(prefix="zauberer-journey-") as tmp:
         profile = Path(tmp)
@@ -231,6 +270,8 @@ if __name__ == "__main__":
     scenarios.extend((7201 + VOWS.index(vow) * 1877, vow) for vow in args.vows)
     if args.bench_save:
         scenarios.append((42, "bench"))
+    if 42 in args.seeds:
+        first_morning(args.game.resolve() if args.game else None, args.web.resolve() if args.web else None, args.witness_dir)
     if args.mortality or args.bed_save:
         mortality(args.game.resolve() if args.game else None,args.web.resolve() if args.web else None,args.bed_save)
     for seed, mode in scenarios:

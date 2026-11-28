@@ -252,32 +252,68 @@ local function journey()
         assert(ui.view().place==Words["passage.3"] and RealmArt.ground(ui.x,ui.z)<-18)
         escort(s);witness(s);game.state.playtest_done=true;return
     end
-    stage="keepsake"
-    assert(not ui.run and ui.mode=="walk")
-    choice(-1)
-    local vow_index=1
-    for i,name in ipairs(World.vows) do if name==test_vow then vow_index=i end end
-    choice(vow_index);choice(1);choice(1)
-    local s=assert(ui.run);assert(s.world and s.life.room<4 and not s.life.lit)
-    stage="hearth"
-    adjacent(-1.25,2);adjacent(-1.4,-.58);inspect(-3.2,-.7,"hearth")
-    choice(2);assert(ui.notice==Words["msg.need_wood"]);choice(1);choice(2);back()
-    stage="breakfast"
-    adjacent(-1.65,1.98);inspect(-2.6,2.25,"pantry")
-    choice(1);choice(3);choice(4);choice(4);choice(5);choice(6)
-    assert(s.life.meal and s.life.room>1 and s.life.lit);back()
+    local s=ui.run
+    if test_morning_leg=="resume" then
+        stage="resume the unfinished spell"
+        assert(s and #s.spell==2 and not s.discoveries.cast and s.life.meal)
+    else
+        stage="keepsake"
+        assert(not s and ui.mode=="walk")
+        choice(-1)
+        local vow_index=1
+        for i,name in ipairs(World.vows) do if name==test_vow then vow_index=i end end
+        choice(vow_index);choice(1);choice(1)
+        s=assert(ui.run);assert(s.world and s.life.room<4 and not s.life.lit)
+        if test_morning_leg then
+            stage="look out above the new village"
+            walk(.95,2);walk(.95,-.25);walk(.45,-2.65);inspect(0,-3.75,"window")
+            assert(ui.view().title==Words["place."..s.world.village]);labelled("do.observe")
+            local note=Notebook.recent(s,1,eng.save)
+            assert(note.kind=="observation" and note.value==tostring(s.world.village))
+            back();walk(.95,-.25);walk(.95,2)
+        end
+        stage="hearth"
+        adjacent(-1.25,2);adjacent(-1.4,-.58);inspect(-3.2,-.7,"hearth")
+        choice(2);assert(ui.notice==Words["msg.need_wood"]);choice(1);choice(2);back()
+        stage="breakfast"
+        adjacent(-1.65,1.98);inspect(-2.6,2.25,"pantry")
+        choice(1);choice(3);choice(4);choice(4);choice(5);choice(6)
+        assert(s.life.meal and s.life.room>1 and s.life.lit);back()
+        adjacent(-1.3,-.1);adjacent(1.95,-.15)
+    end
     stage="book and plate"
-    adjacent(-1.3,-.1);adjacent(1.95,-.15);inspect(3.04,-1.3,"bench")
+    inspect(3.04,-1.3,"bench")
     if test_stop_at_bench then
         choice(-3);labelled("do.save");game.state.playtest_done=true;return
     end
     choice(5);local first=read_pair(ui.snapshot());back()
     inspect(3.04,-1.3,"bench");choice(4);local last=read_pair(ui.snapshot());back()
     choice(1);local elapsed=s.life.seconds
-    component(first[2]);component(first[1]);component(last[1]);component(last[2])
-    assert(s.life.seconds==elapsed);choice(1);assert(not s.discoveries.cast)
-    component(first[1]);component(first[2]);component(last[1]);component(last[2]);choice(1)
+    if test_morning_leg~="resume" then
+        component(first[2]);component(first[1]);component(last[1]);component(last[2])
+        assert(s.life.seconds==elapsed);choice(1);assert(not s.discoveries.cast)
+        component(first[1]);component(first[2])
+        if test_morning_leg then
+            local note=Notebook.recent(s,1,eng.save);assert(note.kind=="miss_1" and #s.spell==2)
+            assert(eng.save.write("morning_page",Codec.save({id=s.id,temperature=Life.temperature(s.kettle),
+                second=s.life.seconds,charge=s.life.charge,first=s.spell,failed=note.value})))
+            choice(-3);labelled("do.save");game.state.playtest_done=true;return
+        end
+    end
+    component(last[1]);component(last[2]);choice(1)
     assert(s.discoveries.cast and Life.temperature(s.kettle)>20.5)
+    if test_morning_leg=="resume" then
+        local before=assert(Codec.load(eng.save.read("morning_page")))
+        local note=Notebook.recent(s,1,eng.save);local failed=Notebook.recent(s,2,eng.save)
+        assert(before.id==s.id and failed.value==before.failed and note.kind=="cast_ok")
+        assert(before.first[1].value~=nil and before.first[2].value~=nil and s.life.seconds==before.second+5)
+        local q=before.charge-s.life.charge
+        assert(math.abs(Life.temperature(s.kettle)-before.temperature-q/(s.kettle.mass*4180))<.000001)
+        assert(eng.save.write("winter_morning",Codec.json({id=s.id,village=s.world.village,meal=s.life.meal,
+            hydration_ppm=math.floor(s.life.hydration*1e6+.5),charge_j=q,body_centi_c=math.floor(s.life.room*100+.5),
+            kettle_milli_c=math.floor(Life.temperature(s.kettle)*1000+.5),paused_components=2,failed=failed.kind,observed=note.kind})))
+        game.state.playtest_done=true;return
+    end
     back();back()
     stage="walk to village"
     adjacent(.95,0);adjacent(.95,2.65);inspect(0,3.78,"door");choice(1)

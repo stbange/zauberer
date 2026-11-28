@@ -29,14 +29,14 @@ const mod={
         }
         const result=mod.callMain(["--repo-root","/","--game","/game","--profile","/profile","--headless",
             "--seed",args.seed,"--test","qualification.lua","--frames",args.frames]);
-        if(result || !trace.some(line=>line.includes("[PLAYTEST PASS]")))
-            throw Error("WASM game test failed\n"+trace.join("\n"));
         if(args["export-save"]){
             const output=path.resolve(args["export-save"]);
             fs.mkdirSync(output,{recursive:true});
             for(const file of vfs.readdir("/profile/saves").filter(f=>f.endsWith(".engb")))
                 fs.writeFileSync(path.join(output,file),vfs.readFile("/profile/saves/"+file));
         }
+        if(result || !trace.some(line=>line.includes("[PLAYTEST PASS]")))
+            throw Error("WASM game test failed\n"+trace.join("\n"));
         process.stdout.write("WASM game journey passed for seed "+args.seed+"\n");
     }
 };

@@ -85,6 +85,8 @@ python3 tests/browser_mortality.py --dist dist/zauberer --save artifacts/bed
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```
 
+Failed journeys retain the seed, game and engine revisions, frame, recent controls, original checkpoint and replay script under `artifacts/playtest-failures/`. Use `python3 tools/replay_failure.py PATH --game build-test/zauberer` or supply `--web dist/zauberer`. The first-morning test pauses halfway through composing a spell and finishes it in a fresh process using the mage’s original observations.
+
 The native lighting test uses Pillow and an OpenGL display. On headless Linux run it under `xvfb-run -a` with software Mesa. It checks the scale marks at the inspection distance and measures the change in light on the stone surround when the last billet burns out. CI also runs the pinned engine’s own CTest and coverage checks in a separate build.
 
 The browser game tests use Python Playwright and Chromium. The native tests walk to the glassmaker and back on two seeds, then play four more campaigns through their distinct endings and back to the tower. [Game design](openspec/changes/establish-zauberer-campaign/design.md) · [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) · [Behaviour specifications](openspec/changes/establish-zauberer-campaign/specs)
