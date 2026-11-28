@@ -113,7 +113,10 @@ static int test_runtime(const char *root, const char *repo) {
     return 0;
 }
 
+int za_mix_package_wind(const char *game_dir, const char *destination);
+
 int main(int argc, char **argv) {
+    if (argc==4 && strcmp(argv[1],"--mix-package-wind")==0) return za_mix_package_wind(argv[2],argv[3]);
     CHECK(argc==3);
     SDL_Time now;
     CHECK(SDL_GetCurrentTime(&now));

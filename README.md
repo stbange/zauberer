@@ -87,6 +87,8 @@ python3 tests/browser_mortality.py --dist dist/zauberer --save artifacts/bed
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```
 
+Each desktop job unpacks the archive offered for download and launches it from a separate directory. It opens a genuine first-release campaign, recovers from a torn checkpoint, edits a player-facing inscription, and mixes the original and a replacement wind recording. The release report lists the archive, executable and engine hashes alongside the measurements.
+
 Failed journeys retain the seed, game and engine revisions, frame, recent controls, original checkpoint and replay script under `artifacts/playtest-failures/`. Use `python3 tools/replay_failure.py PATH --game build-test/zauberer` or supply `--web dist/zauberer`. The first-morning test pauses halfway through composing a spell and finishes it in a fresh process using the mage’s original observations.
 
 The native lighting test uses Pillow and an OpenGL display. On headless Linux run it under `xvfb-run -a` with software Mesa. It checks the scale marks at the inspection distance and measures the change in light on the stone surround when the last billet burns out. CI also runs the pinned engine’s own CTest and coverage checks in a separate build.
