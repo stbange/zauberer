@@ -43,6 +43,29 @@ async def compare(page, captures):
     }""", encoded)
 
 
+async def stereo_hand_motion(page):
+    return await page.evaluate("""() => {
+        const xr=virtualXR;
+        function imageAt(x,y,z){
+            xr.moveLeftGrip(x,y,z);xr.tick(4);return xr.readEyes();
+        }
+        const hidden=imageAt(-.38,1.22,.20), left=imageAt(-.22,1.38,-.60), right=imageAt(.22,1.38,-.60);
+        const width=Math.sqrt(hidden.length/8);
+        return [0,1].map(eye=>{
+            function lens(frame,other){
+                let count=0,sum=0;
+                for(let y=0;y<width;y++)for(let x=0;x<width;x++){
+                    const i=((2*y+eye)*width+x)*4;
+                    if(Math.min(frame[i],frame[i+1],frame[i+2])>190 &&
+                       frame[i+2]-Math.max(hidden[i+2],other[i+2])>65){count++;sum+=x;}
+                }
+                return {pixels:count,x:sum/Math.max(count,1)};
+            }
+            return {left:lens(left,right),right:lens(right,left)};
+        });
+    }""")
+
+
 async def field_trial(browser, dist, save, mode, order, pictures):
     touch=mode=="touch"
     ctx=await browser.new_context(is_mobile=touch,has_touch=touch,device_scale_factor=3 if touch else 1,
@@ -113,14 +136,18 @@ async def field_trial(browser, dist, save, mode, order, pictures):
             assert "Tower stair" in note and "0.83 m" in note and "360 J → 180 J" in note,note
             await controls.back()
             assert (await state(page))["mode"]=="walk"
+            tracked=await stereo_hand_motion(page)
+            for eye in tracked:
+                assert min(eye["left"]["pixels"],eye["right"]["pixels"])>20 and eye["right"]["x"]-eye["left"]["x"]>40,tracked
             await page.evaluate("() => {virtualXR.rightOnly(true);virtualXR.tick(3);virtualXR.squeeze('right');virtualXR.tick(3)}")
             await controls.select("Lantern in hand")
             assert "180 / 360 J" in (await state(page))["body"]
             await controls.select("Aim a spell at the lamp")
             assert "in sight" in (await state(page))["body"]
             await page.evaluate("() => virtualXR.end()")
-            print(f"{mode} · tracked handle moved from {near:.1f} to {far:.1f} m. "
-                  "Right-only grip reopened the saved light after the left controller disconnected.",flush=True)
+            travel=[round(eye["right"]["x"]-eye["left"]["x"]) for eye in tracked]
+            print(f"{mode} · handle {near:.1f} to {far:.1f} m · lamp crossed {travel} pixels in the two eyes. "
+                  "Right-only grip reopened the measured trial.",flush=True)
     finally:
         await ctx.close()
 

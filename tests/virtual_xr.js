@@ -130,12 +130,16 @@
         getViewport(view) {return {x:view.eye==="left"?0:size,y:0,width:size,height:size};}
     }
     Object.defineProperty(window,"XRWebGLLayer",{value:VirtualLayer,configurable:true});
-    function pixels() {
+    function readEyes() {
         const gl=layer.gl, old=gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,layer.framebuffer);
         const data=new Uint8Array(size*2*size*4);
         gl.readPixels(0,0,size*2,size,gl.RGBA,gl.UNSIGNED_BYTE,data);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,old);
+        return data;
+    }
+    function pixels() {
+        const data=readEyes();
         let lo=[255,255],hi=[0,0], sum=[0,0],different=0;
         const panelPixels=[0,0];
         const hashes=[2166136261,2166136261];
@@ -196,7 +200,7 @@
             button.click();
             return !allowed;
         },
-        pixels,
+        pixels,readEyes,
         end(){return session.end();}
     };
 })();
