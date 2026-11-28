@@ -38,6 +38,14 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         end
     end)
     extend("seep",function(_,options) options[#options+1]=action("history_evidence","do.history_silt","silt") end)
+    extend("specimen",function(s,options)
+        if L.active(s) then
+            options[#options+1]=action("history_watch_quarry")
+            if s.civil.rival.stage=="bound" then options[#options+1]=action("history_rival") end
+            if s.civil.rival.stage=="journey" then return t("history.quarry_approach") end
+            if s.civil.rival.stage=="bound" then return t("history.quarry_fox") end
+        end
+    end)
     extend("r_record",function(s,options)
         if s.field.kind=="realm" and s.field.axis=="order" then
             options[#options+1]=action("history_evidence","do.history_seal","seal")
@@ -49,6 +57,9 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             options[#options+1]=link("history_beliefs")
             options[#options+1]=link("history_census")
             if site=="market" then options[#options+1]=action("history_evidence","do.history_beam","beam") end
+            if site=="market" or site=="parish" then
+                options[#options+1]=action("history_courier",nil,site)
+            end
             if site=="parish" then
                 options[#options+1]=action("history_evidence","do.history_copy","copy")
                 options[#options+1]=link("routes")
@@ -73,6 +84,12 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             if site=="capital" and s.civil.cargo then
                 local cargo=s.civil.cargo
                 reading=reading.."\n"..fmt("history.freight",cargo.id,cargo.kg,math.ceil((cargo.eta-s.life.seconds)/60))
+            end
+            if s.civil.courier then
+                reading=reading.."\n"..fmt("history.courier_eta",math.ceil((s.civil.courier.eta-s.life.seconds)/60))
+            elseif s.civil.testimony and site=="capital" then
+                local receipt=s.civil.testimony
+                reading=reading.."\n"..fmt("history.courier_receipt",receipt.year,t("history.source."..receipt.source))
             end
             return reading,C.site_name(s.world,place,t)
         end)

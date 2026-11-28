@@ -203,6 +203,18 @@ function L.plot(w,site,i)
     return {id=site.id.."_"..i,x=site.x+x,z=site.z+z,angle=h%60-30,scale=.88+(h%23)*.012}
 end
 
+-- Collision rays share the same small plot cache as the visible district.
+local plot_world,plots,plot_count=nil,{},0
+function L.plots(w,site)
+    if plot_world==w and plots[site.id] then return plots[site.id] end
+    if plot_world~=w or plot_count==16 then plot_world,plots,plot_count=w,{},0 end
+    local result={}
+    for i=1,site.households do result[i]=L.plot(w,site,i) end
+    plots[site.id]=result
+    plot_count=plot_count+1
+    return result
+end
+
 function L.site(w,id)
     for _,site in ipairs(w.landscape.places) do if site.id==id then return site end end
     if type(id)~="string" then return end
@@ -406,8 +418,7 @@ function L.clear(s,x,z,margin,airborne)
     if not airborne and L.water(s.world,wx,wz) and not FieldMagic.crosses_water(s) then return false end
     for _,site in ipairs(L.near_sites(s.world,wx,wz)) do
         if math.abs(site.x-wx)<110 and math.abs(site.z-wz)<site.households*1.5+90 then
-            for i=1,site.households do
-                local p=L.plot(s.world,site,i)
+            for _,p in ipairs(L.plots(s.world,site)) do
                 if math.abs(wx-p.x)<2.1*p.scale+margin and math.abs(wz-p.z)<1.8*p.scale+margin then
                     return false
                 end

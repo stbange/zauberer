@@ -25,25 +25,49 @@ local function choose_text(text)
     error("Missing displayed choice: "..text)
 end
 
+local function tower_clue()
+    choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
+    choose(-8);label("loc.tower_index");label("floor.library")
+    walk(1.85,2);walk(1.85,-2.65);walk(.9,-2.65);inspect(0,-4,"folio")
+end
+
+local function parish_bank(s)
+    choose(-8);label("loc.tower_index");label("floor.entrance")
+    walk(0,16);inspect(0,17,"tower_gate");label("do.depart")
+    local bank=Overland.poi(s,"specimen")
+    walk(bank.x+1.38,ui.z);walk(bank.x+1.38,bank.z+.8)
+    return bank
+end
+
 local function exercise()
     if field_stage=="resume" then
         local s=assert(ui.run)
         assert(s.discoveries.field_fireball and FieldMagic.state(s).people.fox.health==68)
         sheet();field_body(4)
     else
-        for _,i in ipairs({-1,1,1,1}) do assert(ui.choose(i));tick() end
+        if field_tower then tower_clue()
+        else
+            for _,i in ipairs({-1,1,1,1}) do assert(ui.choose(i));tick() end
+            walk(.95,0);walk(1.92,-.35);at_bench();label("loc.folio")
+        end
         local s=assert(ui.run)
-        walk(.95,0);walk(1.92,-.35);at_bench();label("loc.folio");copy_fire()
+        copy_fire()
         sheet();field_body(2)
         while ui.mode~="walk" do choose(-2) end
-        visit_glassmaker();choose(-2)
-        local keeper=TowerArt.landmarks.custodian
-        walk(.1,keeper.z+.8);walk(-.5,-40);walk(-.5,-56)
-        local bank=TowerArt.landmarks.specimen
-        walk(bank.x,bank.z+.5);inspect(bank.x,bank.z,"specimen");copy_fire();choose(-2)
+        local bank
+        if field_tower then bank=parish_bank(s)
+        else
+            visit_glassmaker();choose(-2)
+            local keeper=TowerArt.landmarks.custodian
+            walk(.1,keeper.z+.8);walk(-.5,-40);walk(-.5,-56)
+            bank=TowerArt.landmarks.specimen
+            walk(bank.x,bank.z+.5)
+        end
+        inspect(bank.x,bank.z,"specimen");copy_fire();choose(-2)
         local x,z=FieldMagic.habitat(s)
         -- Give the stone target enough room to keep its claws off the mage.
-        walk(bank.x+0.45,bank.z+.6);face(x,z)
+        if not field_tower then walk(bank.x+0.45,bank.z+.6) end
+        face(x,z)
         local at=s.life.seconds;sheet();local ordered=field_body(4)
         label("loc.spell")
         for _,row in ipairs(ordered) do choose_text(row[1]);choose_text(row[2]) end

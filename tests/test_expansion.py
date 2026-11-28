@@ -59,6 +59,52 @@ def play(game, web, out):
                 record["endings"][vow] = verdict
             records[seed] = record
         assert records[81]["parish"] != records[493]["parish"]
+        freight = root / "freight"
+        freight.mkdir()
+        path = freight / "journey.lua"
+        fixture = field_fixture("tower_freight_journey.lua")
+        for phase in ("out", "return"):
+            path.write_text(f'freight_phase="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, freight, "12000")
+        result = saved_record(freight / "saves", "tower_freight")
+        assert result["id"] == result["trips"] == 1 and result["height"] == 96 and result["worked"] > 5000
+        records[493]["freight"] = result
+        night = root / "clockroom"
+        night.mkdir()
+        path = night / "astronomy.lua"
+        path.write_text('stars_leg="tower_check"\n' + field_fixture("observatory_journey.lua"), encoding="utf-8")
+        run_script(game, web, 493, path, night, "10000")
+        sighting = saved_record(night / "saves", "tower_astronomy")
+        assert sighting["sightings"] == 1 and sighting["night"] > 0 and sighting["error"] <= 800
+        records[493]["astronomy"] = sighting
+        quarry = root / "quarry"
+        quarry.mkdir()
+        path = quarry / "witness.lua"
+        path.write_text(field_fixture("quarry_journey.lua"), encoding="utf-8")
+        run_script(game, web, 493, path, quarry, "14000")
+        witness = saved_record(quarry / "saves", "quarry_witness")
+        assert witness["cargo"] == 1 and witness["work"] == "animate_a_stone_fox"
+        records[493]["quarry"] = witness
+        casting = root / "public-casting"
+        casting.mkdir()
+        path = casting / "casting.lua"
+        fixture = field_fixture("field_magic_journey.lua")
+        for phase in ("discover", "resume"):
+            path.write_text(f'field_tower=true\nfield_stage="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, casting, "12000")
+        strike = saved_record(casting / "saves", "field_magic_witness")
+        assert strike["law"] == "fireball" and strike["integrity"] == 68
+        records[493]["parish_cast"] = strike
+        mortality = root / "mortality"
+        mortality.mkdir()
+        path = mortality / "mortality.lua"
+        fixture = field_fixture("tower_mortality.lua")
+        for phase in ("die", "restart"):
+            path.write_text(f'mortality_leg="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, mortality, "8000")
+        outcome = saved_record(mortality / "saves", "tower_mortality")
+        assert outcome["ended"] != outcome["fresh"]
+        records[493]["mortality"] = outcome
         if out:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(records, indent=2, sort_keys=True) + "\n")

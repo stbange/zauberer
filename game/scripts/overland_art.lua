@@ -4,6 +4,8 @@ local A,L,T=OverlandArt,Overland,GreatTower
 local pocket,cube,disc,atlas,sun,key,rival,loading,fir
 local woods={}
 local meshes,pieces={},{}
+local tiles={}
+local tile_world,tile_x,tile_z
 local soil={
     forest={.74,.78,.78,1},upland={.82,.86,.88,1},bog={.30,.39,.32,1},
     coast={.55,.56,.45,1},salt={.80,.71,.55,1},steppe={.64,.63,.37,1},
@@ -23,21 +25,22 @@ local function mesh(id)
     return meshes[id]
 end
 
-local function put(id,model,mat,x,y,z,sx,sy,sz,yaw)
+local function spawn(id,model,mat,x,y,z,sx,sy,sz,yaw)
     local entity=eng.scene.spawn(id)
     eng.scene.set_pocket(entity,A.pocket())
     eng.scene.set_mesh(entity,model,mat)
     eng.scene.set_pos(entity,x,y,z)
     if sx then eng.scene.set_scale(entity,sx,sy,sz) end
     if yaw then eng.scene.set_rot_deg(entity,0,yaw,0) end
-    pieces[#pieces+1]=entity
+    return entity
+end
+
+local function put(...)
+    pieces[#pieces+1]=spawn(...)
 end
 
 local function roofs(w,site,emit)
-    for i=1,site.households do
-        local p=L.plot(w,site,i)
-        emit(p)
-    end
+    for _,plot in ipairs(L.plots(w,site)) do emit(plot) end
 end
 
 function A.outlook(s,emit)
@@ -131,13 +134,34 @@ local function finish_ground(s,cellx,cellz)
     end
 end
 
-local function begin_ground(cx,cz)
-    local cells={}
+local function clear_tiles()
+    for _,tile in pairs(tiles) do eng.scene.despawn(tile.id) end
+    tiles={}
+    tile_world=nil
+end
+
+local function begin_ground(s,cx,cz)
+    local cells,keep={},{}
+    local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
+    if tile_world~=s.world then clear_tiles() end
     for r=0,5 do
         for x=-r,r do for z=-r,r do
-            if math.max(math.abs(x),math.abs(z))==r then cells[#cells+1]={cx+x,cz+z} end
+            if math.max(math.abs(x),math.abs(z))==r then
+                local ix,iz=cx+x,cz+z
+                local id=ix.."/"..iz
+                keep[id]=true
+                local old=tiles[id]
+                if not old then cells[#cells+1]={ix,iz,id}
+                elseif tile_x~=ox or tile_z~=oz then
+                    eng.scene.set_pos(old.id,old.x-ox,old.y,old.z-oz)
+                end
+            end
         end end
     end
+    for id,old in pairs(tiles) do
+        if not keep[id] then eng.scene.despawn(old.id);tiles[id]=nil end
+    end
+    tile_world,tile_x,tile_z=s.world,ox,oz
     return {cells=cells,cursor=1,cx=cx,cz=cz}
 end
 
@@ -159,7 +183,8 @@ local function stream_ground(s)
         local hue=.90+(L.hash(w.seed,734,cell[1],cell[2])%13)*.01
         local mat={color={c[1]*hue,c[2]*hue,c[3]*hue,1},roughness=.98,cast_shadow=false}
         if L.water(w,wx,wz) then mat=water elseif L.on_road(w,wx,wz) then mat=road end
-        put("ground_cell",cube,mat,wx-ox,h-2,wz-oz,8.011,4,8.011)
+        local id=spawn("ground_cell",cube,mat,wx-ox,h-2,wz-oz,8.011,4,8.011)
+        tiles[cell[3]]={id=id,x=wx,y=h-2,z=wz}
     end
     batch.cursor=last+1
 end
@@ -216,7 +241,7 @@ end
 
 function A.sync(s)
     if not L.active(s) or s.life.dead then
-        if key then clear() end
+        if key then clear();clear_tiles() end
         if rival then eng.scene.despawn(rival);rival=nil end
         return
     end
@@ -237,7 +262,8 @@ function A.sync(s)
         return
     end
     clear()
-    if s.land.room then hall(s) else loading=begin_ground(cx,cz) end
+    if s.land.room then clear_tiles();hall(s)
+    else loading=begin_ground(s,cx,cz);stream_ground(s) end
     eng.render.set_light(sun,{color={1.18,1.15,1.11}})
     key=wanted
 end

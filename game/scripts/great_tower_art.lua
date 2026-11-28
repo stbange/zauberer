@@ -5,7 +5,7 @@ local pi=math.pi
 local pieces,meshes={},{}
 local key,space,cube,disc,stone_tex,sun,lamplight,chandelier_light,glyph_plane
 local gallery_lamps={}
-local flames,glyphs={},{}
+local flames,glyphs,cages={},{},{}
 local walls=48
 local stone={color={.83,.80,.73,1},roughness=.93,cast_shadow=true}
 local dark={color={.58,.56,.51,1},roughness=.95,cast_shadow=true}
@@ -109,6 +109,17 @@ local function fitting(kind,x,y,z,index,s)
         table_at(x,y,z,1.7,.8)
         object("windlass",asset("windlass-drum"),iron,x,y+.8,z)
         object("bucket",asset("cistern-bucket"),wood,x+.96,y,z)
+    elseif kind=="lower_cage" or kind=="upper_cage" then
+        for _,dx in ipairs({-.69,.69}) do
+            box("cargo_guide",wood,x+dx,y+1.33,z,.13,2.65,.12)
+            box("cargo_guide",wood,x+dx,y+1.33,z+.48,.13,2.65,.12)
+        end
+        box("shaft_head",stone,x,y+2.59,z+.24,1.66,.26,.82)
+        object("windlass",asset("windlass-drum"),iron,x,y+2.20,z+.11,.51,.51,.51)
+        local d={x=x,y=y,z=z}
+        d.deck=box("goods_cradle",wood,x,y+.19,z+.25,1.18,.26,.76)
+        d.load=box("covered_tray",linen,x,y+.40,z+.25,.46,.14,.32)
+        cages[kind=="lower_cage" and "transfer" or "solar"]=d
     elseif kind=="tub" or kind=="barrel" or kind=="spring" then
         local r=kind=="tub" and .87 or .57
         object(kind,disc,wood,x,y+.33,z,r,.66,r)
@@ -313,7 +324,7 @@ end
 function A.reset()
     if not key then return end
     for _,id in ipairs(pieces) do eng.scene.despawn(id) end
-    pieces={}
+    pieces,cages={},{}
     key=nil
 end
 
@@ -372,6 +383,13 @@ end
 
 function A.draw(s,seconds)
     if not T.inside(s) or s.life.dead then return end
+    for leg,d in pairs(cages) do
+        local height=TowerHouse.cage_height(s,leg)
+        local seen=math.abs(height-d.y)<2.4
+        local cargo=s.tower.delivery
+        eng.scene.set_pos(d.deck,d.x,seen and height+.19 or -446,d.z+.25)
+        eng.scene.set_pos(d.load,d.x,seen and cargo and cargo.shelf==leg and height+.40 or -446,d.z+.25)
+    end
     local i=T.visible_fire(s)
     if not i then return end
     local y=T.base(i)

@@ -4,6 +4,7 @@ FieldMagicArt={}
 local art=FieldMagicArt
 local magic=FieldMagic
 local cube,ball,fx,fox,servant,rain,snow,boundary,spirit_light,carrying_fox,horn_mesh
+local fox_binding
 local impact_identity,impact_time,sky_key
 local palette={heat={1,.19,.035},spark={.37,.72,1},force={.94,.68,.41},frost={.66,.91,1},
     light={1,.86,.36},sound={.69,.49,1},void={.34,.14,.66}}
@@ -193,6 +194,7 @@ function art.scene(s,ui)
         magic.impact=nil
         release(fox);release(servant and servant.parts);fox,servant=nil,nil
         release(carrying_fox);carrying_fox=nil
+        if fox_binding then eng.scene.despawn(fox_binding);fox_binding=nil end
         if boundary then release(boundary.pieces);boundary=nil end
         if spirit_light then eng.render.set_light(spirit_light,{color={0,0,0}}) end
         if fx then eng.scene.despawn(fx);fx=nil end
@@ -204,11 +206,31 @@ function art.scene(s,ui)
         or Overland.active(s) and OverlandArt.pocket() or TowerArt.view_pocket(s)
     local current=magic.place(s)
     local rival_x,rival_z,bound=Civilization.rival_pose(s)
+    local binding=false
     if bound and (ui.x-rival_x)^2+(ui.z-rival_z)^2<30^2 then
         ready()
-        carrying_fox=carrying_fox or shape("rivals_stone_fox",fox_shape,stone)
-        place(carrying_fox,pocket,rival_x-.7,Practice.floor_height(s,rival_x,rival_z),rival_z+1)
+        if not carrying_fox then
+            carrying_fox=shape("rivals_stone_fox",fox_shape,stone)
+            carrying_fox[#carrying_fox+1]={id=mesh("fox_sample",cube,seam,{.23,.12,.28}),x=0,y=.60,z=.06}
+        end
+        local x,z=rival_x-.7,rival_z+1
+        local y=Practice.floor_height(s,x,z)
+        place(carrying_fox,pocket,x,y,z)
+        if s.life.seconds<s.civil.rival.depart+128 then
+            binding=true
+            fox_binding=fox_binding or mesh("fox_binding",cube,
+                {color={.65,.88,.76,1},emissive={.25,1.5,1.01},cast_shadow=false})
+            local rx,rz=rival_x-.12,rival_z+.15
+            local ry=Practice.floor_height(s,rx,rz)+1.07
+            local dx,dy,dz=x-rx,y+.60-ry,z-rz
+            local flat=math.sqrt(dx*dx+dz*dz)
+            eng.scene.set_pocket(fox_binding,pocket)
+            eng.scene.set_pos(fox_binding,rx+dx/2,ry+dy/2,rz+dz/2)
+            eng.scene.set_rot_deg(fox_binding,-math.deg(math.atan2(dy,flat)),math.deg(math.atan2(dx,dz)),0)
+            eng.scene.set_scale(fox_binding,.025,.025,math.sqrt(flat*flat+dy*dy))
+        end
     elseif carrying_fox then release(carrying_fox);carrying_fox=nil end
+    if not binding and fox_binding then eng.scene.despawn(fox_binding);fox_binding=nil end
     local x,z=magic.habitat(s)
     if x and not bound and (ui.x-x)^2+(ui.z-z)^2<28^2 and magic.person(s,"fox").health>0 then
         ready();fox=fox or shape("quarry_fox",fox_shape,stone)

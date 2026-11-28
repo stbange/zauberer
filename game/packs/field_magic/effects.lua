@@ -79,17 +79,41 @@ function magic.set(s,channel,value,seconds)
 end
 
 function magic.weather(s,channel) return magic.value(s,"weather/"..magic.place(s).."/"..channel) end
-function magic.catchment(s)
-    local site=magic.place(s)
-    return site=="tower" and s.works.well or magic.state(s).catchments[site] or 0
+
+function magic.rain_address(s)
+    if E.enabled(s) then
+        if Overland.active(s) then
+            local parish=Overland.site(s.world,"parish")
+            local x,z=Overland.position(s)
+            if (x-parish.x)^2+(z-parish.z)^2<120^2 then return "parish" end
+        elseif GreatTower.inside(s) and not s.tower.flight then
+            if s.tower.floor==2 then return "tower" end
+            if s.tower.floor==#GreatTower.floors then return "roof" end
+        end
+    end
+    return magic.place(s)
 end
 
+function magic.reservoir(s,site)
+    if site=="tower" then return s.works.well end
+    if site=="roof" then return s.tower.roof_water or 0 end
+    return magic.state(s).catchments[site] or 0
+end
+
+function magic.set_reservoir(s,site,kg)
+    if site=="tower" then s.works.well=kg
+    elseif site=="roof" then s.tower.roof_water=kg
+    else magic.state(s).catchments[site]=kg>0 and kg or nil end
+end
+
+function magic.catchment(s) return magic.reservoir(s,magic.rain_address(s)) end
+
 function magic.collect(s)
-    local site=magic.place(s)
-    local collected=magic.catchment(s)
+    local site=magic.rain_address(s)
+    local collected=magic.reservoir(s,site)
     if collected<.02 or site=="tower" then return "field_dry_catchment",0 end
     s.stock.water=s.stock.water+collected
-    magic.state(s).catchments[site]=nil
+    magic.set_reservoir(s,site,0)
     return "field_collected",12
 end
 
@@ -394,7 +418,8 @@ end
 
 local function weather(s,law)
     local place=magic.place(s);local channel=law.channel
-    magic.set(s,"weather/"..place.."/"..channel,law.magnitude,law.duration_s)
+    local entry=magic.set(s,"weather/"..place.."/"..channel,law.magnitude,law.duration_s)
+    if channel=="rain" then entry.catchment=magic.rain_address(s) end
     local unit=({air="degrees",rain="rain",wind="tenths_wind"})[channel] or "percent"
     return law.magnitude,unit
 end
@@ -533,10 +558,7 @@ local function servant_order(s,t,order)
     elseif order=="carry" then
         local cargo=s.tower and s.tower.delivery
         if t.id=="copper_stairwalker" and cargo and GreatTower.inside(s) and s.tower.floor==10 then
-            if cargo.carrier then return "field_order_refused",0 end
-            cargo.carrier=t.id
-            t.order="guard"
-            t.fuel=t.fuel-12
+            if not TowerHouse.freight_help(s,t) then return "field_order_refused",0 end
             return "field_ordered",6
         end
         if t.logs>=t.strength or not Practice.take(s.stock,"wood",1) then return "field_order_refused",0 end
@@ -596,8 +618,8 @@ function magic.elapse(s,p,dt)
         if site then
             -- Rain in mm/h on a 0.22 square metre catchment is litres per hour.
             local kg=effect.value*dt*.22/3600
-            if site=="tower" then s.works.well=math.min(3,s.works.well+kg)
-            else p.catchments[site]=math.min(3,(p.catchments[site] or 0)+kg) end
+            site=effect.catchment or site
+            magic.set_reservoir(s,site,math.min(3,magic.reservoir(s,site)+kg))
         end
         if effect.until_s<=s.life.seconds then p.active[key]=nil end
     end

@@ -7,7 +7,7 @@ T.floors={
     {"cistern",-3,20,{{"well_hoist",0,-4,"windlass"},{"winter_store",4,2,"barrel"}}},
     {"entrance",0,20,{{"tower_gate",0,17,"gate"},{"petition",0,-4,"desk"},{"receiving",4,2,"crate"}}},
     {"kitchen",5,20,{{"hearth",-3.2,-.7,"hearth"},{"pantry",-2.6,2.25,"wide_table"},{"well_hoist",0,-4,"windlass"},
-        {"serving",3.25,-1.3,"serving"},{"kitchen_table",2.4,2.4,"table"}}},
+        {"serving",3.25,-1.3,"serving"},{"kitchen_table",2.4,2.4,"table"},{"kitchen_cage",8.56,-2.78,"lower_cage"}}},
     {"bath",10,20,{{"wash",0,-4,"tub"},{"infirmary",4,2,"bed"},{"linen",4,-4,"chest"},{"privy",-4,2,"screen"}}},
     {"stillhouse",15,19,{{"bench",3.04,-1.3,"still"},{"alchemy",2.7,-2.2},{"measure",2.86,-.53},
         {"inkbench",3.26,.46,"ink"},{"receiver_store",0,-4,"rack"},{"wash_bench",-4,-4,"tub"},
@@ -15,15 +15,17 @@ T.floors={
     {"forge",21,19,{{"workshop",3.04,-1.3,"workbench"},{"fabricate",4,2,"anvil"},{"proof",-4,-4,"workbench"}}},
     {"measures",27,19,{{"measure",3.04,-1.3,"still"},{"calorimeter",4,2,"table"},{"proof",-4,-4,"workbench"},{"monochord",0,-4,"table"}}},
     {"ritual",33,18,{{"floor_circle",0,0},{"slate",1.77,-2.62},{"chalk_store",0,13.1,"chest"}}},
-    {"pacts",45,18,{{"summon",3.04,-1.3,"pact"},{"boundaries",0,-4,"table"},{"guest_cell",4,2,"bed"},{"freight",8.56,-2.78,"crate"}}},
+    {"pacts",45,18,{{"summon",3.04,-1.3,"pact"},{"boundaries",0,-4,"table"},{"guest_cell",4,2,"bed"},
+        {"freight",8.56,-2.78,"lower_cage"},{"upper_cage",10.65,-2.78,"upper_cage"}}},
     {"runes",52,16.5,{{"fabricate",3.04,-1.3,"workbench"},{"plate",0,-4,"table"},{"tools",4,2,"rack"}}},
     {"casting",59,16.5,{{"spell",3.04,-1.3,"still"},{"practice_screen",2.76,-.72},{"field_scope",0,-4,"table"}}},
     {"library",66,15,{{"folio",0,-4,"shelf"},{"library_table",0,0,"wide_table"},{"circulation",4,2,"desk"},
         {"plate",3.04,-1.3,"workbench"}}},
     {"archive",73,15,{{"chronicle",0,-4,"shelf"},{"oratory",4,-4,"pact"},{"parlour",4,2,"table"},{"record_desk",-4,2,"desk"}}},
     {"herbarium",80,14,{{"herbarium",0,-4,"garden"},{"drawers",4,2,"rack"},{"drying",4,-4,"table"}}},
-    {"clockroom",88,14,{{"armillary",0,-4,"sight"},{"star_sight",4,-4,"sight"},{"clockwork",4,2,"workbench"}}},
-    {"solar",96,13,{{"day_desk",0,-4,"desk"},{"guest",4,2,"bed"},{"breakfast_shelf",4,-4,"table"}}},
+    {"clockroom",88,14,{{"armillary",0,-4,"sight"},{"star_sight",4,-4,"table"},{"clockwork",4,2,"workbench"}}},
+    {"solar",96,13,{{"day_desk",0,-4,"desk"},{"guest",4,2,"bed"},{"breakfast_shelf",4,-4,"table"},
+        {"solar_cage",10.65,-2.78,"upper_cage"}}},
     {"bedroom",104,12,{{"case",0,1,"keepsake"},{"bed",2.45,2.3,"bed"},
         {"hearth",-3.2,-.7,"hearth"},{"window",0,-9.5,"window"},{"ewer",4,2,"table"}}},
     {"crown",110,12,{{"roof_sight",0,-4,"sight"},{"roof_rain",4,2,"barrel"},{"carpet_landing",0,0}}},
@@ -33,7 +35,8 @@ local fittings={hearth={.54,.87},shelf={1.5,.24},rack={1.5,.24},still={.53,1.25}
     sight={.61,.36},windlass={.85,.40},tub={.87,.87},barrel={.57,.57},spring={.57,.57},
     bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.40,.23},screen={.96,.1},
     anvil={.42,.30},wide_table={1.43,.38},table={.74,.38},desk={.74,.38},workbench={.74,.38},
-    pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38}}
+    pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},
+    lower_cage={.73,.65},upper_cage={.73,.65}}
 T.ritual_scale=.0238
 
 local tau=2*math.pi
@@ -191,6 +194,49 @@ function T.circle_nodes(s)
     return nodes
 end
 
+function T.chalk_edge(s)
+    local nearest,offset,best=nil,nil,2.16^2
+    local pins=T.circle_nodes(s)
+    for i,from in ipairs(pins) do
+        local to=pins[i%3+1]
+        local dx,dz=to.x-from.x,to.z-from.z
+        local length=math.sqrt(dx*dx+dz*dz)
+        local along=math.max(0,math.min(length,((s.x-from.x)*dx+(s.z-from.z)*dz)/length))
+        local distance=distance2(s.x,s.z,from.x+dx*along/length,from.z+dz*along/length)
+        if distance<best then nearest,offset,best=i,along,distance end
+    end
+    return nearest,offset
+end
+
+function T.chalk_step(s,x,z,xx,zz)
+    if not T.inside(s) or s.tower.floor~=T.hall or s.tower.flight or s.tower.gallery
+        or FieldMagic.height(s)>.25 or s.slate.impression~=6 or (x==xx and z==zz) then return end
+    local pins=T.circle_nodes(s)
+    local guard=s.tower.experiments and s.tower.experiments.chalk
+    for i,from in ipairs(pins) do
+        local to=pins[i%3+1]
+        local dx,dz=to.x-from.x,to.z-from.z
+        local a=(x-from.x)*dz-(z-from.z)*dx
+        local b=(xx-from.x)*dz-(zz-from.z)*dx
+        if s.slate.joins[i] and a*b<=0 and math.abs(a)>.000001 then
+            local cross=a/(a-b)
+            local length=math.sqrt(dx*dx+dz*dz)
+            local metres=((x+(xx-x)*cross-from.x)*dx+(z+(zz-z)*cross-from.z)*dz)/length
+            if metres>.12 and metres<length-.12 then
+                if guard and guard.remaining>0 and guard.edge==i and s.life.seconds<guard.expires
+                    and math.abs(metres-guard.offset)<=.5 then
+                    guard.remaining=0
+                    return "tower_chalk_protected"
+                end
+                s.slate.joins[i]=false
+                s.slate.impression=false
+                s.life.ritual_seconds=0
+                return "tower_chalk_scuffed"
+            end
+        end
+    end
+end
+
 function T.door(i,lane,up)
     local lower=up and i or i-1
     if lower<1 or lower>=#T.floors then return end
@@ -272,13 +318,14 @@ function T.route(s,destination)
     local x,z=s.x,s.z
     for i=tower.floor,destination-step,step do
         local low=math.min(i,i+step)
-        local f=T.flight(low,1)
-        if tower.doors[T.door_key({lower=low,lane=1})] then return "tower_route_closed",0 end
+        local lane=tower.doors[T.door_key({lower=low,lane=1})] and 2 or 1
+        if tower.doors[T.door_key({lower=low,lane=lane})] then return "tower_route_closed",0 end
+        local f=T.flight(low,lane)
         local start=step==1 and 0 or 1
         local ax,az=T.point(f,start)
         -- Walk through the central passage to the next stair threshold.
         local approach=math.sqrt(x*x+z*z)+math.sqrt(ax*ax+az*az)
-        legs[#legs+1]={lower=low,from=i,direction=step,from_m=metres,approach=approach,length=f.length}
+        legs[#legs+1]={lower=low,lane=lane,from=i,direction=step,from_m=metres,approach=approach,length=f.length}
         metres=metres+approach+f.length
         x,z=T.point(f,1-start)
     end
@@ -323,8 +370,9 @@ function T.interrupt(s)
             if passed>leg.from_m+leg.approach then
                 local phase=(passed-leg.from_m-leg.approach)/leg.length
                 if leg.direction<0 then phase=1-phase end
-                s.tower.flight={lower=leg.lower,lane=1,t=phase}
-                local f=T.flight(leg.lower,1)
+                local lane=leg.lane or 1
+                s.tower.flight={lower=leg.lower,lane=lane,t=phase}
+                local f=T.flight(leg.lower,lane)
                 s.x,s.z=T.point(f,phase)
             end
             break

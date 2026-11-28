@@ -19,12 +19,12 @@ async def choice(page, name, touch=False):
     await (button.tap() if touch else button.click())
 
 
-async def flat(browser, package, mode, shots):
+async def flat(browser, package, published, mode, shots):
     mobile = mode == "touch"
     viewport = {"width": 430, "height": 780} if mobile else {"width": 1440, "height": 900}
     context = await browser.new_context(viewport=viewport, is_mobile=mobile, has_touch=mobile)
     try:
-        url = await serve_package(context, package)
+        url = published or await serve_package(context, package)
         page = await context.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -57,14 +57,14 @@ async def flat(browser, package, mode, shots):
         await context.close()
 
 
-async def immersive(browser, package):
+async def immersive(browser, package, published):
     context = await browser.new_context(viewport={"width": 1000, "height": 650})
     profile = {"overlay": False, "floor": True}
     harness = Path(__file__).with_name("virtual_xr.js").read_text()
     await context.add_init_script("window.__xrProfile=" + json.dumps(profile) + ";\n" + harness)
     try:
         page = await context.new_page()
-        await boot(page, await serve_package(context, package))
+        await boot(page, published or await serve_package(context, package))
         await page.locator("#vr").click()
         await page.wait_for_function("() => virtualXR.ready", timeout=15000)
         await page.evaluate("() => {virtualXR.point(true);virtualXR.tick(2);virtualXR.select()}")
@@ -87,7 +87,7 @@ async def immersive(browser, package):
         await context.close()
 
 
-async def run(package, shots):
+async def run(package, published, shots):
     async with async_playwright() as api:
         executable = os.environ.get("ZA_BROWSER") or shutil.which("chromium") or shutil.which("google-chrome")
         browser = await api.chromium.launch(executable_path=executable, headless=True, args=[
@@ -96,9 +96,9 @@ async def run(package, shots):
         ])
         try:
             for mode in ("desktop", "touch"):
-                await flat(browser, package, mode, shots)
+                await flat(browser, package, published, mode, shots)
                 print(f"Great Tower {mode} tour and reload passed.", flush=True)
-            await immersive(browser, package)
+            await immersive(browser, package, published)
             print("Great Tower opened in both simulated WebXR eyes.", flush=True)
         finally:
             await browser.close()
@@ -106,9 +106,11 @@ async def run(package, shots):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
-    cli.add_argument("--dist", type=Path, required=True)
+    source = cli.add_mutually_exclusive_group(required=True)
+    source.add_argument("--dist", type=Path)
+    source.add_argument("--url")
     cli.add_argument("--screenshots", type=Path)
     args = cli.parse_args()
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
-    asyncio.run(run(args.dist.resolve(), args.screenshots))
+    asyncio.run(run(args.dist.resolve() if args.dist else None, args.url, args.screenshots))

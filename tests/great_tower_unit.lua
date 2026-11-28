@@ -89,6 +89,9 @@ assert(Campaign.act(s,"tower_ewer")=="drunk")
 assert(Campaign.act(s,"tower_route",T.bedroom)=="tower_route_closed")
 assert(Campaign.act(s,"tower_route",-5)=="tower_route_closed")
 s.tower.doors[T.door_key(T.door(T.bedroom,1,false))]=true
+assert(T.route(s,T.kitchen)=="tower_travel" and s.tower.route.legs[1].lane==2)
+s.tower.route=nil
+s.tower.doors[T.door_key(T.door(T.bedroom,2,false))]=true
 assert(Campaign.act(s,"tower_route",T.kitchen)=="tower_route_closed")
 s.tower.doors={}
 assert(Campaign.act(s,"tower_route",T.kitchen,90)=="tower_travel")
@@ -108,6 +111,7 @@ Campaign.spend(s,550)
 assert(s.life.cooked)
 assert(Campaign.act(s,"tower_load_tray")=="tower_tray_loaded")
 local parcel=s.tower.delivery.id
+assert(H.cage_height(s,"transfer")>T.base(T.kitchen))
 assert(Campaign.act(s,"tower_load_tray")=="tower_tray_busy")
 T.arrive(s,10)
 assert(Campaign.act(s,"tower_freight")=="tower_barred")
@@ -117,11 +121,36 @@ assert(Campaign.persist(s,storage))
 s=Campaign.resume(storage)
 assert(s.tower.delivery.id==parcel and s.tower.delivery.blocked)
 assert(Campaign.act(s,"tower_freight")=="tower_unbarred")
+s.tower.experiments={return_bell={parcel=parcel,expires=s.life.seconds+1200}}
 Campaign.spend(s,425)
 assert(s.tower.breakfast.id==parcel and not s.tower.delivery)
+assert(s.tower.freight.trips==1 and s.tower.experiments.bell_rung==parcel and not s.tower.experiments.return_bell)
+near(s.tower.freight.reserve_j+s.tower.freight.worked_j,18000)
 T.arrive(s,17)
 assert(Campaign.act(s,"tower_eat_tray")=="eaten")
 assert(Campaign.act(s,"tower_eat_tray")=="tower_tray_empty")
+
+T.arrive(s,T.kitchen)
+s.life.pot,s.life.cooked=Life.water(.24,72),true
+s.tower.freight.reserve_j=0
+assert(Campaign.act(s,"tower_load_tray")=="tower_tray_loaded")
+assert(s.tower.delivery.blocked and s.tower.delivery.stop=="reserve")
+near(H.cage_height(s,"transfer"),T.base(T.kitchen))
+assert(Campaign.act(s,"tower_freight_wind")=="tower_freight_wound")
+Campaign.spend(s,310)
+assert(s.tower.delivery.shelf=="solar" and not s.tower.delivery.blocked)
+local servant={id="copper_stairwalker",strength=2,fuel=200,logs=0,until_s=s.life.seconds+15}
+FieldMagic.state(s).servant=servant
+T.arrive(s,10)
+assert(H.freight_help(s,servant) and not H.freight_help(s,servant))
+Campaign.spend(s,20)
+local stopped=H.cage_height(s,"solar")
+assert(s.tower.delivery.stop=="carrier" and stopped>T.base(10))
+Campaign.spend(s,80)
+near(H.cage_height(s,"solar"),stopped)
+assert(Campaign.act(s,"tower_freight_resume")=="tower_freight_resumed")
+Campaign.spend(s,430)
+assert(s.tower.breakfast.id==parcel+1 and s.tower.freight.trips==2)
 
 T.arrive(s,5)
 assert(Campaign.act(s,"tower_wash","wash")=="tower_bath_short")

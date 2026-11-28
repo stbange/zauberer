@@ -194,6 +194,7 @@ function menus.oath()
     local function accept(tower_version)
         local seed=math.floor(eng.math.range(1,1000000000))
         ui.run=Campaign.birth(seed,ui.vow,ui.price,eng.save,tower_version,ui.morning)
+        ui.freight_bell=nil
         ui.morning=nil
         ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
         local w=ui.run.world
@@ -596,6 +597,8 @@ function ui.init()
     ui.run,ui.saved_slot=Campaign.resume(eng.save)
     ui.notice=""; ui.elapsed=0; ui.footsteps=0; ui.wind=0; ui.crackle=0;ui.dirty=false;ui.distance_since_save=0
     local s=ui.run
+    local marks=s and s.tower and s.tower.experiments
+    ui.freight_bell=marks and marks.bell_rung
     ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
     ui.morning=nil
     TowerArt.build()
@@ -623,6 +626,11 @@ function ui.camera()
         local pocket=GreatTower.inside(s) and GreatTowerArt.pocket() or OverlandArt.pocket()
         if GreatTower.inside(s) and s.tower.floor==6 and ui.mode=="gauge" and not eng.xr.is_active() then
             InstrumentArt.read_receiver(s.batch.receiver,floor,pocket)
+            return
+        end
+        if GreatTower.inside(s) and s.tower.floor==16 and not eng.xr.is_active()
+            and (ui.mode=="star_sight" or ui.mode=="star_hour" or ui.mode=="star_dec") then
+            ObservatoryArt.sync(s);ObservatoryArt.look()
             return
         end
         eng.camera.set(ui.x,floor+1.62+FieldMagic.height(s),ui.z,ui.pitch,ui.yaw,0,pocket)
@@ -674,6 +682,8 @@ local function account_move(s,ox,oz,previous_y,settle)
     s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
     local dy=Practice.floor_height(s,ui.x,ui.z)-previous_y
     local travelled=math.sqrt((ui.x-ox)^2+(ui.z-oz)^2+dy*dy)
+    local mark=GreatTower.chalk_step(s,ox,oz,ui.x,ui.z)
+    if mark then notify(mark);ui.dirty=true end
     FieldMagic.moved(s,travelled)
     ui.footsteps=ui.footsteps+travelled
     if ui.footsteps>=1 or (settle and ui.footsteps>0) then
@@ -804,6 +814,13 @@ function ui.update(dt)
         if ui.crackle<=0 then
             eng.audio.play(Sounds.hearth_crackle,-3.2,(tower_fire and GreatTower.base(tower_fire) or 0)+.7,-.7)
             ui.crackle=5.5
+        end
+    end
+    local marks=s and s.tower and s.tower.experiments
+    if marks and marks.bell_rung and ui.freight_bell~=marks.bell_rung then
+        ui.freight_bell=marks.bell_rung
+        if GreatTower.inside(s) and s.tower.floor==17 then
+            eng.audio.play(Sounds.magic_resonance,4,GreatTower.base(17)+1.22,-4)
         end
     end
 end

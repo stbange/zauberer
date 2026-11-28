@@ -5,6 +5,7 @@ function draw()
     if Interface.run and Interface.run.stair then return end
     if GreatTower.inside(Interface.run) then
         GreatTowerArt.draw(Interface.run,Interface.elapsed)
+        ObservatoryArt.sky(Interface.run,Interface)
     elseif Overland.active(Interface.run) then
         OverlandArt.draw(Interface.run)
     elseif Interface.run and Interface.run.field and Interface.run.field.kind~="valley" then

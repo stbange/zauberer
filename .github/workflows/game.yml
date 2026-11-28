@@ -391,6 +391,7 @@ jobs:
         run: |
           python -m pip install playwright==1.56.0
           python tests/browser_game.py --url "$GAME_URL" --screenshots evidence
+          python tests/browser_expansion.py --url "$GAME_URL" --screenshots evidence
           python tests/test_immersive.py --url "$GAME_URL" --report evidence/xr.json
           python tests/browser_frame_capture.py --url "$GAME_URL"
           python tests/handling_controls.py --url "$GAME_URL" --save bench --surface touch --report evidence/touch-handling.json

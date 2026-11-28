@@ -9,7 +9,7 @@ function ObservatoryUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     local function readings(s)
         local a,v=s.scope,Observatory.sight(s)
         local view
-        if s.life.shutters then view=t("star.closed")
+        if Observatory.shutter(s) then view=t("star.closed")
         elseif not v.dark or v.alt<=0 then view=t("star.washed")
         elseif v.error>6 then view=t("star.empty")
         else view=fmt("star.offset",v.west,v.north) end
@@ -18,8 +18,10 @@ function ObservatoryUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         return text
     end
     function m.star_sight()
-        return t("loc.star_sight"),readings(ui.run),{link("star_hour"),link("star_dec"),action("star_observe"),
+        local options={link("star_hour"),link("star_dec"),action("star_observe"),
             link("star_chart"),link("clockwork"),action("star_wait")}
+        if GreatTower.inside(ui.run) and ui.run.tower.floor==16 then options[#options+1]=action("star_shutter") end
+        return t("loc.star_sight"),readings(ui.run),options
     end
     local function vernier(axis,coarse)
         local options={}

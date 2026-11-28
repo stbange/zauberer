@@ -1,0 +1,23 @@
+{
+  "msg.tower_chalk_scuffed": "Your boot breaks a chalk join. The circuit goes dark.",
+  "msg.tower_chalk_protected": "The wax takes the scuff. The chalk join holds.",
+  "do.tower_freight_wind": "Raise the freight counterweights",
+  "do.star_shutter": "Open or close the eyepiece shutter",
+  "do.tower_freight_resume": "Resume the stopped cage",
+  "msg.tower_freight_full": "The weights are already at their upper stops.",
+  "msg.tower_freight_wound": "The winding drum lifts the counterweights.",
+  "msg.tower_freight_held": "Check the bar and the counterweight reserve.",
+  "msg.tower_freight_resumed": "The same cradle continues from its stopped height.",
+  "loc.kitchen_cage": "Lower goods cage",
+  "loc.upper_cage": "Upper winding drum",
+  "loc.solar_cage": "Solar freight landing",
+  "open.kitchen_cage": "Inspect the lower goods cage",
+  "open.upper_cage": "Inspect the upper winding drum",
+  "open.solar_cage": "Inspect the solar freight landing",
+  "tower.hoist_reading": "Cage height %.1f m above the gate. Counterweight reserve %.2f kJ. Work used %.2f kJ. Trays delivered %d.",
+  "tower.cargo_stop.bar": "The upper cage bar is down.",
+  "tower.cargo_stop.reserve": "Wind the counterweights to release the cage.",
+  "tower.cargo_stop.carrier": "The attendant's service ended here. Resume the cage by hand.",
+  "tower.return_bell": "The tagged tray rang its bell once on arrival.",
+  "tower.chalk_wax": "The wax covers one metre of join %d, centred %.2f m from its pin. Scuffs remaining %d."
+}

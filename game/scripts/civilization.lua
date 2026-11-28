@@ -93,6 +93,16 @@ local function rival_clock(s)
     end
 end
 
+function C.before(s)
+    local c=s.civil
+    if not c then return end
+    local time=s.life.seconds
+    local due=(c.day+1)*86400
+    if c.cargo then due=math.min(due,c.cargo.eta) end
+    if c.courier then due=math.min(due,c.courier.eta) end
+    if due>time then return due-time end
+end
+
 function C.advance(s)
     local state=s.civil
     if not state then return end
@@ -112,6 +122,15 @@ function C.advance(s)
         state.cargo=nil
         if #state.receipts>16 then table.remove(state.receipts,1) end
     end
+    local courier=state.courier
+    if courier and s.life.seconds>=courier.eta-1e-7 then
+        state.courier=nil
+        courier.arrived=courier.eta
+        state.testimony=courier
+        local note=Practice.note(s,"history_courier_arrived",courier.source)
+        note.tag,note.origin="claim","land_capital"
+        note.passages={{"history.courier_receipt",courier.year,"history.source."..courier.source}}
+    end
     rival_clock(s)
 end
 
@@ -126,7 +145,7 @@ function C.rival_pose(s)
         local p=math.min(1,age/110)
         return start.x+(quarry.x-start.x)*p,start.z+(quarry.z-start.z)*p,false
     end
-    local q=math.min(1,(age-110)/125)
+    local q=math.max(0,math.min(1,(age-128)/107))
     return quarry.x+(start.x-quarry.x)*q,quarry.z+(start.z-quarry.z)*q,true
 end
 
@@ -187,10 +206,38 @@ local function dispatch(s,from,buy)
     return "history_dispatched",90
 end
 
+local function send_courier(s,source)
+    if source~="market" and source~="parish" then return "history_out_of_reach",0 end
+    if not near_site(s,source) then return "history_out_of_reach",0 end
+    local c=s.civil
+    if c.courier or c.testimony then return "history_already",0 end
+    local evidence=source=="market" and "beam" or "copy"
+    local claim=c.proof[evidence]
+    if not claim then return "history_need_witness",0 end
+    local funds=c.supply[source]
+    if funds.credit<18 then return "history_no_credit",0 end
+    local start,finish=L.site(s.world,source),L.site(s.world,"capital")
+    local dx,dz=start.x-finish.x,start.z-finish.z
+    local eta=s.life.seconds+math.ceil(math.sqrt(dx*dx+dz*dz)*1.15/1.14)
+    funds.credit=funds.credit-18
+    c.courier={from=source,to="capital",source=evidence,year=claim.year,dispatch=s.life.seconds,eta=eta}
+    return "history_courier_sent",180
+end
+
 function C.act(s,id,value)
     local c=s.civil
     if not c then return end
     if id=="history_evidence" then return record(s,value) end
+    if id=="history_watch_quarry" then
+        if not near_site(s,"parish") then return "history_out_of_reach",0 end
+        local quarry=L.poi(s,"specimen")
+        if (s.x-quarry.x)^2+(s.z-quarry.z)^2>4^2 then return "history_out_of_reach",0 end
+        local job=c.rival
+        if job.stage=="rest" then return "history_quarry_empty",0 end
+        local elapsed=s.life.seconds-job.depart
+        local seconds=elapsed<0 and math.min(-elapsed,300) or elapsed<110 and math.min(110-elapsed,30) or 12
+        return "history_quarry_watched",math.max(.01,seconds)
+    end
     if id=="history_rival" then
         local x,z,bound=C.rival_pose(s)
         if not bound or (x-s.x)^2+(z-s.z)^2>16^2 or not FieldMagic.along(s,x,z) then
@@ -203,6 +250,7 @@ function C.act(s,id,value)
         return "history_rival",5
     end
     if id=="history_dispatch" and type(value)=="table" then return dispatch(s,value.from,value.paid) end
+    if id=="history_courier" then return send_courier(s,value) end
     if id=="history_settle" then
         if not near_site(s,"capital") or c.debts==0 then return "history_out_of_reach",0 end
         local b=c.supply.capital
@@ -236,7 +284,8 @@ function C.act(s,id,value)
         if not near_site(s,"capital") or not c.charter or c.debts>0 then return "history_refused",0 end
         if c.regency then return "history_already",0 end
         local w=s.world.civilization
-        if value=="heir" and w.succession=="election" and #c.receipts==0 then return "history_refused",0 end
+        local attested=c.testimony and c.testimony.year==w.epoch
+        if value=="heir" and w.succession=="election" and #c.receipts==0 and not attested then return "history_refused",0 end
         local ruler=value=="heir" and w.houses.successor or w.houses.crown
         c.regency={ruler=ruler,year=w.year+math.floor(c.day/365),endorsed=s.life.seconds}
         return "history_succeeded",420

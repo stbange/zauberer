@@ -74,7 +74,42 @@ local function plate(art,first,second)
     label("loc.star_second");label((art=="rune" and "bearing." or "part.")..second)
     label("do.star_fit")
 end
+
+local function tower_check()
+    choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
+    choose(-8);label("loc.tower_index");label("floor.clockroom")
+    walk(1.81,2.5);walk(1.81,-2.7);walk(.95,-2.7);inspect(0,-4,"armillary")
+    local s=ui.run
+    label("loc.star_sight")
+    for _=1,24 do
+        if Sky.read(s.world,s.life.seconds).altitude>0 then break end
+        label("do.star_wait")
+    end
+    assert(Sky.read(s.world,s.life.seconds).altitude>0)
+    choose(-2)
+    label("do.log_sky")
+    assert(ui.notice==Words["msg.sky_read"])
+    label("loc.star_sight")
+    assert(not Observatory.sight(s).dark)
+    label("do.star_observe");assert(ui.notice==Words["msg.star_day"] and s.scope.sightings==0)
+    local daylight=math.floor(Sky.read(s.world,s.life.seconds).altitude*1000+.5)
+    for _=1,80 do
+        if Observatory.sight(s).dark then break end
+        label("do.star_wait")
+    end
+    assert(Observatory.sight(s).dark and not s.life.dead)
+    centre()
+    label("do.star_shutter");assert(Observatory.shutter(s))
+    label("do.star_observe");assert(ui.notice==Words["msg.star_shutter"] and s.scope.sightings==1)
+    label("do.star_shutter");assert(not Observatory.shutter(s))
+    local result={daylight=daylight,star=Observatory.star(s).name,sightings=s.scope.sightings,
+        night=math.floor(s.scope.last.alt*1000+.5),error=math.floor(s.scope.last.error*1000+.5)}
+    assert(eng.save.write("tower_astronomy",Codec.json(result)))
+    assert(ui.flush())
+end
+
 local function exercise()
+    if stars_leg=="tower_check" then tower_check();game.state.playtest_done=true;return end
     local s=ui.run;local a=s.scope
     if stars_leg=="prepare" then prepare(s)
     else

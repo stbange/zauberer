@@ -100,8 +100,9 @@ end
 
 function experiments.keeper_of_the_chalk_edge(s,law,m)
     local _,reached=Circle.check(s,s.world.laws[3],s.circle)
-    if reached<1 then return 0,"uses" end
-    m.chalk={remaining=1,expires=until_time(s,law)}
+    local edge,offset=GreatTower.chalk_edge(s)
+    if reached<6 or not edge then return 0,"uses" end
+    m.chalk={edge=edge,offset=offset,remaining=1,expires=until_time(s,law)}
     return 1,"uses"
 end
 
@@ -244,6 +245,15 @@ function E.apply(s,law)
     return experiments[law.id](s,law,instruments(s))
 end
 
+function E.delivered(s,parcel)
+    local m=s.tower.experiments
+    local bell=m and m.return_bell
+    if bell and parcel and parcel.id==bell.parcel and s.life.seconds<=bell.expires then
+        m.bell_rung=parcel.id
+        m.return_bell=nil
+    end
+end
+
 function E.revise(s,law,aim)
     local id=law.id
     if id=="prime_the_pump" then
@@ -273,14 +283,14 @@ function E.revise(s,law,aim)
         local m=instruments(s)
         local pending=m.rain_debt
         if pending then return 0,"kg" end
-        local catchments=FieldMagic.state(s).catchments
-        local at=FieldMagic.place(s)
+        local at=FieldMagic.rain_address(s)
+        if at~="tower" and at~="parish" then return 0,"kg" end
         local source=at=="tower" and "parish" or "tower"
-        local mass=math.min(.18,catchments[source] or (source=="tower" and s.works.well or 0))
+        local have,space=FieldMagic.reservoir(s,source),FieldMagic.reservoir(s,at)
+        local mass=math.min(.18,have,3-space)
         if mass<=0 then return 0,"kg" end
-        if source=="tower" then s.works.well=s.works.well-mass
-        else catchments[source]=catchments[source]-mass end
-        catchments[at]=(catchments[at] or 0)+mass
+        FieldMagic.set_reservoir(s,source,have-mass)
+        FieldMagic.set_reservoir(s,at,space+mass)
         m.rain_debt={from=source,to=at,kg=mass,expires=s.life.seconds+86400}
         return mass,"kg"
     elseif id=="shatter_the_surface" and aim and aim.id=="ground" then
@@ -298,11 +308,7 @@ function E.advance(s)
         meniscus.ml=math.max(meniscus.ml,math.floor(s.batch.collected[meniscus.receiver]*1000+.5))
     end
     if m.collar and seconds<=m.collar.expires and s.batch.spill>m.collar.baseline then m.collar.blue=true end
-    local bell,parcel=m.return_bell,s.tower.breakfast
-    if bell and parcel and parcel.id==bell.parcel and seconds<=bell.expires then
-        m.bell_rung=parcel.id
-        m.return_bell=nil
-    end
+    if m.return_bell and s.tower.breakfast then E.delivered(s,s.tower.breakfast) end
     local chime=m.guest_chime
     if chime and seconds<=chime.expires and GreatTower.inside(s) and s.tower.floor==chime.floor
         and FieldMagic.state(s).incidents>chime.incidents then
@@ -345,12 +351,10 @@ function E.advance(s)
     end
     local debt=m.rain_debt
     if debt and seconds>=debt.expires then
-        local catchments=FieldMagic.state(s).catchments
-        local available=catchments[debt.to] or 0
-        local paid=math.min(available,debt.kg)
-        catchments[debt.to]=available-paid
-        if debt.from=="tower" then s.works.well=s.works.well+paid
-        else catchments[debt.from]=(catchments[debt.from] or 0)+paid end
+        local available,source=FieldMagic.reservoir(s,debt.to),FieldMagic.reservoir(s,debt.from)
+        local paid=math.max(0,math.min(available,debt.kg,3-source))
+        FieldMagic.set_reservoir(s,debt.to,available-paid)
+        FieldMagic.set_reservoir(s,debt.from,source+paid)
         m.rain_paid=(m.rain_paid or 0)+paid
         debt.kg=debt.kg-paid
         if debt.kg<=.000001 then m.rain_debt=nil end

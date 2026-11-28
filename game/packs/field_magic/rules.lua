@@ -271,7 +271,12 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
         local body=fmt("field.weather",magic.weather(s,"rain"),magic.weather(s,"snow"),magic.weather(s,"air"),
             magic.weather(s,"wind")/10,magic.weather(s,"fog"),kg)
         local choices={}
-        if magic.place(s)~="tower" and kg>=.02 then choices[1]=action("field_magic.collect","field.collect") end
+        if magic.rain_address(s)~="tower" and kg>=.02 then choices[1]=action("field_magic.collect","field.collect") end
+        if s.tower then
+            body=body.."\n"..fmt("field.connected_catchments",magic.reservoir(s,"tower"),magic.reservoir(s,"parish"))
+            local debt=s.tower.experiments and s.tower.experiments.rain_debt
+            if debt then body=body.."\n"..fmt("field.rain_debt",debt.kg,math.max(0,math.ceil((debt.expires-s.life.seconds)/60))) end
+        end
         return t("loc.field_weather"),body,choices
     end
     function m.field_school()

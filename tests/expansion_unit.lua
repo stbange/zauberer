@@ -136,6 +136,23 @@ eq(Campaign.act(s,"history_dispatch",{from="parish",paid=true}),"history_no_cred
 s.civil.supply.capital.credit=1000
 eq(Campaign.act(s,"history_dispatch",{from="parish",paid=true}),"history_dispatched")
 assert(C.summary(s,function(k)return assert(Words[k],k)end):find("Year",1,true))
+eq(Campaign.act(s,"history_courier","market"),"history_out_of_reach")
+outside(s,"market")
+local silver=s.civil.supply.market.credit
+eq(Campaign.act(s,"history_courier","market"),"history_courier_sent")
+local courier=s.civil.courier
+assert(courier.eta>courier.dispatch and courier.source=="beam" and not s.civil.testimony)
+eq(s.civil.supply.market.credit,silver-18)
+eq(Campaign.act(s,"history_courier","market"),"history_already")
+assert(Campaign.persist(s,save));s=Campaign.resume(save)
+eq(s.civil.courier.eta,courier.eta)
+s.life.seconds=courier.eta-1
+assert(C.before(s))
+Campaign.spend(s,1)
+eq(s.civil.testimony.arrived,courier.eta)
+eq(s.civil.testimony.year,s.world.civilization.epoch)
+local note=assert(s.notes[#s.notes]);eq(note.kind,"history_courier_arrived")
+C.advance(s);eq(s.notes[#s.notes],note)
 
 local function cast(s,law)
     if law.sockets then
@@ -175,6 +192,8 @@ for _,entry in ipairs(all) do
         sample.slate.hand=ritual.geometry.hand
         sample.slate.radii={ritual.geometry.radius,ritual.geometry.radius,ritual.geometry.radius}
         sample.slate.arrows={unpack(ritual.geometry.arrows)}
+        local marks=T.circle_nodes(sample)
+        sample.x,sample.z=(marks[1].x+marks[2].x)/2,(marks[1].z+marks[2].z)/2
     end
     if law.id=="bailiff_of_borrowed_keys" then
         local door=T.door(10,1,true)
@@ -208,6 +227,18 @@ for _,entry in ipairs(all) do
         eq(flow.upstream,4000);eq(flow.meadow,2000)
     elseif law.id=="two_handed_oath" then
         eq(sample.tower.experiments.oath.speaker,sample.world.witness)
+    elseif law.id=="keeper_of_the_chalk_edge" then
+        local a,b=unpack(T.circle_nodes(sample))
+        local x,z=sample.x,sample.z
+        local dx,dz=(b.z-a.z)/50,(a.x-b.x)/50
+        local guard=sample.tower.experiments.chalk
+        eq(guard.edge,1)
+        sample.slate.impression,sample.life.ritual_seconds=6,300
+        eq(T.chalk_step(sample,x-dx,z-dz,x,z),"tower_chalk_protected")
+        eq(T.chalk_step(sample,x,z,x+dx,z+dz),nil)
+        assert(sample.slate.joins[1] and guard.remaining==0 and sample.life.ritual_seconds==300)
+        eq(T.chalk_step(sample,x+dx,z+dz,x-dx,z-dz),"tower_chalk_scuffed")
+        assert(not sample.slate.joins[1] and sample.life.ritual_seconds==0)
     elseif law.id=="guests_screen" then
         assert(T.screen_opaque(sample,1.5) and not T.screen_opaque(sample,2.5))
         assert(not T.clear(sample,-4,2,nil,.04,1.5))
@@ -218,6 +249,39 @@ for _,entry in ipairs(all) do
     end
 end
 SpellView=nil
+
+local rain_save=store()
+local rain=mage(342,rain_save)
+rain.works.well=1.2
+outside(rain,"parish")
+M.set_reservoir(rain,"parish",.40)
+local rainfall_start=rain.life.seconds
+eq(cast(rain,assert(M.law(rain,"borrow_tomorrows_rain"))),"field_cast")
+near(M.catchment(rain),.58)
+local billed=1.02+(rain.life.seconds-rainfall_start)/43200
+near(rain.works.well,billed)
+local rx,rz=L.position(rain)
+L.place(rain,rx+72,rz)
+eq(M.rain_address(rain),"parish")
+near(M.catchment(rain),.58)
+assert(Campaign.persist(rain,rain_save))
+rain=Campaign.resume(rain_save)
+local debt=assert(rain.tower.experiments.rain_debt)
+rain.life.seconds=debt.expires
+FieldMagicExpansion.advance(rain)
+near(rain.works.well,billed+.18)
+near(M.catchment(rain),.4)
+assert(not rain.tower.experiments.rain_debt)
+inside(rain,#T.floors)
+eq(M.rain_address(rain),"roof")
+M.set_reservoir(rain,"roof",.25)
+near(M.catchment(rain),.25)
+local before_drawing=rain.life.seconds
+eq(Campaign.act(rain,"field_magic.collect"),"field_collected")
+near(M.catchment(rain),0)
+inside(rain,2)
+eq(M.rain_address(rain),"tower")
+near(M.catchment(rain),billed+.18+(rain.life.seconds-before_drawing)/43200)
 
 local original_eng=eng
 local ui=Interface
@@ -302,8 +366,17 @@ inspect_menu("land_routes")
 inspect_menu("map")
 for _=1,11 do OverlandArt.sync(s) end
 local ground=0
-for _,name in pairs(scene) do if name=="ground_cell" then ground=ground+1 end end
+local before_shift={}
+for id,name in pairs(scene) do
+    if name=="ground_cell" then ground=ground+1;before_shift[id]=true end
+end
 eq(ground,121)
+s.x=s.x+8
+for _=1,3 do OverlandArt.sync(s) end
+local kept=0
+for id in pairs(before_shift) do if scene[id] then kept=kept+1 end end
+eq(kept,110)
+outside(s,"market")
 eq(L.room(s,true,"market"),"land_room")
 OverlandArt.sync(s)
 assert(s.land.room=="market")
@@ -318,6 +391,7 @@ inspect_menu("history_chronicle")
 inspect_menu("history_beliefs")
 inspect_menu("history_contacts")
 inspect_menu("history_evidence")
+inspect_menu("field_weather")
 local wrong=mage()
 eq(C.act(wrong,"history_compare"),"history_need_witness")
 local fresh=mage()

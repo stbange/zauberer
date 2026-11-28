@@ -98,14 +98,16 @@ function Campaign.spend(s, seconds, outside)
         local magic=FieldMagic.before(s)
         local event=Workshop.before(s)
         local house=TowerHouse.before(s)
+        local civil=Civilization.before(s)
         if house then event=math.min(event or house,house) end
+        if civil then event=math.min(event or civil,civil) end
         if magic then event=math.min(event or magic,magic) end
         return s.pulse and math.min(s.pulse.remaining,event or 60) or event
     end,function(dt)
         Practice.advance_heat(s,dt)
         Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt)
         Scriptorium.advance(s);Waypact.advance(s,dt);Inkbench.advance(s,dt)
-        if dt>0 then TowerHouse.advance(s,dt) end
+        if dt>0 then TowerHouse.advance(s,dt);Civilization.advance(s) end
     end)
     Observatory.settle(s)
     Civilization.advance(s)

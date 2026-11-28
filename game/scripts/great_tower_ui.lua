@@ -117,16 +117,43 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     read("kitchen_table",description("kitchen_table"),function()
         return {action("eat"),action("drink"),action("tower_load_tray")}
     end)
-    read("freight",function()
-        local delivery=ui.run.tower.delivery
-        if not delivery then return t("tower.freight") end
-        return fmt("tower.parcel_reading",delivery.id,delivery.kg,t("tower."..delivery.shelf))
-    end,function() return {action("tower_freight"),action("wait")} end)
+    local function freight_read(leg)
+        local s=ui.run
+        local rig=s.tower.freight
+        local reading=fmt("tower.hoist_reading",TowerHouse.cage_height(s,leg)+Parish.tower_height,
+            rig.reserve_j/1000,rig.worked_j/1000,rig.trips)
+        local d=s.tower.delivery
+        if d then
+            reading=reading.."\n"..fmt("tower.parcel_reading",d.id,d.kg,t("tower."..d.shelf))
+            if d.stop then reading=reading.." "..t("tower.cargo_stop."..d.stop) end
+        end
+        return reading
+    end
+    read("kitchen_cage",function() return freight_read("transfer") end,function()
+        return {action("tower_load_tray"),action("tower_freight_wind")}
+    end)
+    local function transfer_actions()
+        return {action("tower_freight"),action("tower_freight_wind"),action("tower_freight_resume"),action("wait")}
+    end
+    read("freight",function() return freight_read("transfer") end,transfer_actions)
+    read("upper_cage",function() return freight_read("solar") end,transfer_actions)
+    read("solar_cage",function() return freight_read("solar") end,function() return {link("breakfast_shelf")} end)
     read("breakfast_shelf",function()
         local tray=ui.run.tower.breakfast
-        return tray and fmt("tower.parcel_reading",tray.id,tray.kg,t("tower.solar")) or t("tower.breakfast_shelf")
+        if not tray then return t("tower.breakfast_shelf") end
+        local status=fmt("tower.parcel_reading",tray.id,tray.kg,t("tower.solar"))
+        local e=ui.run.tower.experiments
+        if e and e.bell_rung==tray.id then status=status.."\n"..t("tower.return_bell") end
+        return status
     end,function() return {action("tower_eat_tray"),action("wait")} end)
-    read("floor_circle",description("floor_circle"),function() return {link("circle"),link("slate")} end)
+    read("floor_circle",function()
+        local s=ui.run
+        local mark=s.tower.experiments and s.tower.experiments.chalk
+        if mark and mark.edge and mark.expires>s.life.seconds then
+            return t("tower.floor_circle").."\n"..fmt("tower.chalk_wax",mark.edge,mark.offset,mark.remaining)
+        end
+        return t("tower.floor_circle")
+    end,function() return {link("circle"),link("slate")} end)
     read("gallery_stair",description("gallery_stair"),function() return {action("tower_gallery")} end)
     for i=1,3 do
         local pin=i

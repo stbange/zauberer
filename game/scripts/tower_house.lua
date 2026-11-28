@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: MIT
 TowerHouse={}
 local H,T=TowerHouse,GreatTower
+local transfer,solar=10,17
+local closing={transfer=300,solar=420}
 
 function H.install(s,morning)
     if morning then
@@ -10,6 +12,7 @@ function H.install(s,morning)
     end
     if not s.tower then return end
     s.tower.furnace=s.tower.furnace or {fuel=0,draft=true,lit=false}
+    s.tower.freight=s.tower.freight or {reserve_j=18000,worked_j=0,trips=0}
     if s.tower.bedfire then return end
     local b=s.life
     s.tower.bedfire={fuel=b.fuel,lit=b.lit,draft=b.draft,room=b.room,shutters=false}
@@ -30,10 +33,53 @@ end
 function H.before(s)
     if T.inside(s) then
         s.life.stair_air=H.temperature(s)
-        if s.tower.delivery and not s.tower.delivery.blocked then
-            return math.max(.001,s.tower.delivery.ends-s.life.seconds)
-        end
     end
+    local d=s.tower and s.tower.delivery
+    if d and not d.blocked then return math.max(.001,d.ends-s.life.seconds) end
+end
+
+local function reserve_leg(s,delivery)
+    if delivery.paid==delivery.shelf then return true end
+    local freight=s.tower.freight
+    local rise=delivery.shelf=="transfer" and T.base(transfer)-T.base(T.kitchen) or T.base(solar)-T.base(transfer)
+    local joules=(delivery.kg+4.8)*9.81*rise/.74
+    if freight.reserve_j<joules then return false end
+    freight.reserve_j=freight.reserve_j-joules
+    freight.worked_j=freight.worked_j+joules
+    delivery.paid=delivery.shelf
+    return true
+end
+
+local function resume(s,d,time)
+    if d.shelf=="solar" and s.tower.freight_barred then d.stop="bar";return false end
+    if not reserve_leg(s,d) then d.stop="reserve";return false end
+    d.ends=time+(d.remaining or closing[d.shelf])
+    d.blocked,d.stop=false,nil
+    return true
+end
+
+local function stop(s,d,reason)
+    d.remaining=math.max(1,d.ends-s.life.seconds)
+    d.blocked,d.stop=true,reason
+end
+
+function H.cage_height(s,leg)
+    local h=s.tower
+    local a,b=leg=="transfer" and T.kitchen or transfer,leg=="transfer" and transfer or solar
+    local d=h.delivery
+    if not d or d.shelf~=leg then return T.base(h.breakfast and b or a) end
+    local left=d.blocked and (d.remaining or closing[leg]) or d.ends-s.life.seconds
+    local fraction=math.max(0,math.min(1,1-left/closing[leg]))
+    return T.base(a)+(T.base(b)-T.base(a))*fraction
+end
+
+function H.freight_help(s,servant)
+    local d=s.tower and s.tower.delivery
+    if not d or d.carrier or d.shelf~="solar" or d.kg>servant.strength*2 then return false end
+    d.carrier=servant.id
+    servant.order="guard"
+    servant.fuel=servant.fuel-12
+    return true
 end
 
 function H.advance(s,dt)
@@ -53,14 +99,24 @@ function H.advance(s,dt)
         if furnace.fuel<.000001 then furnace.lit=false end
     end
     local delivery=h.delivery
+    if delivery and delivery.carrier then
+        local attendant=FieldMagic.state(s).servant
+        if not attendant or attendant.id~=delivery.carrier then
+            if not delivery.blocked then stop(s,delivery,"carrier") end
+            delivery.carrier=nil
+        end
+    end
     if delivery and not delivery.blocked and s.life.seconds>=delivery.ends-.00001 then
         if delivery.shelf=="transfer" then
             delivery.shelf="solar"
-            delivery.ends=delivery.ends+420
-            delivery.blocked=h.freight_barred or false
+            delivery.remaining=closing.solar
+            delivery.blocked=true
+            resume(s,delivery,delivery.ends)
         else
             h.breakfast=delivery
             h.delivery=nil
+            h.freight.trips=h.freight.trips+1
+            FieldMagicExpansion.delivered(s,delivery)
         end
     end
 end
@@ -112,17 +168,27 @@ function H.act(s,id,value)
         if h.delivery or h.breakfast then return "tower_tray_busy",0 end
         if not Life.ladle(b) then return "cold_crock",0 end
         h.parcel_serial=(h.parcel_serial or 0)+1
-        h.delivery={id=h.parcel_serial,kg=.12,shelf="transfer",ends=b.seconds+300,blocked=false}
+        h.delivery={id=h.parcel_serial,kg=.12,shelf="transfer",blocked=true,remaining=closing.transfer}
+        resume(s,h.delivery,b.seconds)
         return "tower_tray_loaded",20
-    elseif id=="tower_freight" and h.floor==10 then
+    elseif id=="tower_freight_wind" and (h.floor==T.kitchen or h.floor==transfer) then
+        if h.freight.reserve_j>=22000 then return "tower_freight_full",0 end
+        h.freight.reserve_j=math.min(22000,h.freight.reserve_j+6000)
+        local d=h.delivery
+        if d and d.blocked and d.stop=="reserve" then resume(s,d,b.seconds+120) end
+        return "tower_freight_wound",120
+    elseif id=="tower_freight_resume" and h.floor==transfer then
+        local d=h.delivery
+        if not d or not d.blocked or not resume(s,d,b.seconds) then return "tower_freight_held",0 end
+        return "tower_freight_resumed",5
+    elseif id=="tower_freight" and h.floor==transfer then
         local brake=h.experiments and h.experiments.brake
         if brake and brake.expires>b.seconds then return "tower_brake_held",0 end
         h.freight_barred=not h.freight_barred
         if h.delivery and h.delivery.shelf=="solar" then
             local d=h.delivery
-            if d.blocked then d.ends=b.seconds+(d.remaining or 420)
-            else d.remaining=math.max(1,d.ends-b.seconds) end
-            d.blocked=h.freight_barred
+            if not h.freight_barred then resume(s,d,b.seconds)
+            elseif not d.blocked then stop(s,d,"bar") end
         end
         return h.freight_barred and "tower_barred" or "tower_unbarred",5
     elseif id=="tower_eat_tray" and h.floor==17 then

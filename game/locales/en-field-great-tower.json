@@ -1,4 +1,6 @@
 {
+  "field.connected_catchments": "The tower intake holds %.3f kg and the parish gutter holds %.3f kg.",
+  "field.rain_debt": "%.3f kg remains due. Minutes until settlement %d.",
   "field.station": "This working belongs at %s.",
   "field.outcome.meniscus_memory": "Mark the highest volume reached by the selected receiver during a quarter hour.",
   "field.outcome.telltale_joint": "Fit a test collar that stains when the next watched batch spills at the condenser.",

@@ -80,6 +80,11 @@ function Observatory.sight(s)
 end
 
 local turns={hour={[-15]=true,[-1]=true,[1]=true,[15]=true},dec={[-10]=true,[-1]=true,[1]=true,[10]=true}}
+function Observatory.shutter(s)
+    if s.tower then return s.scope.shutter==true end
+    return s.life.shutters
+end
+
 local function record(s,v)
     local a=s.scope
     local n=Practice.note(s,"star_centered",Observatory.star(s).name)
@@ -92,7 +97,10 @@ function Observatory.act(s,id,v)
     if id:sub(1,5)~="star_" then return nil,0 end
     local a,l=s.scope,law(s)
     if s.outside then return "not_ready",0 end
-    if id=="star_hour" or id=="star_dec" then
+    if id=="star_shutter" and GreatTower.inside(s) and s.tower.floor==16 then
+        a.shutter=not a.shutter
+        return a.shutter and "shutters_closed" or "shutters_open",3
+    elseif id=="star_hour" or id=="star_dec" then
         local axis=id=="star_hour" and "hour" or "dec"
         if not turns[axis][v] then return "not_ready",0 end
         if a.start then return "star_clutched",0 end
@@ -101,7 +109,7 @@ function Observatory.act(s,id,v)
         return "star_turned",3
     elseif id=="star_observe" then
         local sight=Observatory.sight(s)
-        if s.life.shutters then return "star_shutter",5 end
+        if Observatory.shutter(s) then return "star_shutter",5 end
         if not sight.dark or sight.alt<=0 then return "star_day",5 end
         if sight.error>.8 then return "star_miss",5 end
         record(s,sight);return "star_centered",20
