@@ -20,6 +20,8 @@ After proving a hearth ritual, you can use its tracing on the regulator. Set the
 
 The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence. If another mage takes the register first, the keeper can sell a copy or direct you to the matching impression in the field. The 620 g condenser must fit in your satchel on the journey home.
 
+At the winter bank you can also follow a road halfway to the parish survey cairn. Its one-metre brass staff lets you predict the sun’s altitude at the frontier. You can turn back while there is light or press on. Your journal keeps the distance actually walked, the time on the road and the provisions you spent.
+
 A rescue takes you below the Cinder Tollhouse. Carry a lit anchor through the Hall of Weights, compare the village wax with the flooded records and find your loved one among the travellers in the House of Names. They follow the path you walk back to the village and share your tower after the vow is kept.
 
 ![The scales, flooded records and travellers in three lower circles of Hell](docs/lower-circles.jpg)

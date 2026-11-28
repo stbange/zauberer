@@ -2,6 +2,12 @@
 Survey={}
 local rooms={{"window",0,-3.75},{"hearth",-3.2,-.7},{"bench",3.04,-1.3},{"case",0,1},
     {"pantry",-2.6,2.25},{"bed",2.45,2.3},{"door",0,3.78},{"circle",1.77,-2.62}}
+local survey_road={r_entry="road.homeward",r_record="road.station",r_gate="road.onward"}
+
+function Survey.label(s,id)
+    return s and s.field.kind=="road" and survey_road[id] or "loc."..id
+end
+
 local octants={"n","ne","e","se","s","sw","w","nw"}
 
 function Survey.bearing(dx,dz)
@@ -44,7 +50,7 @@ function Survey.read(s,ui,t)
     local markers,lines,readings={},{},{t("map.player")}
     for _,node in ipairs(points) do
         local mark=position(node[2],node[3])
-        mark.name=t("loc."..node[1]);markers[#markers+1]=mark
+        mark.name=t(Survey.label(s,node[1]));markers[#markers+1]=mark
         local dx,dz=node[2]-ui.x,node[3]-ui.z
         readings[#readings+1]=string.format(t("map.distance"),#markers,mark.name,math.sqrt(dx*dx+dz*dz),t("map."..Survey.bearing(dx,dz)))
     end

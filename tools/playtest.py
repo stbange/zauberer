@@ -44,6 +44,34 @@ def saved_record(saves, name):
     return json.loads(data[12:])
 
 
+def scout_road(binary, web, seed, profile, witness_dir):
+    approach = profile / "cairn"
+    shutil.copytree(profile / "saves", approach / "saves")
+    fixture = field_fixture("road_journey.lua")
+
+    def play(directory, stage):
+        script = directory / "road_journey.lua"
+        script.write_text(f'road_stage="{stage}"\n' + fixture, encoding="utf-8")
+        run_script(binary, web, seed, script, directory, "10000")
+
+    play(approach, "scout")
+    results = {}
+    for stage in ("early_return", "press_on", "wait_out"):
+        trial = profile / stage
+        shutil.copytree(approach / "saves", trial / "saves")
+        play(trial, stage)
+        results[stage] = saved_record(trial / "saves", "road_trial")
+        if stage == "wait_out":
+            play(trial, "terminal")
+    retreat, journey, loss = (results[k] for k in ("early_return", "press_on", "wait_out"))
+    assert retreat["id"] == journey["id"] == loss["id"]
+    assert not retreat["dead"] and loss["dead"] and 0 < loss["net_metres"] < retreat["net_metres"]
+    assert journey["return_metres"] == 2 * retreat["net_metres"]
+    if witness_dir:
+        (witness_dir / f"road-{seed}.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
+    print(f"Halfway cairn · safe retreat {retreat['net_metres']} m · fatal retreat {loss['net_metres']} m.", flush=True)
+
+
 def hand_care(binary, web, seed, profile, witness_dir):
     trial = profile / "hand_care"
     shutil.copytree(profile / "saves", trial / "saves")
@@ -109,6 +137,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
         if mode == "expedition" and seed == 42:
             hearth_night(binary, web, seed, profile, witness_dir)
             hand_care(binary, web, seed, profile, witness_dir)
+            scout_road(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

@@ -82,7 +82,11 @@ function Workshop.before(s)
     if b.weather_hour~=hour then
         b.outdoor=Sky.air(s.world,hour*3600);b.weather_hour=hour
     end
-    if s.field.kind=="frontier" then b.field_temperature=b.outdoor+3+Atlas.site(s).influence[1]*3 end
+    if s.field.kind=="frontier" then b.field_temperature=b.outdoor+3+Atlas.site(s).influence[1]*3
+    elseif s.field.kind=="road" or s.field.passage then
+        local axis=s.field.passage and s.field.passage.axis or s.field.axis
+        b.field_temperature=b.outdoor+1+s.world.sites[axis].influence[1]*1.5
+    end
     service(s)
     local driving=w.drive_seconds>0 and w.cell>=8 and w.linkage
     s.life.airflow=w.linkage and ((w.stroke_seconds>0 or driving) and 1 or 0) or 0

@@ -59,6 +59,10 @@ end
 
 function Life.conductance(body) return body.shutters and 9 or 38 end
 
+function Life.ration(body,mass)
+    body.nutrition=math.min(1,body.nutrition+mass*(.18/.16))
+end
+
 function Life.serve(body)
     local fraction=(body.pot.mass-.12)/body.pot.mass
     body.pot.mass=body.pot.mass-.12; body.pot.energy=body.pot.energy*fraction

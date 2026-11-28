@@ -2,7 +2,6 @@
 Atlas={}
 Atlas.axes={"heaven","hell","order","chaos","magic","mundane"}
 Atlas.terms={"mercy","toll","measure","drift","resonance","weight"}
-local kinds={heaven=1,hell=2,order=3,chaos=4,magic=5,mundane=6}
 local focus={rescue="hell",rule="order",research="magic",defend="heaven"}
 local interests={rescue={"hell","heaven"},rule={"order","mundane"},research={"magic","chaos"},defend={"heaven","hell"}}
 
@@ -53,7 +52,7 @@ end
 function Atlas.site(s) return s.world.sites[s.field.axis] end
 function Atlas.load(s)
     local f=s.field
-    return f.packed_water+f.packed_food*.16+(f.coat and .8 or 0)+(f.logs or 0)*.6+
+    return f.packed_water+f.packed_food*.16+(f.open_cake or 0)+(f.coat and .8 or 0)+(f.logs or 0)*.6+
         (s.carrying_condenser and .62 or 0)+Packs.weight(s)
 end
 
@@ -73,6 +72,7 @@ end
 
 function Atlas.advance(s,dt)
     local f=s.field
+    Trail.advance(s,dt)
     if f.kind~="valley" then f.minutes=f.minutes+dt/60 end
     for i,r in ipairs(s.opponents) do
         while s.life.seconds>=r.next do
@@ -92,11 +92,13 @@ function Atlas.advance(s,dt)
     end
 end
 
-local function log(s,kind,value)
-    Practice.note(s,kind,value)
-    local f=s.field;f.trace[#f.trace+1]={event=kind,axis=f.axis,time=math.floor(s.life.seconds)}
+local function log(s,kind,value,axis)
+    local note=Practice.note(s,kind,value)
+    local f=s.field;f.trace[#f.trace+1]={event=kind,axis=axis or f.axis,time=math.floor(s.life.seconds)}
     if #f.trace>16 then table.remove(f.trace,1) end
+    return note
 end
+Atlas.log=log
 
 local function cross(s,kind,axis)
     local f=s.field
@@ -116,25 +118,8 @@ function Atlas.danger(s,axis)
     return site.baseline+(s.life.injury>0 and 1 or 0)+(s.field.coat and -1 or 0)
 end
 
-function Atlas.trip(s,axis,returning)
-    local f=s.field
-    if not kinds[axis] or (returning and (f.kind~="frontier" or f.axis~=axis)) or
-        (not returning and f.kind~="valley") then return "route_closed",0 end
-    local site=s.world.sites[axis]
-    local load=Atlas.load(s)
-    local seconds=math.floor(site.km*1000*(1-site.influence[2]*.08)/(Life.trail_speed(s.life)/(1+load*.045)))
-    if s.manuscript.maps[axis] then seconds=math.floor(seconds*.90) end
-    if not returning and f.packed_water<.2 then return "need_pack",0 end
-    if f.packed_water>=.2 then f.packed_water=f.packed_water-.2;s.life.hydration=math.min(1,s.life.hydration+.16) end
-    if f.packed_food>0 then f.packed_food=f.packed_food-1;s.life.nutrition=math.min(1,s.life.nutrition+.18) end
-    local danger=Atlas.danger(s,axis)
-    local sky=Sky.read(s.world,s.life.seconds)
-    if danger>=3 and (not f.coat or sky.altitude<-6) then Life.injure(s.life,"strain",43200) end
-    f.route_cost=f.route_cost+seconds
-    if returning then cross(s,"valley")
-    else cross(s,"frontier",axis);f.visited[axis]=true end
-    log(s,returning and "road_home" or "frontier_reached",axis)
-    return returning and "road_home" or "frontier_reached",seconds
+function Atlas.trip(s,axis,returning,stop)
+    return Trail.walk(s,axis,returning,stop,cross)
 end
 
 local function pass(s)
@@ -185,16 +170,31 @@ function Atlas.act(s,id,v)
         if not Practice.take(s.stock,"water",.25) then return "empty",0 end
         f.packed_water=f.packed_water+.25;return "packed_water",15
     elseif id=="pack_food" then
-        if Atlas.load(s)+.16>Atlas.capacity(s) then return "pack_full",0 end
-        if not s.life.meal or not Practice.take(s.stock,"grain",1) then return "need_breakfast",0 end
-        f.packed_food=f.packed_food+1;return "packed_food",150
+        local pantry=s.stock.oatcake_kg or 0
+        local amount=pantry>0 and math.min(pantry,.16) or .16
+        if Atlas.load(s)+amount>Atlas.capacity(s)+1e-8 then return "pack_full",0 end
+        if pantry>0 then s.stock.oatcake_kg=pantry-amount
+        elseif not s.life.meal or not Practice.take(s.stock,"grain",1) then return "need_breakfast",0 end
+        local total=(f.open_cake or 0)+amount
+        if total+1e-8>=.16 then f.packed_food=f.packed_food+1;total=math.max(0,total-.16) end
+        f.open_cake=total;return "packed_food",pantry>0 and 15 or 150
     elseif id=="coat" then
         if not f.coat and Atlas.load(s)+.8>Atlas.capacity(s) then return "pack_full",0 end
         f.coat=not f.coat;s.life.coat=f.coat;return "coat_changed",20
     elseif id=="unpack" then
-        s.stock.water=s.stock.water+f.packed_water;s.stock.grain=s.stock.grain+f.packed_food
-        f.packed_water=0;f.packed_food=0;return "unpacked",40
+        s.stock.water=s.stock.water+f.packed_water
+        s.stock.oatcake_kg=(s.stock.oatcake_kg or 0)+f.packed_food*.16+(f.open_cake or 0)
+        f.packed_water=0;f.packed_food=0;f.open_cake=0;return "unpacked",40
+    elseif id=="eat_cake" then
+        local portion=math.min(.16,s.stock.oatcake_kg or 0)
+        if portion<=0 then return "empty",0 end
+        s.stock.oatcake_kg=s.stock.oatcake_kg-portion;Life.ration(s.life,portion)
+        return "ration_eaten",90
     elseif id=="petition" then f.seal=true;log(s,"seal_given",s.world.vow);return "seal_given",300
+    elseif id=="scout" then return Atlas.trip(s,v,false,true)
+    elseif id=="onward" and f.kind=="road" then return Atlas.trip(s,f.axis,false)
+    elseif id=="observe_staff" then return Trail.observe(s)
+    elseif id=="road_wait" and f.kind=="road" then return "road_waited",900
     elseif id=="route" then return Atlas.trip(s,v,false)
     elseif id=="valley" then return Atlas.trip(s,f.axis,true)
     elseif id=="threshold" then return Atlas.enter(s)

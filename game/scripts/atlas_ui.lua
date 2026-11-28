@@ -14,19 +14,23 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     function m.satchel()
         local s=ui.run;local f=s.field
         local load=fmt("pack.body",f.packed_water,f.packed_food,t(f.coat and "coat.on" or "coat.off"),Atlas.load(s),Atlas.capacity(s),f.logs or 0)
+        if (f.open_cake or 0)>0 then load=load.."\n"..fmt("pack.half",f.open_cake*1000) end
         return t("loc.satchel"),s.carrying_condenser and load.."\n"..t("pack.glass") or load,
             {action("pack_water"),action("pack_food"),action("coat"),action("unpack"),link("map")}
     end
-    function m.routes()
+    local function routes(scout)
         local s=ui.run;local options={}
         for _,id in ipairs(Atlas.axes) do
             local axis=id;local site=s.world.sites[axis]
             options[#options+1]=button(fmt("route.label",t("frontier."..axis),site.km,Atlas.danger(s,axis)),
-                function() act("route",axis) end)
+                function() act(scout and "scout" or "route",axis) end)
         end
         options[#options+1]=link("satchel")
-        return t("loc.routes"),t("atlas.routes"),options
+        if not scout then options[#options+1]=link("scout_routes") end
+        return t(scout and "loc.scout_routes" or "loc.routes"),t(scout and "road.intro" or "atlas.routes"),options
     end
+    function m.routes() return routes(false) end
+    function m.scout_routes() return routes(true) end
     function m.chronicle()
         local s=ui.run
         local lines={fmt("chronicle.header",s.world.year,t("frontier."..s.world.lead),s.field.samples),lead(s)}
@@ -37,11 +41,19 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     end
     function m.r_entry()
         local f=ui.run.field
+        if f.kind=="road" then return t("road.homeward"),t("road.return"),{action("valley","do.early_return")} end
         if f.level>0 then return t("loc.r_entry"),t("passage.return"),{action("ascend")} end
         return t("loc.r_entry"),t("return.body"),{f.kind=="realm" and action("back_realm","do.leave_realm") or action("valley")}
     end
     function m.r_record()
         local s=ui.run;local f,site=s.field,Atlas.site(s)
+        if f.kind=="road" then
+            local sun=Sky.read(s.world,s.life.seconds)
+            local shadow=sun.shadow and fmt("armillary.shadow",sun.shadow) or t("armillary.night")
+            local body=fmt("road.staff",site.km/2,t("frontier."..f.axis),sun.altitude,sun.sunset,shadow,
+                s.life.exposure*100,f.packed_water*1000,Trail.duration(s,f.axis,.5)/60)
+            return t("road.station"),body,{action("observe_staff"),action("road_wait")}
+        end
         if f.level>0 then
             local opts={}
             local text=t("passage.read."..f.level)
@@ -64,6 +76,7 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     end
     function m.r_gate()
         local s=ui.run;local f=s.field
+        if f.kind=="road" then return t("road.onward"),fmt("road.last",Atlas.site(s).km/2,t("frontier."..f.axis)),{action("onward")} end
         if f.kind=="realm" and f.axis=="hell" then
             local opts={}
             if f.level<3 then opts[#opts+1]=action("descend")

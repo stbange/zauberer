@@ -95,6 +95,12 @@ function Notebook.reading(entry,t)
     elseif entry.kind=="archive_claim" then return string.format(t("archive.claim_note"),t("rival."..value))
     elseif entry.kind=="archive_rubbing" then return string.format(t("archive.copy_note"),Archive.source_label(value,t))
     elseif entry.kind=="chart_copied" then return t("charter."..value)
+    elseif entry.kind=="trail_forecast" then
+        return string.format(t("road.prediction"),t("frontier."..value),entry.shadow,entry.hour,entry.altitude)
+    elseif entry.metres and (entry.kind=="road_home" or entry.kind=="frontier_reached" or entry.kind=="cairn_reached" or entry.kind=="lost_on_road") then
+        local text=string.format(t("road.receipt"),t("frontier."..value),entry.metres,entry.minutes,entry.water_g,entry.food_g,entry.altitude)
+        if entry.forecast then text=text.."\n"..string.format(t("road.check"),entry.forecast,entry.altitude-entry.forecast) end
+        return text
     elseif entry.kind=="unsteady_pour" then
         return string.format(t("care.trial"),t("wound."..value),entry.lost_g,entry.retained_g)
     elseif entry.kind=="dressed" then return t("wound."..value)

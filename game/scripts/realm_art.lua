@@ -121,13 +121,13 @@ local function point(x,z)
 end
 
 function RealmArt.show(kind,axis,seed,level)
-    if (kind~="frontier" and kind~="realm") or not axis_number[axis] then return nil end
+    if (kind~="frontier" and kind~="realm" and kind~="road") or not axis_number[axis] then return nil end
     seed=math.floor(tonumber(seed) or 1)
     level=kind=="realm" and axis=="hell" and math.max(0,math.min(3,math.floor(tonumber(level) or 0))) or 0
     if kind==current_kind and axis==current_axis and seed==current_seed and level==current_level then return RealmArt.points end
     local was_realm=current_kind=="realm"
     clear();load_atlas()
-    local name=kind=="frontier" and "frontier" or axis
+    local name=kind=="realm" and axis or "frontier"
     current,current_kind,current_axis,current_seed,current_level=style[name],kind,axis,seed,level
     baseline=-8-3.4*level
     local pick=World.stream(seed,267+axis_number[axis]*7+(kind=="realm" and 1 or 0)+level*57)
@@ -136,6 +136,18 @@ function RealmArt.show(kind,axis,seed,level)
     local rx,rz=side*(2.51+pick(13)*.037),-1.28+pick(15)*.095
     local gx,gz=(pick(15)-8)*.061,-10.27+(pick(9)-5)*.055
     local ry,gy=surface(current,rz),surface(current,gz)
+    if kind=="road" then
+        place("land","survey-road",stone,0,baseline,0)
+        place("head","trail-head",stone,sx,surface(current,9.82),9.82)
+        place("staff","parish-gnomon",bronze,rx,ry,rz)
+        place("mileposts","road-mileposts",stone,gx,gy,gz)
+        bounds(rx,rz,.62,.62)
+        for _,a in ipairs({-1,1}) do bounds(gx+a*1.65,gz,.38,.35) end
+        if was_realm then winter_light() end
+        for _,id in ipairs(lamps) do eng.render.set_light(id,{color={0,0,0}}) end
+        RealmArt.points={entrance=point(sx,9.11),record=point(rx,rz+1.0),threshold=point(gx,gz-.69)}
+        return RealmArt.points
+    end
     place("land",level>0 and "hell-circle-"..level or name.."-land",stone,0,baseline,0)
     if glow[name] then
         local material=level>1 and glow.magic or glow[name]

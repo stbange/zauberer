@@ -43,6 +43,7 @@ local function set_region(s,ascending)
         ui.x,ui.z,ui.yaw=bank.x,bank.z+0.5,180
     end
     ui.pitch=-3;s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
+    if s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds,true) end
     ui.wind=0;menu("walk")
 end
 
@@ -125,7 +126,7 @@ function menus.walk()
     local p=target()
     local opts={}
     if p then append(opts,button(t("open."..p),interact)) end
-    return p and t("loc."..p) or t("loc.walk"),"",opts
+    return p and t(Survey.label(ui.run,p)) or t("loc.walk"),"",opts
 end
 
 function menus.case()
@@ -177,9 +178,9 @@ end
 
 function menus.pantry()
     local s,b=ui.run,ui.run.life
-    return t("loc.pantry"),fmt("pantry.body",Life.temperature(b.pot),b.pot.mass,s.stock.water,
-        t(b.cooked and "cooked" or b.oats and "simmer" or "plain")),
-        {action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink"),action("lift_pot")}
+    local body=fmt("pantry.body",Life.temperature(b.pot),b.pot.mass,s.stock.water,t(b.cooked and "cooked" or b.oats and "simmer" or "plain"))
+    body=body.."\n"..fmt("pantry.cakes",(s.stock.oatcake_kg or 0)*1000)
+    return t("loc.pantry"),body,{action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink"),action("lift_pot"),action("eat_cake")}
 end
 
 function menus.bed()
@@ -394,7 +395,7 @@ local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="be
     samples="alchemy",thermal="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     armillary="window",herbarium="window",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
-    routes="specimen",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
+    routes="specimen",scout_routes="routes",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
     reorder="spell",move_part="reorder",compare="journal"}
 
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
@@ -436,7 +437,8 @@ function ui.view()
     local s=ui.run
     local place=s and (s.outside and t("place."..s.world.village) or t("tower")) or t("bedchamber")
     if region(s) then
-        place=s.field.level>0 and t("passage."..s.field.level) or t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis)
+        place=s.field.level>0 and t("passage."..s.field.level) or s.field.kind=="road" and t("road.cairn")
+            or t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis)
     end
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s.life) or t("dawn"),
@@ -457,6 +459,7 @@ function ui.init()
     if s and not s.life.dead then
         TowerArt.reveal(s.world.scenery)
         if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level) end
+        if s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds,true) end
         ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
     end
     menu(s and s.life.dead and "death" or "walk")
@@ -532,7 +535,7 @@ function ui.update(dt)
     if s and not s.life.dead and not region(s) then
         TowerArt.shutters(s.life.shutters);TowerArt.solar(s.world,s.life.seconds)
         TowerArt.wood_stack(Atlas.woodlot(s))
-    end
+    elseif s and not s.life.dead and s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds) end
     InstrumentArt.sync(s,ui.elapsed)
     RealmArt.guide(s,ui.x,ui.z,dt)
     Packs.scene(s,ui)

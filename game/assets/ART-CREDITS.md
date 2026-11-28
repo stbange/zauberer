@@ -4,6 +4,8 @@ The Zauberer contributors created the models in `meshes/` and the artwork in `te
 
 The bedchamber, furniture, alchemical apparatus, buildings, glassmaker, shrine and valley are standard glTF 2.0 binary meshes. The UV layouts of the opaque models address the game’s external `textures/tower-atlas.png`. The frost shutters, instruments and glass vessels are separate meshes. Each seasoned billet in the parish wood stack uses the original `parish-billet.glb`, with bark and end grain mapped to the same atlas. The valley, cottages, trees and mountain ridge are instanced in the arrangement chosen for the campaign.
 
+The halfway survey stop uses original `survey-road.glb`, `parish-gnomon.glb` and `road-mileposts.glb` models. The one-metre brass staff stands on a graduated dial beside the snowy ridge road.
+
 Each original sound has its own credit and source entry. [Sound credits](audio/CREDITS.md)
 
 The working slate, condenser, receivers and bellows have their own material and texture credits. [Workshop art](workbench/CREDITS.md)

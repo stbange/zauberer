@@ -4,6 +4,7 @@ scripts/sky.lua
 scripts/circle_geometry.lua
 scripts/craft_catalog.lua
 scripts/packs.lua
+scripts/trail.lua
 scripts/atlas.lua
 scripts/archive.lua
 scripts/life.lua

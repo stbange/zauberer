@@ -74,6 +74,14 @@ for seed=1,count do
         end
     end
 end
+for seed=1,count do
+    local p=RealmArt.show('road','chaos',seed)
+    assert(named('land').shape:match('survey%-road') and named('staff').shape:match('parish%-gnomon'))
+    assert(named('mileposts') and not named('gate') and RealmArt.show('road','chaos',seed)==p)
+    cross(p.entrance.x,p.entrance.z,150,p.record.z);cross(150,p.record.z,p.record.x,p.record.z)
+    cross(p.record.x,p.record.z,150,p.record.z);cross(150,p.record.z,p.threshold.x,p.threshold.z)
+    assert(not RealmArt.walkable(named('staff').x,named('staff').z))
+end
 local p=RealmArt.show('realm','magic',1)
 assert(equal(p.record.x,samples.magicrealm[1]) and equal(p.record.z,samples.magicrealm[2]))
 assert(not RealmArt.show('bad','heaven',3) and RealmArt.points==p)
