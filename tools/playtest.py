@@ -205,6 +205,12 @@ def bench_sight(binary, web, seed, profile, witness_dir, images=False):
     run_script(binary, web, seed, script, trial, "1200")
     result = saved_record(trial / "saves", "sight_witness")
     assert result["mass_g"] == 250 and result["final_millidegrees"] == 20957
+    terminal = profile / "interrupted_sight"
+    shutil.copytree(profile / "saves", terminal / "saves")
+    script = terminal / "sight.lua"
+    script.write_text("sight_interrupted=true\n" + field_fixture("sight_journey.lua"), encoding="utf-8")
+    run_script(binary, web, seed, script, terminal, "4500")
+    result["interrupted"] = saved_record(terminal / "saves", "sight_witness")
     if witness_dir:
         (witness_dir / "sight.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print("Bench sight · three offerings · only the uncovered vessel in view received 1,000 J", flush=True)

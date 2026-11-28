@@ -2,6 +2,7 @@
 Life = {}
 local specific_heat, latent_fusion, latent_vapour = 4180, 334000, 2256000
 local ice_heat, room_capacity, pot_conductance = 2100, 120000, 1.2
+local dehydration_time, hunger_time = 96000, 150000
 local function clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
 
 function Life.water(kg, degrees)
@@ -149,8 +150,8 @@ local function interval(body, dt, burning, outside, magical)
         body.cooking = body.cooking + dt
         if body.cooking >= 45 then body.cooked = true end
     end
-    body.hydration = math.max(0, body.hydration - dt / 96000)
-    body.nutrition = math.max(0, body.nutrition - dt / 150000)
+    body.hydration = math.max(0, body.hydration - dt / dehydration_time)
+    body.nutrition = math.max(0, body.nutrition - dt / hunger_time)
     local ambient = outside and ((body.field_temperature or body.outdoor)+(body.coat and 6 or 0)) or body.room
     if body.stair_air then ambient=body.stair_air+(body.coat and 6 or 0) end
     if (body.shelter_seconds or 0)>0 then
@@ -175,11 +176,13 @@ function Life.spend(body, seconds, outside, before, after)
         local burning = body.lit and body.fuel > 0.000001
         local active=body.ritual_seconds>.0001
         local magical=active and not body.bypass and body.charge>=.1
-        local dt=math.min(remaining,60,event or 60)
+        local vital=math.min(body.hydration*dehydration_time,body.nutrition*hunger_time)
+        local dt=math.min(remaining,60,event or 60,vital)
         if active then dt=math.min(dt,body.ritual_seconds) end
         if burning then dt = math.min(dt, body.fuel / burn_rate(body)) end
         if magical then dt = math.min(dt, body.ritual_seconds, body.charge / (body.ritual_watts or 200)) end
         interval(body, dt, burning, outside, magical)
+        if dt==vital then body.dead=true end
         if after then after(dt) end
         if body.fuel <= 0.000001 then body.lit = false end
         remaining = remaining - dt

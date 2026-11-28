@@ -188,6 +188,9 @@ function Notebook.reading(entry,t)
         end
         local sequence=table.concat(chosen," / ")
         if entry.readings then return sequence.."\n"..Notebook.passages(entry.readings,t) end
+        if entry.delivered then
+            return sequence.."\n"..string.format(t("note.vessel_heat"),entry.grams,entry.initial,entry.final,entry.delivered)
+        end
         return sequence
     end
     return value

@@ -18,12 +18,38 @@ assert(Campaign.act(s,"calorimeter_fill",100)=="calorimeter_filled")
 near(p.rinse_kg,.25);near(p.rinse_j,Life.water(.25,20).energy)
 local old_serial=p.sample.serial
 assert(Campaign.act(s,"calorimeter_fill",100)=="calorimeter_filled")
-Priority.observe(s,{serial=old_serial},0);assert(not p.shots.small)
+Priority.observe(s,{serial=old_serial});assert(not p.shots.small)
+local began=s.life.seconds
+local notes=#s.notes
 cast(s);Campaign.spend(s,2);assert(p.sample and not p.shots.small)
+assert(not s.discoveries.cast and #s.notes==notes)
 local restored=Codec.load(Codec.save(s))
 Campaign.spend(restored,3);assert(not restored.priority.sample)
 Campaign.spend(s,3);near(s.priority.shots.small.joules,1000)
+local trial=s.notes[#s.notes-1]
+assert(trial.kind=="cast_ok" and trial.seconds==s.notes[#s.notes].seconds)
+assert(trial.seconds==began+5 and s.discoveries.cast and restored.discoveries.cast)
+assert(Notebook.reading(trial,function(k)return assert(Words[k],k) end):find("1000.0 J",1,true))
 near(restored.priority.shots.small.final,4+1000/418)
+
+local interrupted=birth()
+assert(Campaign.act(interrupted,"calorimeter_fill",100)=="calorimeter_filled")
+local charge,enthalpy,clock=interrupted.life.charge,interrupted.kettle.energy,interrupted.life.seconds
+interrupted.life.hydration=2/96000
+cast(interrupted);Campaign.spend(interrupted,5)
+assert(interrupted.life.dead and not interrupted.pulse and not interrupted.discoveries.cast)
+assert(not interrupted.priority.shots.small)
+near(interrupted.life.seconds,clock+2);near(interrupted.kettle.energy-enthalpy,400)
+near(charge-interrupted.life.charge,400)
+
+local old=birth()
+assert(Campaign.act(old,"calorimeter_fill",100)=="calorimeter_filled")
+local energy=old.kettle.energy
+old.pulse={remaining=3,watts=200,serial=old.priority.sample.serial}
+Life.heat(old.kettle,400);old.discoveries.cast=true
+Campaign.spend(old,3)
+near(old.kettle.energy-energy,1000);assert(old.priority.shots.small and #old.notes==1)
+
 s.outside=true
 assert(Priority.act(s,"calorimeter_fill",250)=="not_ready")
 assert(Priority.act(s,"priority_file")=="priority_more")

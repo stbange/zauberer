@@ -220,7 +220,7 @@ jobs:
           python tests/browser_stride.py --dist dist/zauberer --save build-web/qa-bench --out artifacts/point-to-floor.json
           python tests/test_xr_recovery.py --dist dist/zauberer
           python tests/browser_history.py --browser chromium --dist dist/zauberer --save build-web/qa-bench --out artifacts/chromium-resume.json
-          python tests/test_casting.py --dist dist/zauberer --save build-web/qa-bench
+          python tests/test_casting.py --dist dist/zauberer --save build-web/qa-bench --screenshots artifacts
           python tests/handling_controls.py --web dist/zauberer --save build-web/qa-bench --surface touch --expect campaign-records/handling.json
           python tests/browser_gauge.py --dist dist/zauberer --save build-web/qa-bench --out artifacts
           python tests/browser_proof.py --dist dist/zauberer --save build-web/qa-bench --out artifacts

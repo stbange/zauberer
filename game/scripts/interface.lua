@@ -67,9 +67,9 @@ local function act(name,value)
     local origin=ui.mode
     local message, seconds = Campaign.act(s,name,value,900)
     local feedback=message
-    if message=="ritual_ok" then
-        if s.life.dead then feedback=nil elseif s.pending then feedback="vigil_begun" end
-    end
+    if s.life.dead and (message=="ritual_ok" or message=="cast_ok") then
+        feedback=nil
+    elseif message=="ritual_ok" and s.pending then feedback="vigil_begun" end
     if feedback then notify(feedback) end
     local moved=s.field.kind~=was or s.field.level~=old_level
     if moved then set_region(s,s.field.kind==was and s.field.level<old_level) end

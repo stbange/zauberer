@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read both in-world sources and cast using the released UI in four input modes."""
+"""Read both in-world sources and cast with desktop, mobile and immersive controls."""
 import argparse
 import asyncio
 import base64
@@ -106,10 +106,11 @@ async def tilt_touch(page, start, end):
         await client.detach()
 
 
-async def exercise(browser, dist, remote, save, mode):
-    touch = mode == "touch"
-    context = await browser.new_context(is_mobile=touch,has_touch=touch,viewport={
-        "width":844 if touch else 1024,"height":460 if touch else 670})
+async def exercise(browser, dist, remote, save, mode, screenshots):
+    touch = mode in ("touch", "portrait")
+    width, height = (390, 844) if mode == "portrait" else (844, 460) if touch else (1024, 670)
+    context = await browser.new_context(is_mobile=touch,has_touch=touch,device_scale_factor=3 if touch else 1,
+                                        viewport={"width":width,"height":height})
     if mode == "xr":
         mock = Path(__file__).with_name("virtual_xr.js").read_text()
         await context.add_init_script("window.__xrProfile={overlay:false,floor:true};\n" + mock)
@@ -122,11 +123,11 @@ async def exercise(browser, dist, remote, save, mode):
         if mode == "xr":
             await page.locator("#vr").click()
             await page.wait_for_function("() => virtualXR.ready")
-        controls = Controls(page,mode)
+        controls = Controls(page,"touch" if touch else mode)
         if mode == "keyboard":
             for _ in range(4):
                 await page.keyboard.press("PageUp")
-        elif mode == "touch":
+        elif touch:
             await tilt_touch(page, .72, .14)
         await controls.inspect()
         order = []
@@ -156,7 +157,7 @@ async def exercise(browser, dist, remote, save, mode):
             await page.evaluate("() => {virtualXR.moveHead(-.60);virtualXR.turnHead(150);virtualXR.tick(2)}")
             away = (await state(page))["body"]
             assert re.search(r"Test vessel · ([0-9.]+) m", away)[1] != re.search(r"Test vessel · ([0-9.]+) m", original)[1]
-        if mode in ("keyboard", "touch", "xr"):
+        if mode != "mouse":
             away = await state(page)
             assert "outside your view" in away["body"], (mode, away)
             await controls.select("Release the spell")
@@ -190,7 +191,29 @@ async def exercise(browser, dist, remote, save, mode):
             }""")
             await controls.select("Read the still instruments")
             assert "Barometer" in (await state(page))["body"]
+            for destination in ("alchemy", "bench", "walk"):
+                await controls.back()
+                assert (await state(page))["mode"] == destination
+            await page.evaluate("() => {virtualXR.tick(2);virtualXR.squeeze('left');virtualXR.tick(2)}")
+        elif mode == "keyboard":
+            await page.keyboard.press("j")
+        elif touch:
+            await page.locator("#journal").tap()
+        else:
+            await page.locator("#journal").click()
+        journal = await state(page)
+        assert journal["mode"] == "journal" and "250 g at release · 20.00 → 20.96 °C · 1000.0 J" in journal["body"], journal
+        sequence = " / ".join(f"{kind} · {part}" for kind, part in order)
+        assert sequence in journal["body"], journal
+        if screenshots and (mode == "mouse" or touch):
+            screenshots.mkdir(parents=True,exist_ok=True)
+            await page.screenshot(path=str(screenshots / f"{mode}-cast-receipt.png"))
+        if mode == "xr":
             await page.evaluate("() => virtualXR.end()")
+        if touch:
+            await boot(page,url)
+            await page.locator("#journal").tap()
+            assert (await state(page))["body"] == journal["body"]
         assert not errors, errors
         print(f"{mode} · two clues, four component choices, 250 g vessel warmed to {temp(after_reading):.1f} °C",flush=True)
     finally:
@@ -204,7 +227,7 @@ async def run(args):
             "--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
         try:
             for mode in args.modes:
-                await exercise(browser,args.dist.resolve() if args.dist else None,args.url,args.save,mode)
+                await exercise(browser,args.dist.resolve() if args.dist else None,args.url,args.save,mode,args.screenshots)
         finally:
             await browser.close()
 
@@ -215,5 +238,7 @@ if __name__ == "__main__":
     src.add_argument("--dist",type=Path)
     src.add_argument("--url")
     p.add_argument("--save",required=True,type=Path)
-    p.add_argument("--modes",nargs="+",choices=["mouse","touch","keyboard","xr"],default=["mouse","touch","keyboard","xr"])
+    p.add_argument("--screenshots",type=Path)
+    modes = ["mouse", "touch", "portrait", "keyboard", "xr"]
+    p.add_argument("--modes",nargs="+",choices=modes,default=modes)
     asyncio.run(run(p.parse_args()))

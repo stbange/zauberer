@@ -88,14 +88,14 @@ function Campaign.persist(s, store)
 end
 
 function Campaign.spend(s, seconds)
-    if s.pulse then
-        local dt = math.min(seconds, s.pulse.remaining)
-        Life.heat(s.kettle, dt * s.pulse.watts)
-        s.pulse.remaining = s.pulse.remaining - dt
-        if s.pulse.remaining <= 0 then Priority.observe(s,s.pulse,dt);s.pulse = nil end
-    end
-    Life.spend(s.life, seconds, s.outside, function() return Workshop.before(s) end,
-        function(dt) Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt);Scriptorium.advance(s);Waypact.advance(s,dt);Inkbench.advance(s,dt) end)
+    Life.spend(s.life,seconds,s.outside,function()
+        local event=Workshop.before(s)
+        return s.pulse and math.min(s.pulse.remaining,event or 60) or event
+    end,function(dt)
+        Practice.advance_heat(s,dt)
+        Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt)
+        Scriptorium.advance(s);Waypact.advance(s,dt);Inkbench.advance(s,dt)
+    end)
     Observatory.settle(s)
     if s.life.rival_seconds >= 10800 and not s.rival_claim then
         s.rival_claim = true

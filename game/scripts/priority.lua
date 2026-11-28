@@ -60,7 +60,7 @@ function Priority.advance(s)
     end
 end
 
-function Priority.observe(s,pulse,elapsed)
+function Priority.observe(s,pulse)
     local p=s.priority
     local sample=p.sample
     if not sample or pulse.serial~=sample.serial then return end
@@ -70,7 +70,6 @@ function Priority.observe(s,pulse,elapsed)
     local note=Practice.note(s,"calorimeter_observed",key)
     note.tag="trial";note.origin="calorimeter";note.grams=sample.grams
     note.initial=measurement.initial;note.final=measurement.final;note.joules=measurement.joules
-    note.seconds=math.floor(s.life.seconds+elapsed)
     p.sample=nil
 end
 

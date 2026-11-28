@@ -88,6 +88,12 @@ The casting UI SHALL offer every word, gesture and focus pattern the mage knows 
 - **WHEN** a mage knows three gestures and opens the gesture selector for a spell that accepts one of them
 - **THEN** all three are available, with no disclosure of the correct choice. Clicking, tapping and navigating with arrow keys and confirming produce the same selection.
 
+#### Scenario: Measuring a five-second heat pulse
+
+- **WHEN** a mage completes the sight working on a visible vessel
+- **THEN** its five seconds deliver 200 J each. The journal keeps the starting mass, both temperatures, total input and ordered selections after a restart.
+- **AND** if the mage dies two seconds after release, the vessel receives 400 J. The tile retains the unused reservation and the incomplete pulse earns no discovery or guild reading.
+
 #### Scenario: Learn a local spell vocabulary
 
 - **WHEN** the mage studies the tower glasswright’s leaf and practises with the village glassmaker

@@ -72,6 +72,7 @@ function Practice.cast(s,visible,distance,law,on_success,supply,origin)
     local success=law.success or "cast_ok"
     local repeated=s.discoveries[discovery]
     if #selected ~= #law.order then return "incomplete", 0 end
+    if not on_success and s.pulse then return "busy",0 end
     local ingredient
     for _, item in ipairs(selected) do
         if item.class == "ingredient" then ingredient = item.value end
@@ -87,23 +88,61 @@ function Practice.cast(s,visible,distance,law,on_success,supply,origin)
             break
         end
     end
+    local pulse
     if result==success then
-        local energy=(law.draw_watts or law.watts)*law.duration_s
+        local draw=law.draw_watts or law.watts
+        local energy=draw*law.duration_s
         if not Practice.take(supply or s.life,"charge",energy) then result="no_charge"
         else
-            if on_success then on_success(s,law) else
+            if on_success then
+                on_success(s,law)
+                s.discoveries[discovery]=true
+            else
                 local sample=s.priority and s.priority.sample
-                s.pulse={remaining=law.duration_s,watts=law.watts,serial=sample and sample.serial}
+                local tile_draw=(not supply or supply==s.life) and draw or 0
+                pulse={remaining=law.duration_s,watts=law.watts,draw=tile_draw,serial=sample and sample.serial,
+                    discovery=discovery,initial=Life.temperature(s.kettle),grams=1000*s.kettle.mass,
+                    duration=law.duration_s}
+                s.pulse=pulse
             end
-            s.discoveries[discovery]=true
         end
     end
     local record = {}
     for i, item in ipairs(selected) do record[i] = item.class .. "=" .. item.value end
-    local note=Practice.note(s,result,table.concat(record,","))
+    local order=table.concat(record,",")
+    local note
+    if pulse then
+        note={kind=result,value=order}
+        pulse.note=note
+    else
+        note=Practice.note(s,result,order)
+    end
     note.tag=result==success and repeated and "confirmation" or "trial"
     note.origin=origin or law.origin or "bench"
     return result, 5
+end
+
+function Practice.advance_heat(s,dt)
+    local pulse=s.pulse
+    if not pulse then return end
+    local elapsed=math.min(dt,pulse.remaining)
+    Life.heat(s.kettle,elapsed*pulse.watts)
+    pulse.remaining=pulse.remaining-elapsed
+    if pulse.remaining>1e-8 and not s.life.dead then return end
+    s.pulse=nil
+    if s.life.dead then
+        s.life.charge=s.life.charge+pulse.remaining*(pulse.draw or pulse.watts)
+        return
+    end
+    if pulse.note then
+        local note=pulse.note
+        note.seconds=math.floor(s.life.seconds)
+        note.grams,note.initial,note.final=pulse.grams,pulse.initial,Life.temperature(s.kettle)
+        note.delivered=pulse.duration*pulse.watts
+        s.notes[#s.notes+1]=note
+        s.discoveries[pulse.discovery]=true
+    end
+    Priority.observe(s,pulse)
 end
 
 function Practice.add_sample(s, material, high)

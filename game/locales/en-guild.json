@@ -7,6 +7,7 @@
   "priority.rinse": "Catch vessel · %.0f g of returned water",
   "priority.current": "Test vessel · %.0f g at %.2f °C\nFresh pitcher water · %.0f g",
   "priority.measurement": "%.0f g · %.2f → %.2f °C · %.1f J delivered",
+  "note.vessel_heat": "%.0f g at release · %.2f → %.2f °C · %.1f J through the vessel",
   "priority.receipt": "One stick of binder issued. The recipient’s mark is in the margin.",
   "priority.open": "The line for the first verified result is still blank.",
   "priority.sealed": "The clerk entered %s first, %.2f hours after the winter summons.",
