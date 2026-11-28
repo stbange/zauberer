@@ -22,12 +22,8 @@ CAMERA = {
 }
 
 
-def capture(binary, profile, out, name):
+def capture_camera(binary, profile, out, name, operation):
     director = profile / "camera.lua"
-    operation = "InstrumentArt.read_receiver(1)"
-    if CAMERA[name]:
-        coordinates = ",".join(str(v) for v in CAMERA[name])
-        operation = f"eng.camera.look_at({coordinates})"
     director.write_text(f"function director_camera() {operation} end\n", encoding="utf-8")
     with tempfile.TemporaryDirectory() as shots:
         cmd = [str(binary), "--profile", str(profile), "--seed", "42", "--director", str(director),
@@ -38,6 +34,14 @@ def capture(binary, profile, out, name):
         subprocess.run(cmd, cwd=profile, check=True, capture_output=True, timeout=90)
         source, = Path(shots).glob("*_shot_01.png")
         shutil.copyfile(source, out / f"{name}.png")
+
+
+def capture(binary, profile, out, name):
+    operation = "InstrumentArt.read_receiver(1)"
+    if CAMERA[name]:
+        coordinates = ",".join(str(v) for v in CAMERA[name])
+        operation = f"eng.camera.look_at({coordinates})"
+    capture_camera(binary, profile, out, name, operation)
 
 
 def run(binary, saves, out):

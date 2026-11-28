@@ -85,6 +85,11 @@ Each of these arts SHALL have performable operations, dependencies and observabl
 
 The player SHALL assemble, inspect, operate and repair mundane and enchanted components through common physical connections. Inputs, outputs, capacity, upkeep and failure SHALL be observable for both.
 
+#### Scenario: Different arts for the same instrument in different campaigns
+
+- **WHEN** two campaigns assign the same calibrated six-hour sidereal drive to different arts
+- **THEN** one accepts its seeded glyph and facing and the other accepts its seeded word and focus, while an incompatible plate consumes binder and leaves the spindle still. The effect identity includes rotational sense, period, delivered power, reach, onset and duration.
+
 #### Scenario: Mechanism and enchantment in one machine
 
 - **WHEN** the player fits a rune actuator to a bellows linkage and engages it

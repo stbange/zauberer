@@ -37,4 +37,5 @@ function CraftCatalog.extend(world)
             installed[key]=law
         else assert(installed[key].art==recipe.art,"Conflicting workshop law "..key) end
     end
+    Observatory.extend(world)
 end

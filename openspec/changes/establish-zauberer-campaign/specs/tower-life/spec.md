@@ -39,6 +39,13 @@ The game SHALL give ordinary materials, bodies, plants and celestial observation
 - **WHEN** a mage at 45 degrees north measures a vertical one-metre gnomon at local solar noon on the equinox under clear skies
 - **THEN** its shadow measures approximately one metre.
 
+#### Scenario: A tracked winter star
+
+- **WHEN** a mage sets the equatorial hour circle and declination arc from the winter chart after civil twilight
+- **THEN** a centred star yields a bearing, altitude and angular residual in the journal. A fixed spindle shows the star’s subsequent motion, a hand correction brings it back, and a powered spindle can follow it across a save and restart.
+- **WHEN** the shutter closes
+- **THEN** the image leaves the optical field and a new bearing cannot be recorded.
+
 #### Scenario: Recovery after exposure
 
 - **WHEN** a cold, dehydrated mage drinks and rests in a warm room

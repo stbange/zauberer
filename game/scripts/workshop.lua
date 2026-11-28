@@ -3,6 +3,7 @@ Workshop={}
 
 function Workshop.install(s)
     CraftCatalog.extend(s.world)
+    Observatory.install(s)
     if s.stock.linen==nil then s.stock.linen=2 end
     if s.works then
         s.works.heat_source=s.works.heat_source or "wood"

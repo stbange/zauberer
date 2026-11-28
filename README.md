@@ -24,6 +24,10 @@ The kitchen stand has a graduated carafe and a covered crock. You can draw a cup
 
 The two window beds have independent shades. A rooted silverfrond from the winter bank lets you compare them. Split two fronds from one cutting between specimen drawers, preserve one with its discovered seal, and use their films on the workshop’s paired clay plates. Both plates start at five volts. The reading five minutes later tells you what the growing and storage conditions changed.
 
+At night, the brass sight beside the window follows a star from the winter chart. Set its hour circle from the sidereal clock and its declination from the chart. If you leave the spindle still, you can watch the star move off the wire. The clockmaker’s leaf in the village records how to make a drive for that particular world. The three views below show the star centred, its position half an hour later, and the eyepiece with the shutter closed.
+
+![The same equatorial sight with the star centred, after drifting, and with the shutter closed](docs/sidereal-sight.jpg)
+
 The glassmakers offer a winter commission for the first verified measurement of a sight-working. Weigh fresh charges at the calorimetry bench, record how much each warmed and carry your notes to the board beside the village workshop. Other mages spend their own supplies on the same commission. A wax seal marks the winning entry, and the clerk issues exactly one stick of binder. Later researchers can still file their results. [The village register after filing](docs/winter-commission.jpg)
 
 ## Beyond the winter bank

@@ -131,6 +131,40 @@ def hand_care(binary, web, seed, profile, witness_dir):
     print(f"Scald persisted after sleep and restart · {result['recovery_hours']} h left · 180/190/200 g recovered.", flush=True)
 
 
+def observatory_night(binary, web, seed, profile, witness_dir):
+    fixture = field_fixture("observatory_journey.lua")
+    def play(starting, campaign_seed, leg):
+        trial = profile / f"astrolabe-{campaign_seed}-{leg}"
+        shutil.copytree(starting, trial / "saves")
+        script = trial / "observer.lua"
+        script.write_text(f'stars_leg="{leg}"\n' + fixture, encoding="utf-8")
+        run_script(binary, web, campaign_seed, script, trial, "8500")
+        return trial / "saves"
+    records = {}
+    for campaign_seed in (seed, 43):
+        initial = profile / "saves"
+        if campaign_seed != seed:
+            fresh = profile / "second-observer"
+            fresh.mkdir()
+            script = fresh / "morning.lua"
+            script.write_text("test_stop_at_bench=true\n" + (ROOT/"game/tests/playtest.lua").read_text(encoding="utf-8"), encoding="utf-8")
+            run_script(binary, web, campaign_seed, script, fresh, "6000")
+            initial = fresh / "saves"
+        night = play(initial, campaign_seed, "prepare")
+        powered = play(night, campaign_seed, "wind")
+        outcomes = {leg: saved_record(play(powered if leg == "finish" else night, campaign_seed, leg), "star_outcome")
+                    for leg in ("idle", "hand", "finish")}
+        assert len({case["id"] for case in outcomes.values()}) == 1
+        assert outcomes["idle"]["error_mdeg"] > 800
+        assert max(outcomes[leg]["error_mdeg"] for leg in ("hand", "finish")) <= 800
+        assert outcomes["hand"]["spent_mj"] == 0 and 90000 <= outcomes["finish"]["spent_mj"] < 93000
+        records[outcomes["finish"]["art"]] = outcomes
+    assert set(records) == {"rune", "enchant"}
+    if witness_dir:
+        (witness_dir / "sidereal.json").write_text(json.dumps(records, indent=2, sort_keys=True) + "\n")
+    print("Sidereal drive · two campaign-specific arts · manual corrections and a restarted tracking spindle held the star.", flush=True)
+
+
 def winter_commission(binary, web, seed, profile, witness_dir):
     fixture = field_fixture("priority_journey.lua")
     def run(leg, source):
@@ -256,6 +290,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             kitchen_trial(binary, web, seed, profile, witness_dir)
         if mode == "bench":
             winter_commission(binary, web, seed, profile, witness_dir)
+            observatory_night(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

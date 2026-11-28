@@ -53,6 +53,10 @@ function World.physical(effect)
         d.lumens=quantity(effect,"lumens",1000,"kilolumens",1000000)/1000
         d.colour_k=quantity(effect,"colour_k",1,"colour_mk",.001)
     else d.watts=quantity(effect,"watts",1000,"power_kw",1000000)/1000 end
+    if effect.family=="track" then
+        d.turn_us=quantity(effect,"turn_s",1000000,"turn_ms",1000)
+        assert(d.turn_us>0 and (effect.sense=="west" or effect.sense=="east"),"Invalid tracking motion")
+    end
     return d
 end
 
@@ -65,6 +69,9 @@ function World.signature(effect)
     local d=World.physical(effect)
     for _,value in ipairs({d.reach_mm,d.onset_s*1000,d.duration_s*1000,(d.lumens or d.watts)*1000,d.colour_k or 0}) do
         key[#key+1]=string.format("%.0f",value)
+    end
+    if d.turn_us then
+        key[#key+1]=string.format("%.0f",d.turn_us);key[#key+1]=effect.sense
     end
     return table.concat(key,"/")
 end

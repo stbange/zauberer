@@ -409,11 +409,13 @@ end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
     calorimeter="bench",measure="bench",serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
-    armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
+    star_sight="armillary",star_chart="star_sight",star_hour="star_sight",star_dec="star_sight",clockwork="star_sight",
+    star_first="clockwork",star_second="clockwork",star_drawing="patternbook",armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
     routes="specimen",scout_routes="routes",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
     reorder="spell",move_part="reorder",compare="journal"}
 
+ObservatoryUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 Priority.attach(menus,ui,t,fmt,action)
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
 CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)
@@ -473,6 +475,7 @@ function ui.init()
     local s=ui.run
     ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
     TowerArt.build()
+    ObservatoryArt.build()
     InstrumentArt.build()
     if s and not s.life.dead then
         TowerArt.reveal(s.world.scenery)
@@ -488,6 +491,9 @@ end
 function ui.camera()
     local s=ui.run
     if ui.mode=="gauge" and not eng.xr.is_active() then InstrumentArt.read_receiver(s.batch.receiver);return end
+    if (ui.mode=="star_sight" or ui.mode=="star_hour" or ui.mode=="star_dec") and not eng.xr.is_active() then
+        ObservatoryArt.look();return
+    end
     local floor=region(s) and RealmArt.ground(ui.x,ui.z) or (s and s.outside) and TowerArt.ground(ui.x,ui.z) or 0
     eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,0)
 end
@@ -556,6 +562,7 @@ function ui.update(dt)
         TowerArt.wood_stack(Atlas.woodlot(s));TowerArt.guild_seal(s.priority.first)
     elseif s and not s.life.dead and s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds) end
     InstrumentArt.sync(s,ui.elapsed)
+    ObservatoryArt.sync(s)
     RealmArt.guide(s,ui.x,ui.z,dt)
     Packs.scene(s,ui)
     if region(s) and RealmArt.update then RealmArt.update(ui.elapsed) end

@@ -1,6 +1,7 @@
 -- Exercise the game UI as an engine client with deterministic physical inputs.
 local ui=Interface
 local glass_under_eye
+ObservatoryArt={build=function()end,sync=function()end,look=function()end,sky=function()end}
 InstrumentArt={build=function()end,sync=function()end,read_receiver=function(i) glass_under_eye=i end}
 local staged={entrance={x=150,z=-171},record={x=148,z=-180},threshold={x=150,z=-190}}
 RealmArt={points=staged,guide=function()end,show=function()return staged end,hide=function()end,draw=function()end,

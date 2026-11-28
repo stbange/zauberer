@@ -6,6 +6,8 @@ The bedchamber, furniture, alchemical apparatus, buildings, glassmaker, shrine a
 
 The Zauberer contributors made the snow-capped glassmakers’ noticeboard and its brass-stamped wax seal. The game posts the separate seal on the register when the guild records a first claimant. Both models use the original tower atlas and are licensed under CC BY 4.0.
 
+The equatorial sight and its independently turning vernier pointers are original glTF models. The small star sprite represents the apparent point in the winter sky. The sight, pointers and sprite are by the Zauberer contributors and are licensed under CC BY 4.0.
+
 The halfway survey stop uses original `survey-road.glb`, `parish-gnomon.glb` and `road-mileposts.glb` models. The one-metre brass staff stands on a graduated dial beside the snowy ridge road.
 
 The four tower lighting views were captured in-game from the same campaign. The upper right view uses the player’s receiver inspection position. The lower pair shows the same hearth before and after the last billet burns out. [Tower lighting and receiver scale](../../docs/tower-light.jpg)

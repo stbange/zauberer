@@ -22,7 +22,7 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
                 local obs=Sky.read(s.world,s.life.seconds)
                 Practice.note(s,"sky_read",string.format("%.3f,%.3f,%.3f",obs.altitude,obs.azimuth,obs.light*100))
                 Campaign.spend(s,120);commit();ui.notice=t("msg.sky_read")
-            end),action("predict")}
+            end),action("predict"),link("star_sight")}
     end
     function m.herbarium()
         local w=ui.run.works
@@ -102,6 +102,6 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
             t("part."..Workshop.law(s,"drive").sign),t("part."..press.sign),t("discipline."..press.art),
             t("spirit."..s.world.spirit),t("part."..Workshop.law(s,"invite").sign)).."\n\n"..
             fmt("garden.papers",t("part."..Workshop.law(s,"seal_cell").sign)).."\n"..
-            fmt("stand.papers",t("part."..Workshop.law(s,"sustain").sign)),{action("read_name")}
+            fmt("stand.papers",t("part."..Workshop.law(s,"sustain").sign)),{action("read_name"),link("star_drawing")}
     end
 end

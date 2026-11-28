@@ -3,11 +3,11 @@
 import argparse
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
 
 from PIL import Image, ImageChops
+from reference_views import capture_camera
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -32,17 +32,9 @@ def capture(game, save, output):
                 shutil.copyfile(saves/f"guild_{label}.engb", snapshot/"saves"/(name+".engb"))
             for leaf in saves.glob("paper_*.engb"):
                 shutil.copyfile(leaf, snapshot/"saves"/leaf.name)
-            director = snapshot/"eye.lua"
-            director.write_text("function director_camera() local b=TowerArt.landmarks.priority_board "
-                "eng.camera.look_at(b.x-0.33,-6.43,b.z+1.92,b.x,-6.69,b.z) end", encoding="utf-8")
-            cmd = [game, "--profile", snapshot, "--seed", "42", "--director", director,
-                   "--frames", "18", "--screenshot-at", ".12", "--out-dir", snapshot, "--clean-feed",
-                   "--width", "960", "--height", "600"]
-            if not (game.parent/"game/scripts/modules.list").is_file():
-                cmd += ["--game", ROOT/"game", "--repo-root", ROOT/"engine"]
-            subprocess.run(cmd, cwd=snapshot, check=True, capture_output=True, timeout=90)
-            picture, = snapshot.glob("*_shot_01.png")
-            shutil.copyfile(picture, output/f"guild-{label}.png")
+            capture_camera(game, snapshot, output, "guild-" + label,
+                           "local b=TowerArt.landmarks.priority_board "
+                           "eng.camera.look_at(b.x-0.33,-6.43,b.z+1.92,b.x,-6.69,b.z)")
     with Image.open(output/"guild-unsealed.png") as a, Image.open(output/"guild-sealed.png") as b:
         assert a.size == b.size == (960, 600)
         area = (365, 180, 655, 470)

@@ -4,5 +4,5 @@ function update(dt) Interface.update(dt) end
 function draw()
     if Interface.run and Interface.run.field and Interface.run.field.kind~="valley" then
         if RealmArt.draw then RealmArt.draw() end
-    else TowerArt.draw() end
+    else TowerArt.draw();ObservatoryArt.sky(Interface.run,Interface) end
 end
