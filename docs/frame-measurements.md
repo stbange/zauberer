@@ -57,6 +57,22 @@ In a macOS WebKit run, two successive contexts reported a 0 × 0 drawing buffer 
 
 The WebXR test held the controller forward with a stationary head, captured both eye buffers, cancelled the aim, and compared the three frames. At a simulated seated eye height of 1.22 m the tower ring changed 178 left-eye pixels and 181 right-eye pixels. On the winter road the landing would have fallen beneath the packed snow, which stands 41 mm above the valley base. The marker now clears that surface. A 1.50 m step took 1.50 campaign seconds inside and 6.00 seconds outdoors. The test reopens each saved position in a fresh application. On the road to Heaven, a step that rose 59 mm covered 1.442 m along the ground and took 5.768 s. The same sloping path now advances the clock equally for walking and headset travel. [Stereo views of the yard and spiral](headset-steps.jpg)
 
+## The Hall of Measures
+
+In Order, neighbouring aqueduct arches share a stone pier. The landscape mesh stored many of these piers twice. Joining coincident vertices and removing triangles with identical winding, normals and texture coordinates reduced the loose model from 1,304,996 to 1,009,320 bytes. A player entering the hall downloads 295,676 fewer bytes of model data.
+
+![View down the stone causeway between the two aqueduct arcades in Order](order-aqueduct.jpg)
+
+| Landscape geometry | Original | Revised |
+| --- | ---: | ---: |
+| Vertices | 36,243 | 28,263 |
+| Triangles per pass | 24,036 | 17,316 |
+| Triangles across two eyes and one shadow map | 72,108 | 51,948 |
+
+The expedition test follows the council vow to Order and reopens the saved campaign in Chromium. It compares the downloaded model with the packaged file and identifies its index buffer in the WebGL calls for each 288 × 288 eye and the shared 1024 × 1024 shadow map. Three native OpenGL views from the causeway and the two arcades matched pixel for pixel at 960 × 600 when played back with the same recorded frame times.
+
+Four 72-frame native trials used the original, revised, revised and original models in sequence. At 640 × 400 on Mesa llvmpipe, the original trials had median full-frame times of 19.66 and 18.96 ms. The revised trials measured 18.71 and 18.63 ms. The corresponding 95th percentiles were 24.26 and 24.19 ms for the original and 22.01 and 22.15 ms for the revision. The physical reference devices still need their own measurements.
+
 ## Reproduce
 
 Use a packaged native game and the bench checkpoint exported by the campaign test. The native measurement needs a working OpenGL display. The browser measurement needs Playwright, Chromium and the staged WebAssembly distribution. The coverage and browser jobs retain machine-readable results with the build.
@@ -67,6 +83,7 @@ python3 tests/frame_profile.py --probe build/tests/za_host_tests --distribution 
 python3 tests/browser_frames.py --dist dist/zauberer --sites build/profile-scenes --touch-density 3 --out browser-frames.json
 python3 tests/browser_gauge.py --dist dist/zauberer --save build/qa-bench --out receiver-views
 python3 tests/browser_terrain.py --dist dist/zauberer --sites build/profile-scenes --out realm-transfers.json
+python3 tests/browser_aqueduct.py --dist dist/zauberer --out order-aqueduct.json
 python3 tests/startup_profile.py --dist dist/zauberer --pairs 3 --out tower-startup.json
 python3 tests/browser_history.py --dist dist/zauberer --browser chromium --save build/qa-bench --out graphics-recovery.json
 ```
