@@ -25,7 +25,7 @@ async def exercise(browser, dist, url):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("console", lambda message: print("browser:", message.text, flush=True) if message.type == "error" else None)
         measure = page.get_by_role("button", name="Measure frames")
-        save = page.get_by_role("button", name="Save timings")
+        save = page.locator("#download-frames")
         await boot(page, url)
         assert not await measure.is_visible()
         await boot(page, url + "?frames=1")
@@ -33,8 +33,14 @@ async def exercise(browser, dist, url):
         await save.wait_for(timeout=90000)
         await page.locator("#vr").tap()
         await page.wait_for_function("() => virtualXR.ready")
-        await page.evaluate("() => virtualXR.tick(132)")
+        # Yield to the browser between batches, as a real headset does between frames.
+        for _ in range(12):
+            await page.evaluate("""async () => {
+                virtualXR.tick(11);
+                await new Promise(done => setTimeout(done, 10));
+            }""")
         await page.evaluate("() => virtualXR.end()")
+        await page.wait_for_function("() => virtualXR.ended && !ZaubererXR.immersive()", polling=100)
         # Verify the touch target even when the simulated headset delays the next rendered frame.
         centre = await save.evaluate("""button => {
             const rect = button.getBoundingClientRect();
