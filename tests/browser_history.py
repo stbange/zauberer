@@ -83,7 +83,21 @@ async def history_and_graphics(browser, url, save):
         revisited = await worktable(first)
         assert revisited["body"] == charged["body"] and revisited["revision"] >= charged["revision"], (
             charged["body"], charged["revision"], recovered["body"], recovered["revision"], revisited["body"], revisited["revision"])
+        # Reload discards this document. Its renderer is released by the browser.
+        await first.evaluate("""() => {
+            const gl=document.querySelector('#canvas').getContext('webgl2');
+            const extension=gl.getExtension('WEBGL_lose_context'),lose=extension.loseContext;
+            sessionStorage.setItem('test.discard.losses','0');
+            extension.loseContext=function(...args){
+                sessionStorage.setItem('test.discard.losses','1');return lose.apply(this,args);
+            };
+            addEventListener('pagehide',e=>sessionStorage.setItem('test.discard.persisted',String(e.persisted)),{once:true});
+        }""")
+        await first.reload(wait_until="domcontentloaded")
+        discarded=await first.evaluate("() => [sessionStorage.getItem('test.discard.persisted'),sessionStorage.getItem('test.discard.losses')]")
+        assert discarded==["false","0"], ("forced loss on document discard",discarded)
         return {"renderer": renderer, "charged_revision": charged["revision"], "restored_revision": revisited["revision"],
+                "discarded_forced_losses": int(discarded[1]),
                 "history_owner": True, "automatic_graphics_recovery": True}
     finally:
         await ctx.close()

@@ -303,13 +303,15 @@ function suspendGame() {
     Module.pauseMainLoop();
     window.ZaubererXR.suspend?.();
 }
-const departure = new Promise(resolve => window.addEventListener("pagehide", () => {
+const departure = new Promise(resolve => window.addEventListener("pagehide", event => {
     suspendGame();
     lifetime.abort();
     clearTimeout(restartTimer);
-    // History revisits always open a fresh renderer. Release the old GPU allocation now.
-    const gl=Module?.GL?.currentContext?.GLctx;
-    if (gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
+    // A cached document can outlive its renderer. The browser frees a discarded document's context itself.
+    if (event.persisted) {
+        const gl=Module?.GL?.currentContext?.GLctx;
+        if (gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
+    }
     resolve();
 }, {once:true}));
 document.addEventListener("visibilitychange", () => {

@@ -33,11 +33,21 @@ def fixture_site(directory):
 
 
 async def boot(page, url):
+    webkit = page.context.browser.browser_type.name == "webkit"
+    if webkit and not getattr(page,"_za_opening_trace",False):
+        await page.add_init_script(path=Path(__file__).with_name("opening_trace.js"))
+        page._za_opening_trace = True
     await page.goto(url, wait_until="domcontentloaded")
     await page.wait_for_function(
         "() => document.getElementById('loading').hidden || !document.getElementById('retry').hidden",
         timeout=90000)
-    assert await page.locator("#loading").is_hidden(), await page.locator("#load-label").inner_text()
+    if not await page.locator("#loading").is_hidden():
+        message = await page.locator("#load-label").inner_text()
+        if webkit:
+            attempts = await page.evaluate("() => sessionStorage.getItem('test.opening.losses')")
+            if attempts:
+                message += "\nOpening WebGL contexts: " + attempts
+        raise AssertionError(message)
 
 
 async def fitted_raster(page):

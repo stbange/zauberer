@@ -103,7 +103,12 @@ async def cold_graphics(browser, url, saves):
         await page.wait_for_function("() => document.querySelector('#loading')?.hidden===true", timeout=90000)
         restored = await inspect()
         assert restored["body"] == expected["body"] and restored["revision"] == expected["revision"]
+        losses = []
+        if browser.browser_type.name == "webkit":
+            losses = await page.evaluate("() => JSON.parse(sessionStorage.getItem('test.opening.losses') || '[]')")
+            assert len(losses) >= 2 and all(row["raster"] == raster for row in losses[-2:]), losses
         return {"creation_raster": raster, "opening_extensions": extensions, "cold_documents": documents,
+                "lost_contexts": losses,
                 "cold_recovered_revision": expected["revision"],
                 "recovered_tile_kj": float(re.search(r"([0-9.]+) kJ", restored["body"])[1])}
     finally:
