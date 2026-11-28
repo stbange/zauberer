@@ -2,6 +2,7 @@ scripts/codec.lua
 scripts/world.lua
 scripts/sky.lua
 scripts/observatory.lua
+scripts/lunar.lua
 scripts/circle_geometry.lua
 scripts/craft_catalog.lua
 scripts/packs.lua
@@ -21,6 +22,7 @@ scripts/notebook.lua
 scripts/tower_art.lua
 scripts/instrument_art.lua
 scripts/observatory_art.lua
+scripts/lunar_art.lua
 scripts/realm_art.lua
 scripts/workshop_ui.lua
 scripts/observatory_ui.lua

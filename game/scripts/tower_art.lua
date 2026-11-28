@@ -9,6 +9,7 @@ local outdoors, trees, buildings, trunks = {}, {}, {}, {}
 local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface
 local sunlight,solar_minute,insulated
 local current_seed, last_fire, guild_seal
+local rule,jaw,shadow,rule_minute,rule_mark
 
 local flat = {roughness = 0.86, cast_shadow = true}
 local glass = {color = {0.68, 0.86, 0.86, 0.34}, roughness = 0.11, cast_shadow = false}
@@ -51,6 +52,7 @@ function TowerArt.reset()
     outdoors, trees, buildings, trunks = {}, {}, {}, {}
     TowerArt.landmarks = {}
     current_seed,guild_seal = nil,nil
+    rule,jaw,shadow,rule_minute,rule_mark=nil,nil,nil,nil,nil
     solar_minute,insulated=nil,nil
     alignment(0)
     if chimney then eng.particles.set_rate(chimney, 0) end
@@ -171,6 +173,12 @@ function TowerArt.reveal(seed)
     local hx, hz = -4.4 - pick(12) * 0.16, -58.1 - pick(9) * 0.21
     outside("field_specimen", model("specimen-shrine"), flat, hx, -8, hz)
 
+    local mx,mz=hx+4.8,hz-1.4
+    outside("lunar_staff",model("lunar-staff"),flat,mx,-8,mz)
+    rule=outside("rotating_shadow_rule",model("shadow-rule"),flat,mx,-8,mz)
+    jaw=outside("sliding_rule_marker",model("shadow-jaw"),metal,mx,-8,mz)
+    shadow=outside("lunar_cast_shadow",cube,{color={.062,.079,.105,1},roughness=.99,cast_shadow=false},mx,-18,mz)
+
     for i = 1, 25 do
         local side = i % 2 == 0 and -1 or 1
         local x = side * (13 + pick(170) * 0.14)
@@ -196,8 +204,37 @@ function TowerArt.reveal(seed)
     end
     TowerArt.landmarks = {entrance = landmark(0, -8, 5.9), bridge = landmark(-5, -7.67, -16.5),
         custodian = landmark(gx + 0.88, -8, gz + 2.46), priority_board = landmark(gx-1.46,-8,gz+2.18), specimen = landmark(hx, -8, hz + 0.24),
-        chapel = landmark(chapel_x, -8, chapel_z), village = landmark(0, -8, -33)}
+        moon_staff=landmark(mx,-8,mz),chapel = landmark(chapel_x, -8, chapel_z), village = landmark(0, -8, -33)}
     return TowerArt.landmarks
+end
+
+function TowerArt.shadow_rule(s)
+    if not rule then return end
+    local minute=math.floor(s.life.seconds/60)
+    local mark=s.scope.moon_cm or 100
+    if minute==rule_minute and mark==rule_mark then return end
+    rule_minute,rule_mark=minute,mark
+    local _,moon=Lunar.field(s)
+    local p=TowerArt.landmarks.moon_staff
+    local a=math.rad(moon.az)
+    local dx,dz=-math.sin(a),math.cos(a)
+    eng.scene.set_rot_deg(rule,0,-moon.az,0)
+    eng.scene.set_rot_deg(jaw,0,-moon.az,0)
+    eng.scene.set_pos(jaw,p.x+dx*mark/100,p.y,p.z+dz*mark/100)
+    if moon.shadow and moon.lux>=.010 and Sky.read(s.world,s.life.seconds).altitude<=-6 then
+        local long=math.min(4.0,moon.shadow)
+        eng.scene.set_rot_deg(shadow,0,-moon.az,0)
+        eng.scene.set_scale(shadow,.047,.010,long)
+        eng.scene.set_pos(shadow,p.x+dx*long/2,p.y+.048,p.z+dz*long/2)
+    else eng.scene.set_pos(shadow,p.x,p.y-10,p.z) end
+end
+
+function TowerArt.sight_rule(s)
+    local p=TowerArt.landmarks.moon_staff
+    local _,moon,mark=Lunar.field(s)
+    local a=math.rad(moon.az);local dx,dz=-math.sin(a),math.cos(a)
+    local tx,tz=p.x+dx*mark/100,p.z+dz*mark/100
+    eng.camera.look_at(tx+dz*.47,p.y+.72,tz-dx*.47,tx,p.y+.041,tz)
 end
 
 function TowerArt.guild_seal(first)
@@ -265,6 +302,11 @@ function TowerArt.shutters(closed)
     insulated=closed;alignment(closed and 0 or 92);solar_minute=nil
 end
 
+function TowerArt.realm_light(color)
+    solar_minute=nil
+    eng.render.set_light(sunlight,{dir={-.37,-.38,.84},color=color})
+end
+
 function TowerArt.solar(world,seconds,force)
     local minute=math.floor(seconds/60)
     if solar_minute==minute and not force then return end
@@ -274,15 +316,28 @@ function TowerArt.solar(world,seconds,force)
     local direction={-math.sin(a)*math.cos(h),-math.sin(h),math.cos(a)*math.cos(h)}
     local day=math.min(1,math.max(0,(sun.altitude+10)/23))
     local twilight=math.max(0,1-math.abs(sun.altitude+1)/11)
-    eng.render.set_sky_fx({sun_dir=direction,stars=(1-day)*.78,
-        zenith={.045+.17*day,.075+.28*day,.16+.37*day},
-        horizon={.16+.58*day+.19*twilight,.20+.51*day+.07*twilight,.30+.41*day},
-        sun_glow=.18+.53*day,clouds=.33})
-    local brightness=.48+1.95*day
-    eng.render.set_light(sunlight,{dir={direction[1],math.min(-.10,direction[2]),direction[3]},
-        color={brightness*(1+.21*twilight),brightness*.91,brightness*(1.02-.17*twilight)}})
+    local moon=Sky.moon(world,seconds,sun)
+    -- Perceptual display exposure for dark-adapted eyes. The almanac reports physical lux.
+    local moonlight=math.sqrt(moon.lux/.25)*(1-day)
+    eng.render.set_sky_fx({sun_dir=direction,sun_size=.00465,stars=(1-day)*(.85-.32*moonlight),
+        zenith={.007+.208*day,.013+.342*day,.035+.495*day},
+        horizon={.030+.710*day+.19*twilight,.042+.668*day+.07*twilight,.071+.639*day},
+        ground={.014+.196*day,.019+.241*day,.033+.267*day},sun_glow=.71*day,clouds=.33,
+        cloud_color={.043+.667*day,.058+.692*day,.093+.687*day}})
+    eng.render.set_retro({fog_color={.032+.388*day+.021*moonlight,.044+.466*day+.033*moonlight,
+        .073+.517*day+.050*moonlight}})
+    if sun.altitude>0 then
+        local brightness=.42+2.01*day
+        eng.render.set_light(sunlight,{dir=direction,
+            color={brightness*(1+.21*twilight),brightness*.91,brightness*(1.02-.17*twilight)}})
+    else
+        local az,alt=math.rad(moon.az),math.rad(moon.alt)
+        eng.render.set_light(sunlight,{dir={-math.sin(az)*math.cos(alt),-math.sin(alt),math.cos(az)*math.cos(alt)},
+            color={.40*moonlight,.47*moonlight,.63*moonlight}})
+    end
     local transmission=insulated and .09 or 1
-    eng.render.set_light(daylight,{color={(.66+.55*day)*transmission,(.87+.76*day)*transmission,(1.15+.76*day)*transmission}})
+    eng.render.set_light(daylight,{color={(.055+1.155*day+.18*moonlight)*transmission,
+        (.078+1.552*day+.24*moonlight)*transmission,(.13+1.78*day+.32*moonlight)*transmission}})
 end
 
 function TowerArt.update(lit, time, water_fraction)

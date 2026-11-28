@@ -131,6 +131,39 @@ def hand_care(binary, web, seed, profile, witness_dir):
     print(f"Scald persisted after sleep and restart · {result['recovery_hours']} h left · 180/190/200 g recovered.", flush=True)
 
 
+def fresh_bench(binary, web, seed, root):
+    starting = root / f"initial-{seed}"
+    if not (starting / "saves").is_dir():
+        starting.mkdir()
+        script = starting / "morning.lua"
+        script.write_text("test_stop_at_bench=true\n" + (ROOT/"game/tests/playtest.lua").read_text(encoding="utf-8"), encoding="utf-8")
+        run_script(binary, web, seed, script, starting, "6000")
+    return starting / "saves"
+
+
+def lunar_field(binary, web, profile, witness_dir):
+    fixture = field_fixture("lunar_journey.lua")
+    outcomes = {}
+    for seed in (42, 43, 52):
+        trial = profile / f"moon-{seed}"
+        source = profile / "saves" if seed == 42 else fresh_bench(binary, web, seed, profile)
+        shutil.copytree(source, trial / "saves")
+        script = trial / "moon.lua"
+        script.write_text(fixture, encoding="utf-8")
+        run_script(binary, web, seed, script, trial, "7200")
+        outcomes[str(seed)] = saved_record(trial / "saves", "moon_trial")
+        if seed == 52:
+            script.write_text('moon_leg="resume"\n' + fixture, encoding="utf-8")
+            run_script(binary, web, seed, script, trial, "250")
+    assert outcomes["42"]["status"] == "moon_faint" and outcomes["43"]["status"] == "moon_below"
+    bright = outcomes["52"]
+    assert bright["mark_cm"] > 0 and abs(bright["inferred_centideg"] - bright["alt_centideg"]) < 100
+    if witness_dir:
+        (witness_dir / "lunar.json").write_text(json.dumps(outcomes, indent=2, sort_keys=True) + "\n")
+    print(f"Lunar rule · {bright['mark_cm']} cm · inferred {bright['inferred_centideg']/100:.2f}° · "
+          f"ephemeris {bright['alt_centideg']/100:.2f}° · crescent and below-horizon controls", flush=True)
+
+
 def observatory_night(binary, web, seed, profile, witness_dir):
     fixture = field_fixture("observatory_journey.lua")
     def play(starting, campaign_seed, leg):
@@ -144,12 +177,7 @@ def observatory_night(binary, web, seed, profile, witness_dir):
     for campaign_seed in (seed, 43):
         initial = profile / "saves"
         if campaign_seed != seed:
-            fresh = profile / "second-observer"
-            fresh.mkdir()
-            script = fresh / "morning.lua"
-            script.write_text("test_stop_at_bench=true\n" + (ROOT/"game/tests/playtest.lua").read_text(encoding="utf-8"), encoding="utf-8")
-            run_script(binary, web, campaign_seed, script, fresh, "6000")
-            initial = fresh / "saves"
+            initial = fresh_bench(binary, web, campaign_seed, profile)
         night = play(initial, campaign_seed, "prepare")
         powered = play(night, campaign_seed, "wind")
         outcomes = {leg: saved_record(play(powered if leg == "finish" else night, campaign_seed, leg), "star_outcome")
@@ -291,6 +319,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
         if mode == "bench":
             winter_commission(binary, web, seed, profile, witness_dir)
             observatory_night(binary, web, seed, profile, witness_dir)
+            lunar_field(binary, web, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

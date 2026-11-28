@@ -1,6 +1,6 @@
 -- MIT. The equatorial mounting uses hour angle westward and declination northward.
 Observatory={}
-Observatory.sidereal_day=86164.0905
+Observatory.sidereal_day=Sky.sidereal_day
 Observatory.stars={
     {name="warden",ra=2.5,dec=74}, {name="wheel",ra=8.25,dec=62}, {name="pilgrim",ra=15.375,dec=67}
 }
@@ -8,21 +8,8 @@ local rad=math.pi/180
 local function unit(x) return math.max(-1,math.min(1,x)) end
 local function signed(x) return (x+180)%360-180 end
 
-function Observatory.sidereal(world,seconds)
-    local lambda=2*math.pi*(world.orbit.epoch-80)/365.2422
-    local sun_ra=math.deg(math.atan2(math.cos(23.44*rad)*math.sin(lambda),math.cos(lambda)))/15
-    -- The campaign begins at 07:00 local apparent solar time. At local noon H_sun=0.
-    return (sun_ra-5*(86400/Observatory.sidereal_day)+seconds*24/Observatory.sidereal_day)%24
-end
-
-function Observatory.horizontal(latitude,hour_deg,dec)
-    local lat,h,d=latitude*rad,hour_deg*rad,dec*rad
-    local alt=math.asin(unit(math.sin(lat)*math.sin(d)+math.cos(lat)*math.cos(d)*math.cos(h)))
-    local az=math.atan2(-math.sin(h)*math.cos(d),
-        math.sin(d)*math.cos(lat)-math.cos(d)*math.sin(lat)*math.cos(h))
-    local bearing=math.deg(az)%360
-    return math.deg(alt),bearing>=360-1e-10 and 0 or bearing
-end
+Observatory.sidereal=Sky.sidereal
+Observatory.horizontal=Sky.horizontal
 
 local function reference(star) return {name=star.name,ra=star.ra,dec=star.dec} end
 function Observatory.extend(w)

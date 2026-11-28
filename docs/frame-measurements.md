@@ -36,3 +36,5 @@ python3 tests/frame_profile.py --probe build/tests/za_host_tests --distribution 
 python3 tests/browser_frames.py --dist dist/zauberer --sites build/profile-scenes --touch-density 3 --out browser-frames.json
 python3 tests/browser_gauge.py --dist dist/zauberer --save build/qa-bench --out receiver-views
 ```
+
+A later high-density phone rotation exposed a delayed SDL resize. Its 844 × 390 CSS viewport acquired a 2532 × 1170 backing buffer after the first fitting callback. The browser now observes changes to the canvas backing dimensions and asks SDL to restore the flat render target after that event. The rotation regression deliberately applies the delayed SDL size. The restored render targets measured 195 × 420 in portrait and 585 × 270 in landscape at a device pixel ratio of three.

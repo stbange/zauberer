@@ -46,7 +46,7 @@ function refresh() {
     previous = text; current = s;
     byId("hint").textContent = s.hint && coarse ? word("help.touch") : s.hint;
     byId("folio").hidden = !s.panel;
-    byId("folio").classList.toggle("at-gauge",["gauge","star_sight","star_hour","star_dec"].includes(s.mode));
+    byId("folio").classList.toggle("at-gauge",["gauge","star_sight","star_hour","star_dec","moon_staff","moon_sky","moon_table"].includes(s.mode));
     byId("field").hidden = s.panel;
     byId("reticle").hidden = s.panel;
     byId("touch-use").hidden = !coarse || s.panel || !s.options.length;
@@ -203,13 +203,20 @@ function flatSize() {
 }
 let resizeFrame=0;
 function fitFlatView() {
-    if(resizeFrame)return;
+    if(resizeFrame || !ready || window.ZaubererXR.immersive?.())return;
     resizeFrame=requestAnimationFrame(()=>{
         resizeFrame=0;
-        if(ready && !window.ZaubererXR.immersive?.())Module._za_flat_size(...flatSize());
+        if(window.ZaubererXR.immersive?.())return;
+        const [width,height]=flatSize();
+        const density=window.devicePixelRatio || 1;
+        if(canvas.width!==Math.round(width*density) || canvas.height!==Math.round(height*density)){
+            Module._za_flat_size(width,height);
+        }
     });
 }
 window.addEventListener("resize",fitFlatView);
+// SDL may apply the CSS viewport to the backing store after a rotation callback.
+new MutationObserver(fitFlatView).observe(canvas,{attributes:true,attributeFilter:["width","height"]});
 
 async function boot() {
     try {

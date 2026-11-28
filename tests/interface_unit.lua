@@ -1,6 +1,7 @@
 -- Exercise the game UI as an engine client with deterministic physical inputs.
 local ui=Interface
 local glass_under_eye
+LunarArt={look_sky=function()end,build=function()end,sync=function()end,look=function()end}
 ObservatoryArt={build=function()end,sync=function()end,look=function()end,sky=function()end}
 InstrumentArt={build=function()end,sync=function()end,read_receiver=function(i) glass_under_eye=i end}
 local staged={entrance={x=150,z=-171},record={x=148,z=-180},threshold={x=150,z=-190}}
@@ -22,9 +23,9 @@ eng={
     audio={play=function(id) played=id end},math={range=function()return 2435 end},
     i18n={t=function(k)error("Untranslated label "..k)end}
 }
-TowerArt={build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,shutters=noop,wood_stack=noop,guild_seal=noop,
+TowerArt={shadow_rule=noop,sight_rule=noop,build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,shutters=noop,wood_stack=noop,guild_seal=noop,
     ground=function()return -8 end,walkable=function(x,z)return math.abs(x)<30 and math.abs(z)<80 end,
-    landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,z=-33},specimen={x=-16,z=-59},priority_board={x=-9,z=-33}}}
+    landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,z=-33},specimen={x=-16,z=-59},priority_board={x=-9,z=-33},moon_staff={x=-2,z=-62}}}
 local function key(k) pressed[k]=true;update(.03);pressed[k]=nil end
 local function finish_time()
     while ui.run and ui.run.pending do
@@ -91,6 +92,8 @@ assert(s.works.glyph==World.glyphs[1]);ui.choose(-2);ui.choose(2);ui.snapshot();
 ui.choose(-2);ui.choose(4);ui.snapshot();ui.choose(1);ui.snapshot();ui.choose(2);ui.choose(2);ui.snapshot();ui.choose(3)
 ui.choose(4);assert(s.works.term=="meal");ui.choose(-2);ui.choose(5);ui.snapshot();ui.choose(2)
 mode("patternbook");ui.choose(1);assert(s.works.address)
+mode("armillary");visible_label("loc.moon_table");ui.camera();visible_label("do.moon_predict");ui.snapshot();ui.choose(-2)
+mode("moon_staff");ui.camera();visible_label("loc.moon_sky");ui.camera();ui.choose(-2);ui.choose(3)
 mode("hearth");ui.choose(1);ui.choose(2);assert(s.life.lit);update(.016);assert(played==2)
 mode("pantry");ui.choose(1);ui.choose(#ui.view().options);assert(ui.mode=="serving")
 visible_label("do.fill_carafe");visible_label("do.hand_cup");assert(ui.view().body:find("200 g",1,true))

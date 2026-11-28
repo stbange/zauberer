@@ -22,7 +22,7 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
                 local obs=Sky.read(s.world,s.life.seconds)
                 Practice.note(s,"sky_read",string.format("%.3f,%.3f,%.3f",obs.altitude,obs.azimuth,obs.light*100))
                 Campaign.spend(s,120);commit();ui.notice=t("msg.sky_read")
-            end),action("predict"),link("star_sight")}
+            end),action("predict"),link("star_sight"),link("moon_table")}
     end
     function m.herbarium()
         local w=ui.run.works

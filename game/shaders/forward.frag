@@ -45,6 +45,25 @@ void main() {
     float alpha_cut = (abs(u_mat_mr.z) > 0.1) ? 0.01 : 0.1;
     if (tex.a < alpha_cut) discard;
 
+    /* Lunar discs use their local image-plane Sun vector. The phase diagram
+       shares the silhouette with the sky. Its parchment supplies its own black. */
+    if (u_mat_mr.x < -1.5) {
+        vec2 xy = vec2(2.0 * v_uv.x - 1.0, 1.0 - 2.0 * v_uv.y);
+        float r2 = dot(xy, xy);
+        if (r2 >= 1.0) discard;
+        vec3 normal = vec3(xy, sqrt(1.0 - r2));
+        float incidence = max(dot(normal, u_emissive), 0.0);
+        float reflected = incidence / max(incidence + normal.z, 0.001);
+        vec3 color = tex.rgb * (0.042 + 2.6 * reflected);
+        if (u_mat_mr.x > -2.5) {
+            float height = max(normalize(v_world_pos - u_cam_pos).y, 0.0);
+            vec3 air = mix(u_sky_horizon, u_sky_zenith, sqrt(height));
+            color = color * (1.0 - 0.5 * u_mat_mr.y) + air * u_mat_mr.y;
+        }
+        o_color = vec4(color, 1.0);
+        return;
+    }
+
     float fog_f = eng_fog_factor(u_cam_pos, v_world_pos, u_fog.w, u_fog_height);
     if (u_mat_mr.z < -0.5) {
         /* Self-emissive / additive particle (fire, sparks, magic glow) */
@@ -59,7 +78,9 @@ void main() {
     float metallic = u_mat_mr.x;
     float roughness = u_mat_mr.y;
 
-    vec3 Lo = eng_env_ibl(N, V, albedo, metallic, roughness, u_sky_zenith, u_sky_horizon, u_sky_ground, u_ambient) + u_emissive;
+    float sky_fill = clamp(dot(u_sky_zenith, vec3(0.2126, 0.7152, 0.0722)) / 0.31, 0.055, 1.0);
+    vec3 Lo = eng_env_ibl(N, V, albedo, metallic, roughness, u_sky_zenith, u_sky_horizon,
+                          u_sky_ground, u_ambient * sky_fill) + u_emissive;
     float sh = sample_shadow(v_shadow_coord);
 
     for (int i = 0; i < 8; i++) {

@@ -120,6 +120,7 @@ jobs:
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_views.py --game package/zauberer --save build/qa-bench --out visual-reference
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_guild.py --game package/zauberer --save build/qa-bench --out visual-reference
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_stars.py --game package/zauberer --save build/qa-bench --out visual-reference
+          xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_lunar.py --game package/zauberer --save build/qa-bench --out visual-reference
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux' && always()
         with:

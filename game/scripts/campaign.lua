@@ -226,6 +226,7 @@ function Campaign.act(s, action, value, limit)
         Life.injure(b,"scald",172800); msg,seconds="wrist",60
     else
         msg,seconds=Observatory.act(s,action,value)
+        if not msg then msg,seconds=Lunar.act(s,action,value) end
         if not msg then msg,seconds=Priority.act(s,action,value) end
         if not msg then msg,seconds=Packs.act(s,action,value) end
         if not msg then msg,seconds=Atlas.act(s,action,value) end

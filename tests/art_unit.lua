@@ -46,9 +46,10 @@ eng = {
     render = {
         set_retro = function() end, set_sky_fx = function() end,
         add_light = function(data) local n=id(); lights[n]=data; return n end,
-        set_light = function(n,data) assert(lights[n]); lights[n].color=data.color end,
+        set_light = function(n,data) assert(lights[n]); lights[n].color=data.color;lights[n].dir=data.dir or lights[n].dir end,
         draw_sprite = function(x,y,z,w,h,tex) assert(w>0 and h>0 and tex>0); sprites[#sprites+1]={x,y,z} end
     },
+    camera={look_at=function(...) assert(select('#',...)==6) end},
     particles = {
         set_pos = function(n,x,y,z) assert(emitters[n]); emitters[n].pos={x,y,z} end,
         set_rate = function(n,rate) assert(emitters[n]); emitters[n].rate=rate end
@@ -103,6 +104,7 @@ for seed=1,cases do
     clear_path(.1,marked.custodian.z+.8,-.5,-40)
     clear_path(-.5,-40,-.5,-56)
     clear_path(-.5,-56,marked.specimen.x,marked.specimen.z)
+    clear_path(-.5,-56,marked.moon_staff.x,marked.moon_staff.z+1.15)
 end
 TowerArt.guild_seal(nil);assert(not named("guild_wax_seal") and named("glassmakers_priority_register"))
 TowerArt.guild_seal(0);local stamp=alive();TowerArt.guild_seal(0)
@@ -118,6 +120,18 @@ for _,light in pairs(lights) do if light.pos and math.abs(light.pos[1]-.05)<.01 
 assert(dim and dim<.2)
 TowerArt.shutters(false);TowerArt.solar(orbital,21600);assert(named("west_frosted_shutter").yaw>80)
 for _,light in pairs(lights) do if light.pos and math.abs(light.pos[1]-.05)<.01 then assert(light.color[1]>dim*8) end end
+local mage=Campaign.birth(52,"research","comfort",{read=function()end})
+mage.world.orbit={epoch=355,latitude=50,moon_day=14};mage.life.seconds=17*3600
+TowerArt.shadow_rule(mage);TowerArt.shadow_rule(mage);TowerArt.sight_rule(mage)
+local cast=named("lunar_cast_shadow");local rule=named("rotating_shadow_rule");local jaw=named("sliding_rule_marker")
+local v=Sky.moon(mage.world,mage.life.seconds);assert(math.abs(cast.scale[3]-v.shadow)<1e-7 and jaw.y==-8)
+assert(math.abs(rule.yaw+v.az)<1e-7 and cast.y>jaw.y)
+mage.scope.moon_cm=250;TowerArt.shadow_rule(mage)
+local m=TowerArt.landmarks.moon_staff;assert(math.abs((jaw.x-m.x)^2+(jaw.z-m.z)^2-2.5^2)<1e-6)
+TowerArt.solar(mage.world,mage.life.seconds,true)
+for _,light in pairs(lights) do if light.type=="dir" then assert(light.dir[2]<0 and light.color[3]>.30) end end
+mage.life.seconds=5*3600;TowerArt.shadow_rule(mage);assert(cast.y< -12)
+TowerArt.realm_light({1,.4,.6});TowerArt.solar(mage.world,mage.life.seconds,true)
 TowerArt.update(true,1,.7)
 local water=named("hearth_water")
 local wet_radius=water.scale[1]

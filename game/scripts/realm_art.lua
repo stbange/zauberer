@@ -184,6 +184,7 @@ function RealmArt.show(kind,axis,seed,level)
         end
     end
     if kind=="realm" then
+        TowerArt.realm_light(current.light)
         eng.render.set_sky_fx({reset=true,zenith=current.zenith,horizon=current.horizon,ground=current.ground,
             sun_dir={-.37,-.24,.90},sun_color=current.sun,sun_size=.031,sun_glow=axis=="hell" and .28 or .65,
             clouds=current.clouds,cloud_speed=axis=="chaos" and .024 or .006,cloud_scale=2.6,

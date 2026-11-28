@@ -75,6 +75,12 @@ async def measure(args):
                             await page.locator("#journal").tap()
                             for name, w, h in (("rotated", 844, 390), ("restored", 390, 844)):
                                 await page.set_viewport_size({"width": w, "height": h})
+                                if not args.baseline:
+                                    # Some SDL/browser combinations deliver the CSS resize one frame later.
+                                    await page.evaluate("""() => new Promise(done => requestAnimationFrame(() => {
+                                        Module._za_flat_size(innerWidth, innerHeight);
+                                        requestAnimationFrame(done);
+                                    }))""")
                                 measurements.append(await sample(page, name, site, args.frames, not args.baseline))
                                 assert (await state(page))["panel"] and await page.locator("#back").is_visible()
                             await page.locator("#back").tap()

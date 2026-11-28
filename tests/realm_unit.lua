@@ -30,6 +30,7 @@ eng={
 }
 if not World then dofile('game/scripts/world.lua') end
 dofile('game/scripts/realm_art.lua')
+TowerArt={realm_light=function(color) assert(color and color[3]>0) end}
 local function night() return sky and sky.zenith[1]==.018 end
 local function cross(x,z,xx,zz)
     local steps=math.max(1,math.ceil(math.max(math.abs(xx-x),math.abs(zz-z))*5))
@@ -101,7 +102,7 @@ for seed=1,count do
         cross(p.threshold.x,p.threshold.z,150,p.entrance.z)
     end
 end
-TowerArt={landmarks={custodian={x=4,z=-32}},ground=function()return -5.72 end,walkable=function()return true end}
+TowerArt={realm_light=TowerArt.realm_light,landmarks={custodian={x=4,z=-32}},ground=function()return -5.72 end,walkable=function()return true end}
 local rescued={field={kind='realm',companion=true},world={kin=3},life={},outside=true}
 RealmArt.guide(rescued,150,-188,.016)
 assert(not named('traveller_3') and named('traveller_1'))

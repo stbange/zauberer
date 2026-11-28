@@ -28,6 +28,8 @@ At night, the brass sight beside the window follows a star from the winter chart
 
 ![The same equatorial sight with the star centred, after drifting, and with the shutter closed](docs/sidereal-sight.jpg)
 
+The painted lunar volvelle gives the Moon’s phase, bearing and next rise and set. At the winter bank, slide the brass marker until it touches the end of a one-metre staff’s shadow. The length gives an independent estimate of lunar altitude. Weak crescents can leave the rule unreadable even under clear skies. [The volvelle, winter bank and shadow rule](docs/lunar-observations.jpg)
+
 The glassmakers offer a winter commission for the first verified measurement of a sight-working. Weigh fresh charges at the calorimetry bench, record how much each warmed and carry your notes to the board beside the village workshop. Other mages spend their own supplies on the same commission. A wax seal marks the winning entry, and the clerk issues exactly one stick of binder. Later researchers can still file their results. [The village register after filing](docs/winter-commission.jpg)
 
 ## Beyond the winter bank

@@ -42,3 +42,18 @@ Manuscripts and the personal journal SHALL be able to contain both ordinary scie
 
 - **WHEN** a player reads an account of condensation with a marginal note about a fictional reagent, then changes the collection order in two trials
 - **THEN** the book and both trial records can be compared together, including provenance, order, material grade, readings and outcomes.
+
+### Requirement: Observations of the Moon
+
+The visible Moon, its illuminated limb and the direction of moonlight SHALL follow the campaign's saved lunar phase and local horizon. A player SHALL be able to predict the next geometric moonrise and moonset and independently estimate lunar altitude with a measured shadow.
+
+#### Scenario: A winter-bank measurement
+
+- **WHEN** the Sun is at least six degrees below the horizon and a sufficiently bright Moon casts a measurable shadow of a one-metre staff
+- **THEN** the player can slide a physical index along the four-metre graduated rule, align it with the shadow tip and record the length, its bearing and the inferred altitude.
+- **AND** the notebook retains the measurement and the earlier prediction across a restart.
+
+#### Scenario: A crescent at the same observing hour
+
+- **WHEN** a faint crescent supplies less than 0.010 lx or the Moon is below the horizon
+- **THEN** the field rule gives an observable reason for the missed measurement, and a new sighting requires different observing conditions.
