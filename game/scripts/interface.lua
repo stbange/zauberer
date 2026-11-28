@@ -9,7 +9,9 @@ local function menu(id)
     if ui.run and ui.run.life.dead then id="death"
     elseif ui.run and ui.run.pending then id="working" end
     if id=="circle" and ui.mode~="glyphs" and ui.mode~="slate" and ui.mode~="working" then ui.circle_origin=ui.mode end
-    if id=="spell" and ui.mode~="parts" and ui.mode~="reorder" and ui.mode~="working" then ui.spell_origin=ui.mode end
+    if id=="spell" and ui.mode~="parts" and ui.mode~="reorder" and ui.mode~="working" then
+        ui.spell_origin=ui.mode;ui.cast_target=nil
+    end
     if id=="register" and ui.mode~="working" then ui.register_origin=ui.mode end
     ui.mode, ui.focus, ui.page = id, 1, 1
     eng.input.set_mouse_lock(id == "walk")
@@ -208,11 +210,13 @@ function menus.spell()
             append(opts,button(t("class."..class),function() ui.class=class; menu("parts") end))
         end
     end
-    append(opts,action("cast"))
+    local pack=Packs.by_id[ui.cast_target]
+    append(opts,pack and action(pack.id..".cast","do.cast") or action("cast"))
     if #s.spell>0 then append(opts,button(t("do.undo"),function() table.remove(s.spell); commit() end)) end
     if #s.spell>1 then append(opts,link("reorder")) end
-    local visible,distance=Practice.target(s)
-    return t("loc.spell"),fmt("spell.body",seq_text(s),t(visible and "visible" or "hidden")).."\n"..fmt("spell.range",distance),opts
+    local visible,distance
+    if pack then visible,distance=pack.target(s) else visible,distance=Practice.target(s) end
+    return t("loc.spell"),fmt("spell.body",seq_text(s),t(visible and "visible" or "hidden")).."\n"..fmt(pack and pack.id..".range" or "spell.range",distance),opts
 end
 
 function menus.reorder()
@@ -238,7 +242,13 @@ end
 function menus.parts()
     local choices={word=World.words,gesture=World.gestures,focus=World.patterns,ingredient=World.materials}
     local opts={}
-    for _,v in ipairs(choices[ui.class]) do
+    local variants={}
+    for _,v in ipairs(choices[ui.class]) do variants[#variants+1]=v end
+    for _,pack in ipairs(Packs.ordered) do
+        local part=pack.component and pack.component(ui.run,ui.class)
+        if part then variants[#variants+1]=part end
+    end
+    for _,v in ipairs(variants) do
         local component=v
         append(opts,button(part(component),function()
             append(ui.run.spell,{class=ui.class,value=component}); commit(); menu("spell")
@@ -387,6 +397,9 @@ WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
 CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)
 AtlasUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 ArchiveUI.attach(menus,ui,t,fmt,link,action,button,menu)
+for _,pack in ipairs(Packs.ordered) do
+    if pack.attach then pack.attach(menus,ui,t,fmt,link,action,button,menu,back_to) end
+end
 
 function ui.choose(index)
     if ui.run and ui.run.pending then return false end
@@ -394,6 +407,7 @@ function ui.choose(index)
         if ui.mode=="death" then return false end
         local parent=(ui.mode=="circle" and ui.circle_origin) or (ui.mode=="spell" and ui.spell_origin)
             or (ui.mode=="shelf" and ui.shelf_parent) or (ui.mode=="register" and ui.register_origin) or back_to[ui.mode]
+        if type(parent)=="function" then parent=parent() end
         menu(parent or "walk"); return true
     end
     if index==-3 and ui.run and not ui.run.life.dead then menu("journal"); return true end
@@ -514,6 +528,7 @@ function ui.update(dt)
     if s and not s.life.dead and not region(s) then TowerArt.solar(s.world,s.life.seconds) end
     InstrumentArt.sync(s,ui.elapsed)
     RealmArt.guide(s,ui.x,ui.z,dt)
+    Packs.scene(s,ui)
     if region(s) and RealmArt.update then RealmArt.update(ui.elapsed) end
     ui.wind=ui.wind-dt
     if ui.wind<=0 then

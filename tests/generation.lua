@@ -1,5 +1,7 @@
 -- Validate a reproducible corpus. Supply a seed count and an optional JSON report path.
-for file in io.lines("game/scripts/modules.list") do assert(loadfile("game/"..file))() end
+for file in io.lines("game/scripts/modules.list") do
+    if file~="" and file:sub(1,1)~="#" then assert(loadfile("game/"..file))() end
+end
 local count=assert(tonumber(arg[1] or 96))
 local special={42,1234567,1,2,2147483645,2147483646,1000000000,923711}
 local next_seed=World.stream(194311,19)

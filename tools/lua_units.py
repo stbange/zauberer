@@ -84,7 +84,7 @@ def main():
             file, number = line.split("\t")
             recorded.add((file,int(number)))
         by_file, found, total = {}, 0, 0
-        for file in sorted((ROOT/"game/scripts").rglob("*.lua")):
+        for file in sorted(p for p in (ROOT/"game").rglob("*.lua") if "tests" not in p.relative_to(ROOT/"game").parts):
             rel = file.relative_to(ROOT).as_posix()
             listing = subprocess.check_output([luac,"-p","-l",rel],text=True,cwd=ROOT)
             lines = source_lines(listing)

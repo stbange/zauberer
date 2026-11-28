@@ -64,6 +64,8 @@ jobs:
               subprocess.run([str(game),'--profile',str(Path(work,'save')),'--headless','--frames','5'],cwd=work,check=True)
           subprocess.run([sys.executable,'tools/playtest.py',str(game),'--mortality',
                           '--witness-dir','campaign-records','--bench-save',str(Path('build','qa-bench'))],check=True)
+          subprocess.run([sys.executable,'tests/test_content_pack.py','--game',str(game),
+                          '--report','campaign-records/lamplighter.json'],check=True)
       - uses: actions/upload-artifact@v4
         with:
           name: campaign-records-${{ runner.os }}
@@ -107,6 +109,7 @@ jobs:
           cmake --build build-web --target zauberer --parallel 4
           python3 tools/package_web.py --build build-web --out dist/zauberer
           python3 tools/playtest.py --web dist/zauberer --witness-dir campaign-records --bench-save build-web/qa-bench --bed-save build-web/qa-bed
+          python3 tests/test_content_pack.py --web dist/zauberer --report campaign-records/lamplighter.json
       - uses: actions/upload-artifact@v4
         with:
           name: campaign-records-WASM
@@ -118,6 +121,7 @@ jobs:
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
           python tests/test_xr_recovery.py --dist dist/zauberer
           python tests/test_casting.py --dist dist/zauberer --save build-web/qa-bench
+          python tests/browser_lantern.py --dist dist/zauberer --save build-web/qa-bench --screenshots artifacts
           python tests/browser_mortality.py --dist dist/zauberer --save build-web/qa-bed
       - uses: actions/upload-artifact@v4
         if: always()

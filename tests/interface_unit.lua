@@ -10,6 +10,9 @@ local last_cam,played
 local noop=function()end
 Sounds={winter_wind=1,hearth_crackle=2,light_hearth=3,pour_water=4,glass_set_down=5,magic_resonance=6}
 eng={
+    asset={load_mesh=function()return 1 end,load_texture=function()return 1 end},
+    render={add_light=function()return 1 end,set_light=noop},
+    scene={spawn=function()return 1 end,despawn=noop,set_mesh=noop,set_pos=noop,set_rot_deg=noop},
     input={pressed=function(k)return pressed[k] end,down=function(k)return down[k] end,set_mouse_lock=noop},
     camera={set=function(...) last_cam={...} end,fps_steer=function(y,p) return y,p,delta_x,delta_z end},
     xr={set_mode=noop,is_active=function()return immersive end},
@@ -45,6 +48,13 @@ local function visible_label(key)
     for i,label in ipairs(ui.view().options) do if label==Words[key] then assert(ui.choose(i));return end end
     error("Absent option "..key)
 end
+mode("folio");visible_label("loc.lamp_card");local slip=ui.view().body;ui.choose(-2);assert(ui.mode=="folio")
+mode("patternbook");visible_label("loc.lamp_register");local register=ui.view().body
+assert(slip:find("180",1,true) and register:find("180",1,true) and register:find("6400",1,true))
+mode("lamplighter");visible_label("do.mica_tray");visible_label("loc.lamp_marks");ui.choose(1);ui.choose(-2)
+visible_label("do.cast_lamp");assert(ui.cast_target=="lamplighter" and ui.view().body:find("Brass lamp",1,true))
+ui.choose(4);assert(ui.view().options[#ui.view().options]==Words["part.moonmica"])
+ui.choose(-2);ui.choose(-2);assert(ui.mode=="lamplighter");visible_label("loc.lamp_card");ui.choose(-2);assert(ui.mode=="lamplighter")
 local placement=s.world.archive
 local shelf=placement.charters.order;local backup=placement.backup
 placement.charters.order="bridge";placement.backup="bridge"

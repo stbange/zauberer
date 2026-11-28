@@ -4,38 +4,50 @@ Campaign = {}
 -- Cache the revision of each *exact byte string*. Re-read the slots on every
 -- commit so another writer or a torn sector is still observed immediately.
 local heads={}
-local function newest(store)
-    local best
-    for _,key in ipairs({"living_a","living_b","living_recovery"}) do
-        local bytes=store.read(key)
-        local head=heads[key]
+local function newest(store,restore)
+    local candidates,seen={},{}
+    for _,slot in ipairs({"living_a","living_b","living_recovery"}) do
+        local bytes=store.read(slot)
+        local head=heads[slot]
         if not head or head.bytes~=bytes then
-            local state=Codec.load(bytes)
-            head={bytes=bytes,rev=-1}
-            if type(state)=="table" and type(state.rev)=="number" and type(state.id)=="string" and
-                type(state.world)=="table" and type(state.life)=="table" and type(state.stock)=="table" then
-                head.rev,head.seed=state.rev,state.world.seed
-            end
-            heads[key]=head
+            head={bytes=bytes,rank=Codec.rank(bytes)};heads[slot]=head
         end
-        if head.rev>=0 and (not best or head.rev>best.rev) then best=head end
+        if head.rank>=0 and not seen[bytes] then
+            candidates[#candidates+1]=head;seen[bytes]=true
+        end
     end
-    return best
+    table.sort(candidates,function(a,b)return a.rank>b.rank end)
+    local best,selected
+    for _,head in ipairs(candidates) do
+        if not best or head.rank>best.rank then
+            local state
+            if not head.seed then
+                state=Codec.load(head.bytes);head.rank=-1
+                if type(state)=="table" and type(state.rev)=="number" and type(state.id)=="string" and
+                    type(state.world)=="table" and type(state.world.seed)=="number" and
+                    type(state.life)=="table" and type(state.stock)=="table" then
+                    head.rank,head.seed=state.rev,state.world.seed
+                end
+            end
+            if head.rank>=0 and (not best or head.rank>best.rank) then best,selected=head,state end
+        end
+    end
+    if restore and best and not selected then selected=Codec.load(best.bytes) end
+    return best,selected
 end
 
 function Campaign.resume(store)
-    local head=newest(store)
-    local s=head and Codec.load(head.bytes)
+    local _,s=newest(store,true)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
-    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s) end
+    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s);Packs.install(s) end
     return s
 end
 
 function Campaign.birth(seed, vow, price, store)
     local previous = newest(store)
-    local rev = previous and previous.rev or 0
+    local rev = previous and previous.rank or 0
     if previous then
-        seed=World.stream(seed,previous.rev+previous.seed)(1000000000)
+        seed=World.stream(seed,previous.rank+previous.seed)(1000000000)
         if seed==previous.seed then seed=seed%1000000000+1 end
     end
     local s = {version=1, id=tostring(seed) .. "_" .. (rev+1), rev=rev,
@@ -47,13 +59,13 @@ function Campaign.birth(seed, vow, price, store)
         kettle=Life.water(0.25, 20), rival_claim=false, loans=0}
     s.life.charge = 4320000 + 6000
     Workshop.install(s)
-    Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s)
+    Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s);Packs.install(s)
     return s
 end
 
 function Campaign.persist(s, store)
     local last = newest(store)
-    if last and last.rev > s.rev then return false, "stale" end
+    if last and last.rank > s.rev then return false, "stale" end
     local death_key = "ended_" .. s.id
     if s.life.dead then
         if not store.write(death_key, "ended") then return false, "save_error" end
@@ -61,13 +73,13 @@ function Campaign.persist(s, store)
     if not Notebook.bind(s,store) then return false,"save_error" end
     local rev = s.rev
     s.rev = rev + 1
-    local bytes = Codec.save(s)
+    local bytes = Codec.checkpoint(s)
     local slot = s.rev % 2 == 0 and "living_b" or "living_a"
     if not store.write(slot, bytes) or store.read(slot) ~= bytes then
         s.rev = rev
         return false, "save_error"
     end
-    heads[slot]={bytes=bytes,rev=s.rev,seed=s.world.seed}
+    heads[slot]={bytes=bytes,rank=s.rev,seed=s.world.seed}
     return true
 end
 
@@ -79,7 +91,7 @@ function Campaign.spend(s, seconds)
         if s.pulse.remaining <= 0 then s.pulse = nil end
     end
     Life.spend(s.life, seconds, s.outside, function() Workshop.before(s) end,
-        function(dt) Workshop.elapse(s,dt);Atlas.advance(s,dt) end)
+        function(dt) Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt) end)
     if s.life.rival_seconds >= 10800 and not s.rival_claim then
         s.rival_claim = true
         Practice.note(s, "rival_claim")
@@ -198,7 +210,8 @@ function Campaign.act(s, action, value, limit)
     elseif action == "injure" then
         b.injury=172800; msg,seconds="wrist",60
     else
-        msg,seconds=Atlas.act(s,action,value)
+        msg,seconds=Packs.act(s,action,value)
+        if not msg then msg,seconds=Atlas.act(s,action,value) end
         if not msg then msg,seconds=Workshop.act(s,action,value) end
     end
     if limit and seconds>limit then

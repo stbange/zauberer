@@ -53,7 +53,7 @@ Open `http://localhost:3000/zauberer/`. The deployed game uses WebGL 2 and local
 
 ## Change the game
 
-The C host owns platform I/O, the native interface and the engine connection. The external Lua modules implement the campaign rules, experiments, interaction and scene. Their load order is in `game/scripts/modules.list`. English text lives in `game/locales/`, 3D objects and pixel art in `game/assets/`, and sound in `game/assets/audio/`. Restart the game after editing a distribution. The browser downloads the same files individually. [Upstream engine](https://github.com/stbange/engine)
+The C host owns platform I/O, the native interface and the engine connection. The external Lua modules implement the campaign rules, experiments, interaction and scene. Their load order is in `game/scripts/modules.list`. English text lives in `game/locales/`, 3D objects and pixel art in `game/assets/`, and sound in `game/assets/audio/`. Restart the game after editing a distribution. The browser downloads the same files individually. The optional lamplighter pack adds moonmica, a brass lantern, a light meter and two generated procedures. You can edit its output, remove it from an existing installation and restore it. [Lamplighter pack and authoring example](game/packs/lamplighter/README.md) [Upstream engine](https://github.com/stbange/engine)
 
 ## Verify
 
@@ -68,10 +68,12 @@ python3 tools/playtest.py build-test/zauberer --mortality --witness-dir artifact
 python3 tools/playtest.py --web dist/zauberer --bench-save artifacts/bench --bed-save artifacts/bed --witness-dir artifacts/wasm
 python3 tests/browser_game.py --dist dist/zauberer
 python3 tests/test_casting.py --dist dist/zauberer --save artifacts/bench
+python3 tests/test_content_pack.py --web dist/zauberer --report artifacts/wasm/lamplighter.json
+python3 tests/browser_lantern.py --dist dist/zauberer --save artifacts/bench
 python3 tests/browser_mortality.py --dist dist/zauberer --save artifacts/bed
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```
 
 The browser game tests use Python Playwright and Chromium. The native tests walk to the glassmaker and back on two seeds, then play four more campaigns through their distinct endings and back to the tower. [Game design](openspec/changes/establish-zauberer-campaign/design.md) · [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) · [Behaviour specifications](openspec/changes/establish-zauberer-campaign/specs)
 
-Original code uses MIT. Original visual art, the screenshot and audio use CC BY 4.0. Third-party fonts retain their OFL notices. [Code license](LICENSE) · [Art license](LICENSE-ART.md) · [Art credits](game/assets/ART-CREDITS.md) · [Audio credits](game/assets/audio/CREDITS.md)
+Original code uses MIT. Original visual art, screenshots and audio use CC BY 4.0. Third-party fonts retain their OFL notices. [Code license](LICENSE) · [Art license](LICENSE-ART.md) · [Art credits](game/assets/ART-CREDITS.md) · [Audio credits](game/assets/audio/CREDITS.md)

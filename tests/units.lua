@@ -4,7 +4,7 @@ Words = assert(loadfile(catalog_path))()
 local hits = {}
 if report_path then
     debug.sethook(function(_,line)
-        local path=debug.getinfo(2,"S").source:match("^@(game/scripts/.+%.lua)$")
+        local path=debug.getinfo(2,"S").source:match("^@(game/.+%.lua)$")
         if path then
             hits[path]=hits[path] or {}
             hits[path][line]=true
@@ -148,11 +148,13 @@ assert(Notebook.still_clue(s,tr));assert(Notebook.circle_clue(s,tr));assert(Note
 dofile("tests/circle_unit.lua")
 dofile("tests/lab_unit.lua")
 dofile("tests/workshop_unit.lua")
+dofile("tests/checkpoint_unit.lua")
 dofile("tests/atlas_unit.lua")
 dofile("tests/archive_unit.lua")
 dofile("tests/art_unit.lua")
 dofile("tests/instrument_unit.lua")
 dofile("tests/realm_unit.lua")
+dofile("tests/lamp_unit.lua")
 dofile("tests/interface_unit.lua")
 if report_path then
     debug.sethook()

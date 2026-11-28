@@ -45,11 +45,30 @@ local function checksum(s)
     return string.format("%08x", b * 65536 + a)
 end
 
+local function encoded(value)
+    local parts={}
+    pack(value,parts)
+    return table.concat(parts)
+end
+
 function Codec.save(value)
-    local parts = {}
-    pack(value, parts)
-    local data = table.concat(parts)
-    return "Z1" .. checksum(data) .. data
+    local data=encoded(value)
+    return "Z1"..checksum(data)..data
+end
+
+-- The revision is only a sorting hint until the checksum and payload agree.
+-- This lets startup try the most recent full checkpoint before unpacking an older one.
+function Codec.checkpoint(s)
+    local data=tostring(s.rev)..":"..encoded(s)
+    return "Z2"..checksum(data)..data
+end
+
+function Codec.rank(bytes)
+    if type(bytes)~="string" then return -1 end
+    local version=bytes:sub(1,2)
+    if version=="Z1" then return math.huge end
+    if version=="Z2" then return tonumber(bytes:match("^Z2%x%x%x%x%x%x%x%x(%d+):")) or -1 end
+    return -1
 end
 
 local function read(s, p, depth)
@@ -79,11 +98,13 @@ local function read(s, p, depth)
 end
 
 function Codec.load(bytes)
-    if type(bytes) ~= "string" or bytes:sub(1, 2) ~= "Z1" then return nil end
-    local data = bytes:sub(11)
-    if bytes:sub(3, 10) ~= checksum(data) then return nil end
-    local ok, value, ending = pcall(read, data, 1, 0)
-    if ok and ending == #data + 1 then return value end
+    local rank=Codec.rank(bytes)
+    if rank<0 then return nil end
+    local data=bytes:sub(11)
+    if bytes:sub(3,10)~=checksum(data) then return nil end
+    local start=rank==math.huge and 1 or data:match("^%d+:()")
+    local ok,value,ending=pcall(read,data,start,0)
+    if ok and ending==#data+1 and (rank==math.huge or (type(value)=="table" and value.rev==rank)) then return value end
 end
 
 local escapes = {['"']='\\"', ['\\']='\\\\', ['\n']='\\n', ['\r']='\\r', ['\t']='\\t'}

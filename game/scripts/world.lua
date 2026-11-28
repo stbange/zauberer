@@ -17,7 +17,7 @@ function World.stream(seed, salt)
     end
 end
 
-local function shuffle(list, pick)
+function World.shuffle(list, pick)
     local copy = {}
     for i, value in ipairs(list) do copy[i] = value end
     for i = #copy, 2, -1 do
@@ -27,9 +27,46 @@ local function shuffle(list, pick)
     return copy
 end
 
+-- Law identity uses physical outputs. Range is resolved to millimetres, time to
+-- milliseconds, and luminous flux or delivered power to thousandths of its unit.
+local function quantity(e,base,multiplier,alternate,conversion)
+    local a,b=e[base],e[alternate]
+    local function ticks(value,scale)
+        assert(type(value)=="number" and value>=0 and value*scale<9e12,"Invalid "..base)
+        local raw=value*scale
+        local rounded=math.floor(raw+.5)
+        assert(math.abs(rounded-raw)<.0001,"Unrepresentable "..base)
+        return rounded
+    end
+    local original=a~=nil and ticks(a,multiplier) or nil
+    local converted=b~=nil and ticks(b,conversion) or nil
+    assert(original or converted,"Missing "..base)
+    assert(not original or not converted or original==converted,"Disagreeing units for "..base)
+    return original or converted
+end
+
+function World.physical(effect)
+    local d={reach_mm=quantity(effect,"reach_mm",1,"reach_m",1000),
+        onset_s=quantity(effect,"onset_s",1000,"onset_min",60000)/1000,
+        duration_s=quantity(effect,"duration_s",1000,"duration_min",60000)/1000}
+    if effect.family=="illumination" then
+        d.lumens=quantity(effect,"lumens",1000,"kilolumens",1000000)/1000
+        d.colour_k=quantity(effect,"colour_k",1,"colour_mk",.001)
+    else d.watts=quantity(effect,"watts",1000,"power_kw",1000000)/1000 end
+    return d
+end
+
 function World.signature(effect)
-    return table.concat({effect.family, effect.target, effect.watts, effect.reach_mm,
-        effect.targeting, effect.onset_s, effect.duration_s}, "/")
+    local key={}
+    for _,field in ipairs({"family","target","targeting"}) do
+        assert(type(effect[field])=="string" and effect[field]:match("^[a-z][a-z0-9_]*$"),"Invalid "..field)
+        key[#key+1]=effect[field]
+    end
+    local d=World.physical(effect)
+    for _,value in ipairs({d.reach_mm,d.onset_s*1000,d.duration_s*1000,(d.lumens or d.watts)*1000,d.colour_k or 0}) do
+        key[#key+1]=string.format("%.0f",value)
+    end
+    return table.concat(key,"/")
 end
 
 function World.index(laws)
@@ -50,15 +87,15 @@ function World.generate(seed, vow, price)
     local magic = World.stream(seed, 27)
     local spell = {family="heat", target="vessel", watts=200, reach_mm=6000,
         targeting="sight", onset_s=0, duration_s=5, art="cast",
-        order=shuffle(World.classes, magic), word=World.words[magic(#World.words)],
+        order=World.shuffle(World.classes, magic), word=World.words[magic(#World.words)],
         gesture=World.gestures[magic(#World.gestures)], focus=World.patterns[magic(#World.patterns)],
         ingredient=World.materials[magic(2)]}
     local distill = {family="heat", target="vessel", watts=20, reach_mm=0,
         targeting="contact", onset_s=0, duration_s=60, art="alchemy",
-        order=shuffle(World.materials, magic), fraction=magic(2), turns=magic(3)}
+        order=World.shuffle(World.materials, magic), fraction=magic(2), turns=magic(3)}
     local ritual = {family="heat", target="hearth", watts=200, reach_mm=1000000,
         targeting="anchor", onset_s=1200, duration_s=21600, art="circle",
-        sockets=shuffle(World.glyphs, magic), facing=magic(4),geometry=Circle.design(seed)}
+        sockets=World.shuffle(World.glyphs, magic), facing=magic(4),geometry=Circle.design(seed)}
     local preservation = {family="preserve", target="specimen", watts=0, reach_mm=0,
         targeting="contact", onset_s=30, duration_s=86400, art=magic(2)==1 and "rune" or "enchant",
         sign=World.glyphs[magic(3)]}
@@ -67,7 +104,7 @@ function World.generate(seed, vow, price)
     local world={version=3, seed=seed, vow=vow, price=price, village=history(8),
         witness=history(8), faction=history(8), rival=history(4), scenery=history(1000000),
         laws=laws, distance={village=42, bank=76}, axes={heaven=0, order=0, magic=0}}
-    CraftCatalog.extend(world)
+    CraftCatalog.extend(world);Packs.extend(world)
     Atlas.generate(world);Archive.generate(world)
     return world
 end

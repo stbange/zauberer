@@ -51,7 +51,7 @@ function Atlas.install(s)
 end
 
 function Atlas.site(s) return s.world.sites[s.field.axis] end
-function Atlas.load(s) return s.field.packed_water+s.field.packed_food*.16+(s.field.coat and .8 or 0)+(s.carrying_condenser and .62 or 0) end
+function Atlas.load(s) return s.field.packed_water+s.field.packed_food*.16+(s.field.coat and .8 or 0)+(s.carrying_condenser and .62 or 0)+Packs.weight(s) end
 
 function Atlas.advance(s,dt)
     local f=s.field

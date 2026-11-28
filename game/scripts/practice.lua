@@ -2,12 +2,12 @@
 Practice = {}
 Practice.vessel={x=2.98,y=1.0,z=-.85,radius=.048}
 
-function Practice.target(s)
-    local vessel=Practice.vessel
+function Practice.target(s,point,blocked)
+    local vessel=point or Practice.vessel
     local dx,dz=vessel.x-s.x,vessel.z-s.z
     local distance=math.sqrt(dx*dx+dz*dz+(1.62-vessel.y)^2)
     local yaw=math.rad(s.yaw);local in_front=-dx*math.sin(yaw)-dz*math.cos(yaw)>=0
-    return not s.outside and not s.covered and in_front,distance
+    return not s.outside and not (blocked or (not point and s.covered)) and in_front,distance
 end
 
 function Practice.new_batch()
@@ -27,9 +27,11 @@ function Practice.note(s, kind, value)
     return note
 end
 
-function Practice.cast(s, visible, distance)
-    local law, selected = s.world.laws[1], s.spell
-    local repeated=s.discoveries.cast
+function Practice.cast(s,visible,distance,law,on_success)
+    law=law or s.world.laws[1]
+    local selected,discovery=s.spell,law.discovery or "cast"
+    local success=law.success or "cast_ok"
+    local repeated=s.discoveries[discovery]
     if #selected ~= #law.order then return "incomplete", 0 end
     local ingredient
     for _, item in ipairs(selected) do
@@ -38,7 +40,7 @@ function Practice.cast(s, visible, distance)
     if not ingredient then return "no_ingredient", 0 end
     if not Lab.material(s,ingredient) then return "empty",0 end
     s.spell = {}
-    local result = "cast_ok"
+    local result = success
     if not visible or distance*1000 > law.reach_mm then result = "sight" end
     for i, item in ipairs(selected) do
         if item.class ~= law.order[i] or item.value ~= law[item.class] then
@@ -46,19 +48,18 @@ function Practice.cast(s, visible, distance)
             break
         end
     end
-    if result == "cast_ok" then
-        if s.life.charge < law.watts * law.duration_s then result = "no_charge"
+    if result==success then
+        local energy=(law.draw_watts or law.watts)*law.duration_s
+        if not Practice.take(s.life,"charge",energy) then result="no_charge"
         else
-            local energy = law.watts * law.duration_s
-            s.life.charge = s.life.charge - energy
-            s.pulse = {remaining=law.duration_s, watts=law.watts}
-            s.discoveries.cast = true
+            if on_success then on_success(s,law) else s.pulse={remaining=law.duration_s,watts=law.watts} end
+            s.discoveries[discovery]=true
         end
     end
     local record = {}
     for i, item in ipairs(selected) do record[i] = item.class .. "=" .. item.value end
     local note=Practice.note(s,result,table.concat(record,","))
-    note.tag=result=="cast_ok" and repeated and "confirmation" or "trial"
+    note.tag=result==success and repeated and "confirmation" or "trial"
     note.origin="bench"
     return result, 5
 end
