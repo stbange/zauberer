@@ -146,6 +146,7 @@ assert(Notebook.cast_clue(s,tr,false)~=Notebook.cast_clue(s,tr,true))
 assert(Notebook.still_clue(s,tr));assert(Notebook.circle_clue(s,tr));assert(Notebook.history(s,tr))
 
 dofile("tests/circle_unit.lua")
+dofile("tests/lab_unit.lua")
 dofile("tests/workshop_unit.lua")
 dofile("tests/atlas_unit.lua")
 dofile("tests/art_unit.lua")

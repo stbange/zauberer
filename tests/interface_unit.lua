@@ -47,6 +47,10 @@ assert(Survey.bearing(0,-1)=="n" and Survey.bearing(1,1)=="se" and Survey.bearin
 s.outside=true;assert(#Survey.read(s,ui,function(k)return k end).road>5);s.outside=false
 s.field.kind="frontier";assert(#Survey.read(s,ui,function(k)return k end).markers==3);s.field.kind="valley"
 for _,id in ipairs({"window","hearth","pantry","bed","bench","folio","plate","spell","alchemy","samples","circle","door","help"}) do mode(id) end
+mode("thermal");ui.snapshot();ui.choose(1);ui.choose(2);ui.choose(3);ui.choose(4)
+mode("folio");ui.choose(1);assert(s.copied.folio);mode("plate");ui.choose(1);assert(s.copied.plate)
+s.experiments={{kind="clouded",value="emberseed,frostsalt;1;1;2;10",tag="trial",origin="alchemy",heat_kj=42,waste_g=3,origins={"bank","frontier.hell"}}}
+mode("compare");ui.snapshot();ui.choose(-2);assert(ui.mode=="journal");s.experiments=nil
 mode("window");ui.choose(1);assert(#s.notes>0 and s.rev>birth_rev)
 ui.choose(2);assert(ui.mode=="armillary");ui.snapshot();ui.choose(1);assert(s.notes[#s.notes].kind=="sky_read")
 ui.choose(-2);ui.choose(3);ui.snapshot();ui.choose(1);ui.choose(2);ui.choose(3);ui.choose(4);ui.choose(5)

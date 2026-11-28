@@ -24,17 +24,19 @@ end
 function Practice.note(s, kind, value)
     local note = {kind=kind, value=value or "", seconds=math.floor(s.life.seconds)}
     s.notes[#s.notes+1] = note
+    return note
 end
 
 function Practice.cast(s, visible, distance)
     local law, selected = s.world.laws[1], s.spell
+    local repeated=s.discoveries.cast
     if #selected ~= #law.order then return "incomplete", 0 end
     local ingredient
     for _, item in ipairs(selected) do
         if item.class == "ingredient" then ingredient = item.value end
     end
     if not ingredient then return "no_ingredient", 0 end
-    if not Practice.take(s.stock, ingredient, 1) then return "empty", 0 end
+    if not Lab.material(s,ingredient) then return "empty",0 end
     s.spell = {}
     local result = "cast_ok"
     if not visible or distance*1000 > law.reach_mm then result = "sight" end
@@ -55,7 +57,9 @@ function Practice.cast(s, visible, distance)
     end
     local record = {}
     for i, item in ipairs(selected) do record[i] = item.class .. "=" .. item.value end
-    Practice.note(s, result, table.concat(record, ","))
+    local note=Practice.note(s,result,table.concat(record,","))
+    note.tag=result=="cast_ok" and repeated and "confirmation" or "trial"
+    note.origin="bench"
     return result, 5
 end
 
@@ -63,7 +67,9 @@ function Practice.add_sample(s, material, high)
     local b = s.batch
     if b.stage ~= 0 or #b.order >= 2 then return "flask_full", 0 end
     local source = high and material .. "_fine" or material
-    if not Practice.take(s.stock, source, 1) then return "empty", 0 end
+    local origin=Lab.material(s,source)
+    if not origin then return "empty",0 end
+    b.lots[#b.lots+1]={material=material,grade=high and "fine" or "common",origin=origin,grams=10}
     b.order[#b.order+1] = material
     b.mass = b.mass + 0.01
     if high then b.grade = b.grade + 1 end
@@ -74,23 +80,30 @@ function Practice.prime(s)
     local b = s.batch
     if b.stage ~= 0 or b.water > 0 then return "flask_full", 0 end
     if not Practice.take(s.stock, "water", 0.2) then return "empty", 0 end
+    b.temp=(b.mass*1500*b.temp+.2*4180*4)/(b.mass*1500+.2*4180)
     b.water, b.mass = 0.2, b.mass + 0.2
     return "poured", 12
 end
 
-function Practice.collect(s)
+function Practice.collect(s,limit_s)
     local b = s.batch
     if not s.tools.condenser then return "missing_tool", 0 end
     if not s.connected then return "disconnected", 0 end
     if not s.life.lit then return "no_fire", 0 end
     if b.water == 0 or #b.order ~= 2 or b.stage > 1 then return "not_ready", 0 end
-    b.stage = b.stage + 1
-    local collected = b.water * (b.stage == 1 and 0.30 or 0.45)
-    local r = b.receiver
-    b.collected[r] = b.collected[r] + collected
-    b.cuts[r] = b.cuts[r] == 0 and b.stage or 3
-    b.residue = b.mass - b.collected[1] - b.collected[2] - b.spill
-    return b.stage == 1 and "early_cut" or "late_cut", 180
+    local cut=b.stage+1
+    local target=b.water*(cut==1 and .30 or .75)
+    local vapour,caught,temp,seconds=Lab.transfer(s,b.mass-b.vapour,target-b.vapour,b.temp,limit_s)
+    b.temp=temp;b.vapour=b.vapour+vapour
+    local r=b.receiver
+    b.collected[r]=b.collected[r]+caught
+    if caught>0 and b.cuts[r]~=cut then b.cuts[r]=b.cuts[r]==0 and cut or 3 end
+    b.spill=b.spill+vapour-caught
+    b.residue=math.max(0,b.mass-b.vapour)
+    if b.vapour+1e-8<target then return s.life.fuel>1e-8 and "heating" or "heat_lost",seconds end
+    b.stage=cut
+    if caught+1e-8<vapour then return "warm_jacket",seconds end
+    return cut==1 and "early_cut" or "late_cut",seconds
 end
 
 function Practice.mix(s, receiver)
@@ -98,32 +111,49 @@ function Practice.mix(s, receiver)
     if b.stage ~= 2 or b.collected[receiver] <= 0 then return "empty_receiver", 0 end
     if not Practice.take(s.stock, "binder", 1) then return "empty", 0 end
     b.mixed, b.used_cut, b.stage = b.collected[receiver] + 0.005, b.cuts[receiver], 3
+    b.second_temp=Life.temperature(s.lab.coolant)
     b.collected[receiver] = 0
     return "mixed", 25
 end
 
 function Practice.shake(s)
-    if s.batch.stage ~= 3 then return "not_ready", 0 end
+    if s.batch.stage ~= 3 or s.batch.target_yield then return "not_ready", 0 end
     s.batch.turns = s.batch.turns + 1
     return "shaken", 8
 end
 
-function Practice.redistil(s)
+function Practice.redistil(s,limit_s)
     local b, law = s.batch, s.world.laws[2]
     if b.stage ~= 3 or not s.life.lit then return "not_ready", 0 end
+    if not s.tools.condenser then return "missing_tool",0 end
+    if not s.connected then return "disconnected",0 end
     local correct = b.order[1] == law.order[1] and b.order[2] == law.order[2] and
         b.grade == 2 and b.used_cut == law.fraction and b.turns == law.turns
-    b.yield = b.mixed * (correct and 0.65 or 0.28)
-    b.residue = b.residue + b.mixed - b.yield
-    b.stage = 4
+    local target=b.mixed*(correct and .65 or .28)
+    -- The first heat commits the mixture and its agitation history to this pass.
+    if not b.target_yield then b.target_yield=target;b.final_quality=correct end
+    local vapour,caught,temp,seconds=Lab.transfer(s,b.mixed-b.second_vapour,
+        b.target_yield-b.second_vapour,b.second_temp or 12,limit_s)
+    b.second_temp=temp;b.second_vapour=b.second_vapour+vapour;b.second_received=b.second_received+caught
+    b.spill=b.spill+vapour-caught
+    if b.second_vapour+1e-8<b.target_yield then return s.life.fuel>1e-8 and "heating" or "heat_lost",seconds end
+    b.yield=b.second_received;b.residue=b.residue+b.mixed-b.second_vapour;b.stage=4
+    correct=b.final_quality and b.yield>=b.target_yield*.9
+    local repeated=s.discoveries.alchemy
     if correct then
         s.stock.distillate = s.stock.distillate + 1
         s.discoveries.alchemy = true
     end
     local result = correct and "blue_ring" or "clouded"
-    Practice.note(s, result, string.format("%s,%s;%d;%d;%d;%d", b.order[1], b.order[2],
-        b.grade, b.used_cut, b.turns, math.floor(b.yield*1000+0.5)))
-    return result, 240
+    local note=Practice.note(s,result,string.format("%s,%s;%d;%d;%d;%d",b.order[1],b.order[2],
+        b.grade,b.used_cut,b.turns,math.floor(b.yield*1000+.5)))
+    note.tag=correct and repeated and "confirmation" or "trial";note.origin="alchemy"
+    note.heat_kj=math.floor(b.energy/1000+.5);note.waste_g=math.floor(b.spill*1000+.5);note.origins={}
+    for i,lot in ipairs(b.lots) do note.origins[i]=lot.origin end
+    s.experiments=s.experiments or {}
+    if #s.experiments==2 then table.remove(s.experiments,1) end
+    s.experiments[#s.experiments+1]=note
+    return result,seconds
 end
 
 function Practice.ritual(s)

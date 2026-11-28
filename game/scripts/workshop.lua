@@ -98,7 +98,7 @@ function Workshop.act(s,action,value)
     local plant=w.beds[w.bed]
     if action=="bed_pick" then w.bed=3-w.bed;return "bed_picked",0
     elseif action=="plant" then
-        if plant.seeded or not Practice.take(s.stock,"emberseed",1) then return "not_ready",0 end
+        if plant.seeded or not Lab.material(s,"emberseed") then return "not_ready",0 end
         plant.seeded=true;return "planted",180
     elseif action=="irrigate" then
         if not Practice.take(s.stock,"water",CraftCatalog.emberseed.water_kg) then return "empty",0 end
@@ -108,7 +108,7 @@ function Workshop.act(s,action,value)
         if plant.growth<CraftCatalog.emberseed.threshold then return "immature",0 end
         local high=plant.stress<3600
         local key=high and "emberseed_fine" or "emberseed"
-        s.stock[key]=s.stock[key]+2;w.specimen=w.specimen+1;w.age=0;w.beds[w.bed]=bed()
+        Lab.receive(s,key,2,"garden");w.specimen=w.specimen+1;w.age=0;w.beds[w.bed]=bed()
         return record(s,high and "fine_crop" or "common_crop"),120
     elseif action=="press" then
         if w.specimen<1 then return "no_specimen",0 end

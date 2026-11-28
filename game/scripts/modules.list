@@ -5,6 +5,7 @@ scripts/circle_geometry.lua
 scripts/craft_catalog.lua
 scripts/atlas.lua
 scripts/life.lua
+scripts/lab.lua
 scripts/practice.lua
 scripts/workshop.lua
 scripts/campaign.lua

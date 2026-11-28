@@ -190,11 +190,11 @@ function menus.bench()
 end
 
 function menus.folio()
-    return t("loc.folio"),t("folio.body").."\n\n"..Notebook.cast_clue(ui.run,t,false),{}
+    return t("loc.folio"),t("folio.body").."\n\n"..Notebook.cast_clue(ui.run,t,false),{action("quote","do.quote","folio")}
 end
 
 function menus.plate()
-    return t("loc.plate"),Notebook.cast_clue(ui.run,t,true),{}
+    return t("loc.plate"),Notebook.cast_clue(ui.run,t,true),{action("quote","do.quote","plate")}
 end
 
 function menus.spell()
@@ -247,9 +247,21 @@ end
 function menus.alchemy()
     local s,b=ui.run,ui.run.batch
     local opts={link("samples"),action("prime"),action("connect"),action("collect"),action("swap"),
-        action("mix","do.mix1",1),action("mix","do.mix2",2),action("shake"),action("redistil"),action("clean")}
+        action("mix","do.mix1",1),action("mix","do.mix2",2),action("shake"),action("redistil"),action("clean"),link("thermal")}
     return t("loc.alchemy"),fmt("alchemy.body",b.mass*1000,b.collected[1]*1000,b.collected[2]*1000,
         b.receiver,b.turns,t(s.connected and "connected" or "disconnected")),opts
+end
+
+function menus.thermal()
+    local s=ui.run;local b=s.batch;local jacket=s.lab.coolant
+    local pressure,boil=Lab.atmosphere(s.world.elevation)
+    local readings={fmt("thermal.read",pressure,boil,b.second_temp or b.temp,b.energy/1000,b.wood*1000,
+        Life.temperature(jacket),(jacket.mass-Life.liquid(jacket))*1000,b.spill*1000,t("lamp."..s.lab.setting))}
+    for _,lot in ipairs(b.lots) do
+        local origin=lot.origin:find(".",1,true) and lot.origin or "lot."..lot.origin
+        append(readings,fmt("lot.read",part(lot.material),t(lot.grade),lot.grams,t(origin)))
+    end
+    return t("loc.thermal"),table.concat(readings,"\n"),{action("lamp"),action("ice_jacket"),action("decant"),action("heat_measure")}
 end
 
 function menus.samples()
@@ -298,7 +310,7 @@ function menus.custodian()
 end
 
 function menus.register()
-    return t("loc.register"),Notebook.still_clue(ui.run,t).."\n\n"..Notebook.circle_clue(ui.run,t),{}
+    return t("loc.register"),Notebook.still_clue(ui.run,t).."\n\n"..Notebook.circle_clue(ui.run,t),{action("quote","do.quote","register")}
 end
 
 function menus.journal()
@@ -313,16 +325,24 @@ function menus.journal()
         elseif i==2 then append(lines,Notebook.history(s,t))
         else
             local entry=Notebook.recent(s,i-2,eng.save)
-            append(lines,entry and fmt("note.line",math.floor(entry.seconds/86400)+1,t("msg."..entry.kind),Notebook.reading(entry,t)) or t("note.damaged"))
+            append(lines,entry and fmt("note.line",math.floor(entry.seconds/86400)+1,Notebook.title(entry,t),Notebook.reading(entry,t)) or t("note.damaged"))
         end
     end
     local opts={}
     if ui.page<last then append(opts,button(t("do.nextpage"),function() ui.page=ui.page+1 end)) end
     if ui.page>1 then append(opts,button(t("do.prevpage"),function() ui.page=ui.page-1 end)) end
+    if s.experiments and #s.experiments>0 then append(opts,link("compare")) end
     append(opts,button(t("do.save"),function() if commit() then notify("saved") end end))
     return t("loc.journal"),table.concat(lines,"\n\n"),opts
 end
 
+function menus.compare()
+    local readings={}
+    for _,entry in ipairs(ui.run.experiments) do
+        append(readings,Notebook.title(entry,t).."\n"..Notebook.reading(entry,t))
+    end
+    return t("loc.compare"),table.concat(readings,"\n\n"),{}
+end
 function menus.map()
     local map,readings=Survey.read(ui.run,ui,t)
     return t("loc.map"),readings,{},map
@@ -342,11 +362,11 @@ function menus.death()
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
-    samples="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
+    samples="alchemy",thermal="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     armillary="window",herbarium="window",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
     routes="specimen",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
-    reorder="spell",move_part="reorder"}
+    reorder="spell",move_part="reorder",compare="journal"}
 
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
 CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)

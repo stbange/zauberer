@@ -185,7 +185,7 @@ function Atlas.act(s,id,v)
     elseif id=="field_crop" and f.kind=="frontier" then
         local today=math.floor(s.life.seconds/86400)+1
         if f.stamped[f.axis]==today then return "already_copied",0 end
-        local item=site.herb.."_fine";s.stock[item]=(s.stock[item] or 0)+1;f.stamped[f.axis]=today
+        local item=site.herb.."_fine";Lab.receive(s,item,1,"frontier."..f.axis);f.stamped[f.axis]=today
         return "gathered",300
     elseif id=="descend" and f.kind=="realm" and f.axis=="hell" then
         if not f.evidence.hell or not s.tools.anchor then return "need_lantern",0 end

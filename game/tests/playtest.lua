@@ -49,6 +49,32 @@ local function labelled(key)
     error(stage.." missing visible choice "..label.." in "..ui.mode)
 end
 
+local function compare_batches(s)
+    stage="compare controlled distillations"
+    local proper=s.batch.yield
+    back();walk(-1.35,-.25);inspect(-3.2,-.7,"hearth");labelled("do.wood");labelled("do.wood");labelled("do.light");back()
+    walk(1.92,-.35);inspect(3.04,-1.3,"bench")
+    labelled("loc.workshop");labelled("loc.tools");labelled("do.wheel");labelled("do.wheel");back();back()
+    labelled("loc.alchemy")
+    local law=s.world.laws[2]
+    for trial=1,2 do
+        labelled("do.clean");labelled("loc.thermal");labelled("do.ice_jacket");back()
+        for i=1,2 do
+            local material=law.order[trial==2 and 3-i or i]
+            choice(1)
+            for j,v in ipairs(World.materials) do if material==v then choice(j*2-(trial==1 and 1 or 0));break end end
+        end
+        choice(2);choice(4);choice(5);choice(4);choice(5+law.fraction)
+        for i=1,law.turns do choice(8) end
+        labelled("loc.thermal");labelled("do.heat_measure");assert(s.batch.stage==3 and s.batch.target_yield)
+        back();choice(9);assert(ui.notice==Words["msg.clouded"] and s.batch.yield<proper,ui.notice)
+        if trial==1 then assert(s.batch.grade==0) else assert(s.batch.order[1]~=law.order[1]) end
+    end
+    choice(-3);labelled("loc.compare");local page=ui.view().body
+    assert(page:find(Words["loc.alchemy"],1,true) and page:find("kJ",1,true))
+    back();back();inspect(3.04,-1.3,"bench")
+end
+
 local function perform_circle(s,manuscript)
     stage="read the ritual tracing"
     local pins={}
@@ -178,6 +204,7 @@ local function journey()
     walk(.1,m.custodian.z+.8);walk(m.custodian.x,m.custodian.z+.8)
     inspect(m.custodian.x,m.custodian.z,"custodian");choice(1);assert(s.tools.condenser);choice(2)
     local register=ui.view().body
+    labelled("do.quote");assert(s.copied.register)
     local l=s.world.laws[2]
     assert(register:find(Words["part."..l.order[1]],1,true));back();choice(3);back()
     stage="specimen and return"
@@ -203,7 +230,7 @@ local function journey()
             walk(1.92,-.35);inspect(3.04,-1.3,"bench")
         end
         fulfil(s)
-    else perform_circle(s,register);choice(-3);assert(ui.mode=="journal" and #s.notes>=3) end
+    else compare_batches(s);perform_circle(s,register);choice(-3);assert(ui.mode=="journal" and Notebook.count(s)>=3) end
     game.state.playtest_done=true
 end
 

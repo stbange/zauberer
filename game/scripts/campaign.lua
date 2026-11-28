@@ -27,7 +27,7 @@ function Campaign.resume(store)
     local head=newest(store)
     local s=head and Codec.load(head.bytes)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
-    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s) end
+    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s) end
     return s
 end
 
@@ -48,7 +48,7 @@ function Campaign.birth(seed, vow, price, store)
         kettle=Life.water(0.25, 20), rival_claim=false, loans=0}
     s.life.charge = 4320000 + 6000
     Workshop.install(s)
-    Atlas.install(s);Circle.install(s)
+    Atlas.install(s);Circle.install(s);Lab.install(s)
     return s
 end
 
@@ -143,7 +143,13 @@ function Campaign.act(s, action, value, limit)
     elseif action == "mix" then msg,seconds=Practice.mix(s,value)
     elseif action == "shake" then msg,seconds=Practice.shake(s)
     elseif action == "redistil" then msg,seconds=Practice.redistil(s)
-    elseif action == "clean" then s.batch=Practice.new_batch(); msg,seconds="cleaned",45
+    elseif action == "clean" then s.batch=Practice.new_batch();Lab.install(s);msg,seconds="cleaned",45
+    elseif action == "lamp" then msg,seconds=Lab.flame(s)
+    elseif action == "ice_jacket" then msg,seconds=Lab.ice(s)
+    elseif action == "decant" then msg,seconds=Lab.waste(s)
+    elseif action == "quote" then msg,seconds=Notebook.copy(s,value)
+    elseif action == "heat_measure" then
+        if s.batch.stage==3 then msg,seconds=Practice.redistil(s,30) else msg,seconds=Practice.collect(s,30) end
     elseif action == "ritual" then msg,seconds=Practice.ritual(s)
     elseif action == "place_glyph" then s.circle[value.socket]=value.glyph;msg,seconds="scribed",15
     elseif action:sub(1,6)=="slate_" then msg,seconds=Circle.edit(s,action,value)
@@ -157,7 +163,7 @@ function Campaign.act(s, action, value, limit)
         else msg="locked" end
     elseif action == "gather" then
         if s.trip > (s.last_harvest or 0) then
-            stock.emberseed_fine=stock.emberseed_fine+1; stock.frostsalt_fine=stock.frostsalt_fine+1
+            Lab.receive(s,"emberseed_fine",1,"bank");Lab.receive(s,"frostsalt_fine",1,"bank")
             stock.binder=stock.binder+1; s.last_harvest=s.trip; msg,seconds="gathered",900
             s.works.specimen=s.works.specimen+1; s.works.age=0
         end

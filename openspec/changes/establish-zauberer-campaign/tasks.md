@@ -37,12 +37,12 @@ The first public build covers one morning in the tower. The next major checkpoin
 
 ## 3. M2 · Make three arts work at the bench
 
-- [ ] 3.1 Implement quality-graded lots, concentration, vessel capacity, tool connections, heat transfer, phase change, fractional collection, shaking, mixing and redistillation. Test quantity and energy balance, spills and residue. Restart from midway through a second pass and compare with an uninterrupted trial.
-- [ ] 3.2 Build the physical balance, still, condenser, receiving flasks and controls. Run two batches with one changed variable, then a pair with reversed addition order. Require visible or audible evidence, different readings and corresponding entries in the notebook.
+- [x] 3.1 Implement quality-graded lots, concentration, vessel capacity, tool connections, heat transfer, phase change, fractional collection, shaking, mixing and redistillation. Test quantity and energy balance, spills and residue. Restart from midway through a second pass and compare with an uninterrupted trial.
+- [x] 3.2 Build the physical balance, still, condenser, receiving flasks and controls. Run two batches with one changed variable, then a pair with reversed addition order. Require visible or audible evidence, different readings and corresponding entries in the notebook.
 - [x] 3.3 Implement the casting UI. Offer **all known alternatives** for words, gestures and focus patterns, let the player interleave actual ingredients, reorder selections and release at a visible target. Complete a cast by mouse-only, touch-only, keyboard-only and XR pointer. Assert that an occluder, wrong order or missing component prevents the intended effect, and test immediate onset and short expiry.
 - [x] 3.4 Implement circle geometry, directed glyphs, sockets, connections, facing and optional compass or star alignment. Translate and rotate a relative circle, reflect a chiral one, break an arc and repair it. For a long ritual, measure preparation, reach, duration and upkeep at a distant attuned target.
 - [ ] 3.5 Generate recipes from compatible arts under the one-procedure rule. Normalise units and test collisions across disciplines and mods. Demonstrate distinct contact, sight-limited and distant sustained outcomes, each with one procedure per world. Use a reference seed pair to prove that an exact effect compatible with two arts can acquire a different art and recipe in a new world. Two manuscripts describing the effect within one world must agree.
-- [ ] 3.6 Implement mixed manuscripts and the experimental journal with provenance, material grade, apparatus, ordered actions and controls. Test that a copied claim, an original trial and a repeated confirmation remain distinct, including when the player discovers the recipe before reading about it.
+- [x] 3.6 Implement mixed manuscripts and the experimental journal with provenance, material grade, apparatus, ordered actions and controls. Test that a copied claim, an original trial and a repeated confirmation remain distinct, including when the player discovers the recipe before reading about it.
 
 ## 4. M3 · Complete the first research expedition
 
@@ -106,3 +106,5 @@ Native Linux and the Emscripten release produced identical quantized world and o
 The cross-platform comparison passed on Windows, macOS, Linux and WebAssembly. All seven campaign records agreed. [Cross-platform campaign run](https://github.com/stbange/zauberer/actions/runs/46093186736)
 
 The slate now checks measured edge lengths and winding, each directed glyph, every chalk connection and the procedure’s compass rule. Two normal-control expeditions read the register, measured and set the pins, encountered a broken circuit and repaired it before conducting the long ritual. Bench, winter-bank and frontier fixtures measure reach against the attuned tower hearth.
+
+The water-based still now relates atmospheric pressure to boiling point, accounts for fuel energy and latent heat, and limits recovery by the measured capacity of its ice jacket. A restarted second pass and an uninterrupted one had identical energy, yield and waste. Two player journeys ran matched trials with common material and with the addition order reversed. The journal retained their castings, material sources, yields and instrument readings alongside frozen quotations from the register.

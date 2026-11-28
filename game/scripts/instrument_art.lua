@@ -156,7 +156,7 @@ local function vessels(batch, stage)
     local mass = batch and batch.mass or 0
     local material = batch and (batch.water or 0) >= mass and fluid.water or fluid.liquor
     if stage == 3 then
-        mass, material = batch.mixed or 0, fluid.mixed
+        mass, material = (batch.mixed or 0)-(batch.second_vapour or 0), fluid.mixed
     elseif stage > 0 then
         mass = batch.residue or math.max(0, mass - (collected[1] or 0) - (collected[2] or 0))
         material = fluid.residue
@@ -167,7 +167,8 @@ local function vessels(batch, stage)
         contents("cut_"..i, 2.735, 1.026, seat_z[i], 0.0265, 0.127, collected[i], cut==2 and fluid.tails or fluid.heads)
     end
     local blue = stage==4 and (batch.yield or 0) > (batch.mixed or 0)*0.5
-    contents("product", 2.736, 0.997, -0.836, 0.028, 0.099, stage==4 and batch.yield or 0, blue and fluid.clear or fluid.mixed)
+    local product=batch and (batch.yield or batch.second_received) or 0
+    contents("product", 2.736, 0.997, -0.836, 0.028, 0.099, product, blue and fluid.clear or fluid.mixed)
 end
 
 function InstrumentArt.sync(s, elapsed)

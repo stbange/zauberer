@@ -66,9 +66,33 @@ function Notebook.history(s,t)
     return string.format(t("history."..w.vow),t("person."..w.witness),t("faction."..w.faction))
 end
 
+function Notebook.copy(s,source)
+    s.copied=s.copied or {}
+    if s.copied[source] then return "already_copied",0 end
+    local laws=s.world.laws
+    local excerpt
+    if source=="folio" or source=="plate" then excerpt={[1]=laws[1]}
+    elseif source=="register" then excerpt={[2]=laws[2],[3]=laws[3]}
+    else return "not_ready",0 end
+    local note=Practice.note(s,"quotation",source)
+    note.tag="claim";note.origin=source;note.excerpt=Codec.load(Codec.save(excerpt))
+    s.copied[source]=true
+    return "quotation",90
+end
+
+function Notebook.title(entry,t)
+    local title=t("msg."..entry.kind)
+    if not entry.tag then return title end
+    return string.format(t("note.provenance"),t("note."..entry.tag),t("loc."..entry.origin),title)
+end
+
 function Notebook.reading(entry,t)
     local value=entry.value
-    if entry.kind=="predicted" then return string.format(t("note.hour"),tonumber(value))
+    if entry.kind=="quotation" then
+        local copy={world={laws=entry.excerpt}}
+        if value=="register" then return Notebook.still_clue(copy,t).."\n"..Notebook.circle_clue(copy,t) end
+        return Notebook.cast_clue(copy,t,value=="plate")
+    elseif entry.kind=="predicted" then return string.format(t("note.hour"),tonumber(value))
     elseif entry.kind=="found_kin" then return string.format(t("note.person"),t("kin."..value))
     elseif entry.kind=="seal_given" or entry.kind=="vow_kept" then return string.format(t("note.vow"),t("vow."..value..".name"))
     elseif entry.kind=="frontier_reached" or entry.kind=="road_home" or entry.kind=="frontier_return" or entry.kind=="field_measured" then
@@ -80,8 +104,16 @@ function Notebook.reading(entry,t)
         if a then return string.format(t("note.sky"),tonumber(a),tonumber(z),tonumber(l)) end
     elseif entry.kind=="blue_ring" or entry.kind=="clouded" then
         local a,b,grade,cut,shakes,grams=value:match("^([^,;]+),([^;]+);(%d+);(%d+);(%d+);(%d+)$")
-        if a then return string.format(t("note.batch"),t("part."..a),t("part."..b),
-            tonumber(grade),tonumber(cut),tonumber(shakes),tonumber(grams)) end
+        if a then
+            local reading=string.format(t("note.batch"),t("part."..a),t("part."..b),
+                tonumber(grade),tonumber(cut),tonumber(shakes),tonumber(grams))
+            if not entry.heat_kj then return reading end
+            local origins={}
+            for i,source in ipairs(entry.origins) do
+                origins[i]=t(source:find(".",1,true) and source or "lot."..source)
+            end
+            return reading.."\n"..string.format(t("note.still"),entry.heat_kj,entry.waste_g,table.concat(origins," / "))
+        end
     elseif entry.kind=="ritual_ok" then
         local glyphs={}
         for id in value:gmatch("[^,]+") do glyphs[#glyphs+1]=t("part."..id) end
