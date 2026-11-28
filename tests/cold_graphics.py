@@ -20,10 +20,31 @@ if(sessionStorage.getItem('test.hold.hidden')) {
     Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'hidden'});
 }
 const getContext=HTMLCanvasElement.prototype.getContext;
+const surfaceKey='test.restoring.surface';
+const recovering=JSON.parse(sessionStorage.getItem(surfaceKey)||'null');
+if(recovering) {
+    recovering.documents++;
+    sessionStorage.setItem(surfaceKey,JSON.stringify(recovering));
+    const compile=WebGL2RenderingContext.prototype.compileShader;
+    WebGL2RenderingContext.prototype.compileShader=function(shader) {
+        if(this.canvas.id==='canvas' && this.isContextLost()) {
+            recovering.coldCompiles++;
+            sessionStorage.setItem(surfaceKey,JSON.stringify(recovering));
+        }
+        return compile.call(this,shader);
+    };
+}
 HTMLCanvasElement.prototype.getContext=function(type,...options) {
     if(this.id==='canvas' && /webgl/.test(type) && sessionStorage.getItem('test.deny.gl'))return null;
     const gl=getContext.call(this,type,...options);
     if(this.id==='canvas' && type==='webgl2' && gl && !window.firstRaster) {
+        if(recovering && recovering.documents===1) {
+            const extension=getExtension.call(gl,'WEBGL_lose_context');
+            this.addEventListener('webglcontextlost',()=>{
+                setTimeout(()=>extension.restoreContext(),350);
+            },{once:true});
+            extension.loseContext();
+        }
         const fault=JSON.parse(sessionStorage.getItem('test.empty.raster')||'null');
         if(fault) {
             const now=Date.now();
@@ -57,6 +78,23 @@ if(plan) {
 }
 """
 
+async def restoring_surface(page):
+    await page.evaluate("sessionStorage.setItem('test.restoring.surface',JSON.stringify({documents:0,coldCompiles:0}))")
+    await page.reload(wait_until="commit")
+    await page.wait_for_function("""() => window.firstRaster && (document.querySelector('#loading')?.hidden===true ||
+        document.querySelector('#retry')?.hidden===false)""", timeout=90000)
+    observation=await page.evaluate("""() => {
+        const result=JSON.parse(sessionStorage.getItem('test.restoring.surface'));
+        sessionStorage.removeItem('test.restoring.surface');
+        const gl=document.querySelector('#canvas').getContext('webgl2');
+        return {...result,first:window.firstRaster,restored:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+            engineOwnsSurface:Module.GL?.currentContext?.GLctx===gl};
+    }""")
+    assert observation["documents"]==1 and observation["coldCompiles"]==0, observation
+    assert observation["first"]==[0,0] and min(observation["restored"])>0 and observation["engineOwnsSurface"], observation
+    assert await page.locator("#loading").is_hidden()
+    return observation
+
 
 async def cold_graphics(browser, url, saves):
     mobile = browser.browser_type.name != "firefox"
@@ -89,6 +127,9 @@ async def cold_graphics(browser, url, saves):
         await page.evaluate("""() => {sessionStorage.removeItem('test.hold.hidden');delete document.visibilityState;
             document.dispatchEvent(new Event('visibilitychange'))}""")
         await page.wait_for_function("() => document.querySelector('#loading')?.hidden===true",timeout=90000)
+
+        surface=await restoring_surface(page)
+        assert (await inspect())["body"]==expected["body"]
 
         # A resetting device can supply a context whose drawing buffer is already zero at creation.
         await page.evaluate("sessionStorage.setItem('test.empty.raster',JSON.stringify({samples:[]}))")
@@ -140,7 +181,7 @@ async def cold_graphics(browser, url, saves):
             losses = await page.evaluate("() => JSON.parse(sessionStorage.getItem('test.opening.losses') || '[]')")
             assert len(losses) >= 2 and all(row["raster"] == raster for row in losses[-2:]), losses
         return {"creation_raster": raster, "opening_extensions": extensions, "cold_documents": documents,
-                "reset_rasters": samples, "hidden_allocation": False,
+                "reset_rasters": samples, "restored_surface":surface, "hidden_allocation": False,
                 "lost_contexts": losses,
                 "cold_recovered_revision": expected["revision"],
                 "recovered_tile_kj": float(re.search(r"([0-9.]+) kJ", restored["body"])[1])}

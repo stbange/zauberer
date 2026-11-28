@@ -88,8 +88,9 @@ A living save SHALL retain campaign identity, generated laws, injuries, rival st
 
 #### Scenario: The first renderer is lost
 
-- **WHEN** the browser begins creating a renderer after a visible frame and the new context has a zero-sized drawing buffer or is lost during shader compilation
-- **THEN** the game makes one automatic attempt to open a fresh renderer on the current checkpoint. A repeated loss presents a localized retry control. If WebGL 2 is unavailable, the opening screen explains what is required and permits another attempt.
+- **WHEN** the browser initially supplies a zero-sized drawing buffer and restores it while the opening page is visible
+- **THEN** SDL starts the tower on that restored surface in the same document. Shader compilation begins only after the opening surface can draw.
+- **AND** if the surface stays unavailable or the context is lost during shader compilation, the game makes one automatic attempt to open a fresh renderer on the current checkpoint. A repeated loss presents a localized retry control. If WebGL 2 is unavailable, the opening screen explains what is required and permits another attempt.
 - **AND** if the renderer is lost during play, the campaign checkpoints before a visible page attempts one fresh renderer. The mage can resume even when the driver never restores the old context. A repeated disruption before the mage acts or the renderer stays stable leaves a manual retry. A departing renderer releases its graphics context after the mage has checkpointed.
 
 #### Scenario: Death takes precedence over a backup

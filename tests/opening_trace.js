@@ -38,8 +38,8 @@
         restore.push(()=>{if(proto[name]===wrapper)proto[name]=original});
     }
     document.addEventListener("webglcontextlost",event=>{
-        const opening=document.getElementById("loading");
-        if(event.target.id!=="canvas" || !opening || opening.hidden)return;
+        const loading=document.getElementById("loading");
+        if(event.target.id!=="canvas" || !loading || loading.hidden)return;
         const key="test.opening.losses",rows=JSON.parse(sessionStorage.getItem(key)||"[]");
         rows.push({reason:event.statusMessage||"",raster,opening,counts,tail,bufferBytes:allocatedBuffers,
             msSinceContext:openedAt?Math.round(performance.now()-openedAt):null});

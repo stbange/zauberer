@@ -22,7 +22,7 @@ function report(message) {
     byId("retry").hidden = false;
 }
 const graphicsRetryKey="zauberer.cold-graphics-retry";
-let coldLoss=false, coldRetryPending=false, restartTimer=0, reloading=false;
+let coldLoss=false, coldRetryPending=false, restartTimer=0, reloading=false, preparingSurface=false;
 function resetGraphicsRetry() {
     try {sessionStorage.removeItem(graphicsRetryKey)} catch {}
 }
@@ -363,7 +363,7 @@ function bootError(error) {
 }
 canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault();
-    lostGraphics();
+    if (!preparingSurface) lostGraphics();
 });
 canvas.addEventListener("webglcontextrestored", () => {
     if (!graphicsLost || document.visibilityState!=="visible") return;
@@ -389,6 +389,27 @@ function firstVisibleFrame() {
         lifetime.signal.addEventListener("abort",finish,{once:true});
         if (lifetime.signal.aborted) finish(); else schedule();
     });
+}
+async function prepareSurface() {
+    preparingSurface=true;
+    try {
+        // SDL requests an RGBA window with depth and stencil and no multisampling.
+        // Reopening WebGL 2 on this canvas gives SDL this very same context.
+        const gl=canvas.getContext("webgl2",{alpha:true,depth:true,stencil:true,antialias:false});
+        if (!gl) throw new Error(word("web.graphics_unavailable"));
+        const healthy=()=>!gl.isContextLost() && gl.drawingBufferWidth>0 && gl.drawingBufferHeight>0;
+        await firstVisibleFrame();
+        if (lifetime.signal.aborted) return false;
+        if (!healthy()) {
+            byId("load-label").textContent=word("web.reopening");
+            const deadline=performance.now()+3000;
+            do {await firstVisibleFrame()} while (!lifetime.signal.aborted && !healthy() && performance.now()<deadline);
+            if (lifetime.signal.aborted) return false;
+            if (!healthy()) {lostGraphics();return false}
+            byId("load-label").textContent=word("web.loading");
+        }
+        return true;
+    } finally {preparingSurface=false}
 }
 function flatSize() {
     const aspect=surfaceWidth/Math.max(1,surfaceHeight);
@@ -452,13 +473,15 @@ async function boot() {
             if (lifetime.signal.aborted || graphicsLost) return;
             sizeSurface();
             const [w,h]=flatSize();
-            canvas.width=w;canvas.height=h;
+            const density=window.devicePixelRatio || 1;
+            canvas.width=Math.round(w*density);canvas.height=Math.round(h*density);
             // SDL measures CSS dimensions while creating its window, then multiplies by pixel density.
             canvas.style.width=w+"px";canvas.style.height=h+"px";
             try {
                 // Present the sized canvas before SDL asks the browser for its drawing buffer.
                 await firstVisibleFrame();
                 if (lifetime.signal.aborted || graphicsLost) return;
+                if (!await prepareSurface()) return;
                 Module.callMain(["--repo-root","/","--game","/game","--profile","/profile","--width",String(w),"--height",String(h)]);
             } finally {
                 canvas.style.removeProperty("width");canvas.style.removeProperty("height");
