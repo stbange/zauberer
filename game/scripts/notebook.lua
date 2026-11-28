@@ -95,6 +95,11 @@ function Notebook.reading(entry,t)
     elseif entry.kind=="archive_claim" then return string.format(t("archive.claim_note"),t("rival."..value))
     elseif entry.kind=="archive_rubbing" then return string.format(t("archive.copy_note"),Archive.source_label(value,t))
     elseif entry.kind=="chart_copied" then return t("charter."..value)
+    elseif entry.kind=="night_reading" then
+        local reading=string.format(t("night.read"),t("source."..value),entry.hours,entry.low,entry.high,entry.warm,
+            entry.fuel,entry.energy,entry.charge,entry.morning)
+        if entry.reserve_kj then reading=reading.."\n"..string.format(t("night.reserve"),entry.stock_kg,entry.reserve_kj) end
+        return reading
     elseif entry.kind=="predicted" then return string.format(t("note.hour"),tonumber(value))
     elseif entry.kind=="found_kin" then return string.format(t("note.person"),t("kin."..value))
     elseif entry.kind=="sealed_imprint" then return string.format(t("passage.impression"),t("part."..value))

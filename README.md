@@ -14,6 +14,8 @@ You can move with **WASD**, turn with the mouse or **Q/R**, and inspect a nearby
 
 Campaigns save on the device. Cold, thirst and hunger can kill the mage. Death ends the campaign. From the tower window you can read the altitude of the sun, observe the moon or tend a specimen bed. The glassmaker’s pattern book describes the specimen press, the bellows and the lifting wheel. A summoning can keep an apparatus working while its terms hold.
 
+After proving a hearth ritual, you can use its tracing on the regulator. Set the cutoff, wind its chalk arms, bring firewood over the bridge and latch the insulated shutters before bed. The bedside record shows how long the room stayed warm, what the anchor drew and the temperature at sunrise.
+
 ## Beyond the winter bank
 
 The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence. If another mage takes the register first, the keeper can sell a copy or direct you to the matching impression in the field. The 620 g condenser must fit in your satchel on the journey home.

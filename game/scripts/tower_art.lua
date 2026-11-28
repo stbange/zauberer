@@ -3,11 +3,11 @@
 TowerArt = {landmarks = {}}
 
 local atlas, fir_sprite, cube, liquid, drift
-local models, shutters = {}, {}
+local models, shutters, billets = {}, {}, {}
 local flames, flame_frame = {}, 1
 local outdoors, trees, buildings, trunks = {}, {}, {}, {}
 local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface
-local sunlight,solar_minute
+local sunlight,solar_minute,insulated
 local current_seed, last_fire
 
 local flat = {roughness = 0.86, cast_shadow = true}
@@ -45,11 +45,13 @@ local function alignment(angle)
 end
 
 function TowerArt.reset()
+    for _, id in ipairs(billets) do eng.scene.despawn(id) end
+    billets = {}
     for _, id in ipairs(outdoors) do eng.scene.despawn(id) end
     outdoors, trees, buildings, trunks = {}, {}, {}, {}
     TowerArt.landmarks = {}
     current_seed = nil
-    solar_minute=nil
+    solar_minute,insulated=nil,nil
     alignment(0)
     if chimney then eng.particles.set_rate(chimney, 0) end
     eng.render.set_light(daylight, {color = {0.48, 0.73, 1.06}})
@@ -131,7 +133,7 @@ end
 function TowerArt.reveal(seed)
     if current_seed == seed then return TowerArt.landmarks end
     if current_seed then TowerArt.reset() end
-    current_seed = seed
+    current_seed,insulated=seed,false
     local pick = World.stream(seed, 194)
     alignment(92)
     eng.render.set_light(daylight, {color = {1.18, 1.64, 1.98}})
@@ -197,6 +199,21 @@ function TowerArt.reveal(seed)
     return TowerArt.landmarks
 end
 
+function TowerArt.wood_stack(count)
+    local keeper = TowerArt.landmarks.custodian
+    if not keeper then return end
+    while #billets > count do eng.scene.despawn(table.remove(billets)) end
+    for i = #billets + 1, count do
+        local tier = math.floor((i - 1) / 4)
+        local across = ((i - 1) % 4 - 1.5) * .088
+        local along_x = tier % 2 == 0
+        local x = keeper.x - 1.28 + (along_x and across or 0)
+        local z = keeper.z - .32 + (along_x and 0 or across)
+        billets[i] = entity("seasoned_billet_" .. i, model("parish-billet"), flat,
+            x, keeper.y + .046 + .081 * tier, z, (along_x and 0 or 90) + i % 3 - 1)
+    end
+end
+
 function TowerArt.ground(x, z)
     if math.abs(x + 5) <= 1.16 and math.abs(z + 16.5) < 3.98 then
         return -7.815 + 0.15 * math.max(0, math.cos((z + 16.5) * math.pi / 7.62))
@@ -235,6 +252,12 @@ function TowerArt.walkable(x, z, is_outside, radius)
     return true
 end
 
+function TowerArt.shutters(closed)
+    closed=closed==true
+    if not current_seed or closed==insulated then return end
+    insulated=closed;alignment(closed and 0 or 92);solar_minute=nil
+end
+
 function TowerArt.solar(world,seconds,force)
     local minute=math.floor(seconds/60)
     if solar_minute==minute and not force then return end
@@ -251,7 +274,8 @@ function TowerArt.solar(world,seconds,force)
     local brightness=.48+1.95*day
     eng.render.set_light(sunlight,{dir={direction[1],math.min(-.10,direction[2]),direction[3]},
         color={brightness*(1+.21*twilight),brightness*.91,brightness*(1.02-.17*twilight)}})
-    eng.render.set_light(daylight,{color={.66+.55*day,.87+.76*day,1.15+.76*day}})
+    local transmission=insulated and .09 or 1
+    eng.render.set_light(daylight,{color={(.66+.55*day)*transmission,(.87+.76*day)*transmission,(1.15+.76*day)*transmission}})
 end
 
 function TowerArt.update(lit, time, water_fraction)

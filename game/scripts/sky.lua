@@ -26,6 +26,18 @@ function Sky.read(world,seconds)
     return reading
 end
 
+-- An inland valley climate with a winter seasonal minimum, afternoon maximum,
+-- a standard lapse of 6.5 K/km and a reproducible multi-day weather anomaly.
+function Sky.air(world,seconds)
+    local orbit=world.orbit
+    local day=orbit.epoch+(seconds+7*3600)/86400
+    local hour=(seconds/3600+7)%24
+    local annual=12.5*math.cos(2*math.pi*(day-202)/365.2422)
+    local daily=3.2*math.cos((hour-15)*math.pi/12)
+    local weather=1.2*math.sin(day*.93+orbit.moon_day)+.7*math.sin(day*1.72+orbit.latitude)
+    return 7.5-.20*(orbit.latitude-48)-(world.elevation or 0)*.0065+annual+daily+weather
+end
+
 function Sky.orbit(seed)
     local draw=World.stream(seed,65)
     return {latitude=44+draw(110)/10,epoch=348+draw(14),moon_day=draw(2953)/100}

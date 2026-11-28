@@ -51,7 +51,25 @@ function Atlas.install(s)
 end
 
 function Atlas.site(s) return s.world.sites[s.field.axis] end
-function Atlas.load(s) return s.field.packed_water+s.field.packed_food*.16+(s.field.coat and .8 or 0)+(s.carrying_condenser and .62 or 0)+Packs.weight(s) end
+function Atlas.load(s)
+    local f=s.field
+    return f.packed_water+f.packed_food*.16+(f.coat and .8 or 0)+(f.logs or 0)*.6+
+        (s.carrying_condenser and .62 or 0)+Packs.weight(s)
+end
+
+function Atlas.capacity(s)
+    if s.life.injury>0 then return (s.life.support or 0)>0 and 2.7 or 2.2 end
+    return 3
+end
+
+function Atlas.woodlot(s)
+    local f=s.field
+    return f.woodlot or 8+s.world.sites.mundane.rank
+end
+
+function Atlas.unload_wood(s)
+    s.stock.wood=s.stock.wood+(s.field.logs or 0);s.field.logs=0
+end
 
 function Atlas.advance(s,dt)
     local f=s.field
@@ -157,16 +175,21 @@ end
 
 function Atlas.act(s,id,v)
     local f=s.field;local site=Atlas.site(s)
-    if id=="pack_water" then
-        if Atlas.load(s)+.25>3 then return "pack_full",0 end
+    if id=="woodlot" then
+        if not s.outside or f.kind~="valley" or Atlas.woodlot(s)<1 then return "empty",0 end
+        if Atlas.load(s)+.6>Atlas.capacity(s)+1e-8 then return "pack_full",0 end
+        f.woodlot=Atlas.woodlot(s)-1;f.logs=(f.logs or 0)+1
+        return "wood_packed",60
+    elseif id=="pack_water" then
+        if Atlas.load(s)+.25>Atlas.capacity(s) then return "pack_full",0 end
         if not Practice.take(s.stock,"water",.25) then return "empty",0 end
         f.packed_water=f.packed_water+.25;return "packed_water",15
     elseif id=="pack_food" then
-        if Atlas.load(s)+.16>3 then return "pack_full",0 end
+        if Atlas.load(s)+.16>Atlas.capacity(s) then return "pack_full",0 end
         if not s.life.meal or not Practice.take(s.stock,"grain",1) then return "need_breakfast",0 end
         f.packed_food=f.packed_food+1;return "packed_food",150
     elseif id=="coat" then
-        if not f.coat and Atlas.load(s)+.8>3 then return "pack_full",0 end
+        if not f.coat and Atlas.load(s)+.8>Atlas.capacity(s) then return "pack_full",0 end
         f.coat=not f.coat;s.life.coat=f.coat;return "coat_changed",20
     elseif id=="unpack" then
         s.stock.water=s.stock.water+f.packed_water;s.stock.grain=s.stock.grain+f.packed_food

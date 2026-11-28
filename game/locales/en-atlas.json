@@ -54,7 +54,7 @@
   "do.rumour": "Read the latest letters",
   "do.road": "Take the road to %s",
   "loc.victory": "A vow fulfilled",
-  "pack.body": "Waterskin %.2f kg · Oatcakes %d · Coat %s\nTotal %.2f of 3.00 kg. The road uses provisions and time. Prepare oatcake after making your first meal.",
+  "pack.body": "Waterskin %.2f kg · Oatcakes %d · Coat %s\nTotal %.2f of %.2f kg · Seasoned billets %d. The road uses provisions and time. Prepare oatcake after making your first meal.",
   "coat.on": "worn",
   "coat.off": "on the peg",
   "atlas.routes": "Six lesser roads leave the winter bank. Each passes a human settlement before reaching its threshold. The marker gives the distance from home and the baseline danger of the route.",

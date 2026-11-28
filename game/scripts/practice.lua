@@ -157,15 +157,24 @@ function Practice.redistil(s,limit_s)
     return result,seconds
 end
 
-function Practice.ritual(s)
-    local law = s.world.laws[3]
-    if not s.tools.anchor then return "need_anchor", 0 end
-    for i, glyph in ipairs(law.sockets) do
-        if s.circle[i] ~= glyph then return "arc_" .. i, 60 end
+function Practice.inspect_circle(s)
+    local law=s.world.laws[3]
+    if not s.tools.anchor then return "need_anchor" end
+    for i,glyph in ipairs(law.sockets) do
+        if s.circle[i]~=glyph then return "arc_"..i end
     end
     local failure=Circle.check(s,law)
     if not failure and Circle.distance(s)*1000>law.reach_mm then failure="anchor_range" end
-    if failure then Practice.note(s,failure);return failure,60 end
+    return failure
+end
+
+function Practice.ritual(s)
+    local law=s.world.laws[3]
+    local failure=Practice.inspect_circle(s)
+    if failure then
+        if failure=="need_anchor" then return failure,0 end
+        Practice.note(s,failure);return failure,60
+    end
     if not Practice.take(s.stock, "chalk", 1) then return "empty", 0 end
     if s.life.charge < law.watts*law.duration_s then return "no_charge", 0 end
     s.discoveries.circle = true

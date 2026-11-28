@@ -33,6 +33,8 @@ function Life.start()
         ritual_seconds=0, charge=0, rival_seconds=0}
 end
 
+function Life.conductance(body) return body.shutters and 9 or 38 end
+
 function Life.serve(body)
     local fraction=(body.pot.mass-.12)/body.pot.mass
     body.pot.mass=body.pot.mass-.12; body.pot.energy=body.pot.energy*fraction
@@ -48,14 +50,15 @@ local function interval(body, dt, burning, outside, magical)
     if dt <= 0 then return end
     local rate = burn_rate(body)
     local power = burning and (rate * 16000000 * 0.32) or 0
-    local magic_power = magical and 200 or 0
+    local magic_power=magical and (body.ritual_watts or 200) or 0
     body.fuel = math.max(0, body.fuel - (burning and rate * dt or 0))
-    if magical then
-        body.charge = math.max(0, body.charge - magic_power * dt)
-        body.ritual_seconds = math.max(0, body.ritual_seconds - dt)
-    end
-    local equilibrium = body.outdoor + (power * 0.82 + magic_power) / 38
-    body.room = equilibrium + (body.room - equilibrium) * math.exp(-38 * dt / 120000)
+    body.ritual_seconds=math.max(0,body.ritual_seconds-dt)
+    if magical then body.charge=math.max(0,body.charge-magic_power*dt) end
+    local conductance=Life.conductance(body)
+    local admitted=magic_power
+    local equilibrium=body.outdoor+(power*.82+admitted)/conductance
+    body.room=equilibrium+(body.room-equilibrium)*math.exp(-conductance*dt/120000)
+    body.hearth_j=(body.hearth_j or 0)+admitted*dt
     local before = Life.temperature(body.pot)
     local incoming = power * 0.18
     local loss = math.max(0, before - body.room) * 1.2
@@ -83,12 +86,14 @@ end
 function Life.spend(body, seconds, outside, before, after)
     local remaining = math.max(0, seconds)
     while remaining > 0.00001 and not body.dead do
-        if before then before() end
+        local event=before and before()
         local burning = body.lit and body.fuel > 0.000001
-        local magical = body.ritual_seconds > 0.0001 and body.charge >= 0.1
-        local dt = math.min(remaining, 60)
+        local active=body.ritual_seconds>.0001
+        local magical=active and not body.bypass and body.charge>=.1
+        local dt=math.min(remaining,60,event or 60)
+        if active then dt=math.min(dt,body.ritual_seconds) end
         if burning then dt = math.min(dt, body.fuel / burn_rate(body)) end
-        if magical then dt = math.min(dt, body.ritual_seconds, body.charge / 200) end
+        if magical then dt = math.min(dt, body.ritual_seconds, body.charge / (body.ritual_watts or 200)) end
         interval(body, dt, burning, outside, magical)
         if after then after(dt) end
         if body.fuel <= 0.000001 then body.lit = false end

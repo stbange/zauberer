@@ -13,7 +13,7 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     end
     function m.satchel()
         local s=ui.run;local f=s.field
-        local load=fmt("pack.body",f.packed_water,f.packed_food,t(f.coat and "coat.on" or "coat.off"),Atlas.load(s))
+        local load=fmt("pack.body",f.packed_water,f.packed_food,t(f.coat and "coat.on" or "coat.off"),Atlas.load(s),Atlas.capacity(s),f.logs or 0)
         return t("loc.satchel"),s.carrying_condenser and load.."\n"..t("pack.glass") or load,
             {action("pack_water"),action("pack_food"),action("coat"),action("unpack"),link("map")}
     end

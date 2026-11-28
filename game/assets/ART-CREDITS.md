@@ -2,7 +2,7 @@
 
 The Zauberer contributors created the models in `meshes/` and the artwork in `textures/` for this game in 2026. The textures include a painted surface atlas, six hearth-flame animation frames and a snow-covered fir billboard. These original works are licensed under Creative Commons Attribution 4.0 International. [Project and attribution source](https://github.com/stbange/zauberer) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-The bedchamber, furniture, alchemical apparatus, buildings, glassmaker, shrine and valley are standard glTF 2.0 binary meshes. The UV layouts of the opaque models address the game’s external `textures/tower-atlas.png`. The frost shutters, instruments and glass vessels are separate meshes. The valley, cottages, trees and mountain ridge are instanced in the arrangement chosen for the campaign.
+The bedchamber, furniture, alchemical apparatus, buildings, glassmaker, shrine and valley are standard glTF 2.0 binary meshes. The UV layouts of the opaque models address the game’s external `textures/tower-atlas.png`. The frost shutters, instruments and glass vessels are separate meshes. Each seasoned billet in the parish wood stack uses the original `parish-billet.glb`, with bark and end grain mapped to the same atlas. The valley, cottages, trees and mountain ridge are instanced in the arrangement chosen for the campaign.
 
 Each original sound has its own credit and source entry. [Sound credits](audio/CREDITS.md)
 

@@ -69,7 +69,7 @@ function lamp.act(s,p,action,value)
     elseif action=="shutter" then p.shut=not p.shut;return p.shut and "lamp_shut" or "lamp_open",2
     elseif action=="carry" then
         if s.outside then return "lamp_rack",0 end
-        if not p.carried and Atlas.load(s)+lamp.carried_kg>3 then return "pack_full",0 end
+        if not p.carried and Atlas.load(s)+lamp.carried_kg>Atlas.capacity(s) then return "pack_full",0 end
         p.carried=not p.carried;return p.carried and "lamp_carried" or "lamp_rack",4
     elseif action=="meter" then p.meter=p.meter%3+1;return "lamp_measured",2
     elseif action=="mount" then

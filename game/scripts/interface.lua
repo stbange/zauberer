@@ -93,7 +93,7 @@ local function travel(outside)
     if outside then
         s.trip = s.trip + 1
         ui.x,ui.z,ui.yaw = TowerArt.landmarks.entrance.x,TowerArt.landmarks.entrance.z,75
-    else ui.x,ui.z,ui.yaw=0,2.95,0;s.carrying_condenser=false end
+    else ui.x,ui.z,ui.yaw=0,2.95,0;s.carrying_condenser=false;Atlas.unload_wood(s) end
     ui.pitch = -3
     s.x,s.z,s.yaw,s.pitch = ui.x,ui.z,ui.yaw,ui.pitch
     Campaign.spend(s,180)
@@ -165,7 +165,7 @@ function menus.window()
     local village=t("place."..s.world.village)
     return village,Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
         {button(t("do.observe"),function() Practice.note(s,"observation",tostring(s.world.village)); Campaign.spend(s,60); commit(); notify("observed") end),
-         link("armillary"),link("herbarium"),link("chronicle"),link("spell")}
+         link("armillary"),link("herbarium"),link("chronicle"),link("spell"),action("shutters")}
 end
 
 function menus.hearth()
@@ -185,7 +185,7 @@ end
 function menus.bed()
     local b=ui.run.life
     return t("loc.bed"),fmt("bed.body",b.hydration*100,b.nutrition*100,b.exposure*100,
-        math.ceil(b.injury/3600)),{action("sleep"),action("wait"),link("folio")}
+        math.ceil(b.injury/3600)),{action("sleep"),action("wait"),link("folio"),action("dusk"),action("sunrise")}
 end
 
 function menus.bench()
@@ -323,8 +323,9 @@ function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("g
 function menus.custodian()
     local s=ui.run
     local body=t("village.keeper").."\n"..t("village.ledger").."\n"..fmt("archive.where_tool",Archive.source_label(s.world.archive.condenser,t))
+    body=body.."\n"..fmt("woodshed.read",Atlas.woodlot(s),s.field.logs or 0)
     return t("person."..s.world.witness),body,{action("borrow"),link("register"),action("trade"),link("patternbook"),
-        link("delegation"),link("chronicle"),ui.shelf_link("keeper"),action("return_loan")}
+        link("delegation"),link("chronicle"),ui.shelf_link("keeper"),action("return_loan"),action("woodlot")}
 end
 
 function menus.register()
@@ -525,7 +526,10 @@ function ui.update(dt)
     elseif eng.input.pressed("confirm") then ui.choose(-7) end
     ui.camera()
     TowerArt.update(s and s.life.lit or false,ui.elapsed,s and math.min(1,s.life.pot.mass) or 0.25)
-    if s and not s.life.dead and not region(s) then TowerArt.solar(s.world,s.life.seconds) end
+    if s and not s.life.dead and not region(s) then
+        TowerArt.shutters(s.life.shutters);TowerArt.solar(s.world,s.life.seconds)
+        TowerArt.wood_stack(Atlas.woodlot(s))
+    end
     InstrumentArt.sync(s,ui.elapsed)
     RealmArt.guide(s,ui.x,ui.z,dt)
     Packs.scene(s,ui)

@@ -90,7 +90,7 @@ function Campaign.spend(s, seconds)
         s.pulse.remaining = s.pulse.remaining - dt
         if s.pulse.remaining <= 0 then s.pulse = nil end
     end
-    Life.spend(s.life, seconds, s.outside, function() Workshop.before(s) end,
+    Life.spend(s.life, seconds, s.outside, function() return Workshop.before(s) end,
         function(dt) Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt) end)
     if s.life.rival_seconds >= 10800 and not s.rival_claim then
         s.rival_claim = true
@@ -99,7 +99,10 @@ function Campaign.spend(s, seconds)
 end
 
 local function finish(s,message)
-    if message=="ritual_ok" and not s.life.dead then s.life.ritual_seconds=s.world.laws[3].duration_s end
+    if message=="slept" then Workshop.end_night(s) end
+    if message=="ritual_ok" and not s.life.dead then
+        local law=s.world.laws[3];s.life.ritual_seconds=law.duration_s;s.life.ritual_watts=law.watts
+    end
 end
 
 function Campaign.continue(s,limit)
@@ -139,8 +142,16 @@ function Campaign.act(s, action, value, limit)
     elseif action == "drink" then
         if Practice.take(stock,"water",0.2) then b.hydration=math.min(1,b.hydration+0.22); msg,seconds="drunk",30
         else msg="empty" end
-    elseif action == "wait" or action == "sleep" then
-        seconds=action == "sleep" and 28800 or 300; msg=action=="sleep" and "slept" or "waited"
+    elseif action=="wait" or action=="sleep" or action=="dusk" or action=="sunrise" then
+        local sleeping=action=="sleep" or action=="sunrise"
+        if sleeping then Workshop.begin_night(s) end
+        seconds=sleeping and 28800 or 300
+        if action=="dusk" or action=="sunrise" then
+            local sun=Sky.read(s.world,b.seconds)
+            local at=action=="dusk" and sun.sunset+.05 or sun.sunrise+.05
+            seconds=math.max(1,math.floor(((at-sun.hour)%24)*3600))
+        end
+        msg=sleeping and "slept" or "waited"
     elseif action == "cast" then msg,seconds=Practice.cast(s,Practice.target(s))
     elseif action == "cover" then s.covered=not s.covered; msg,seconds=s.covered and "covered" or "uncovered",3
     elseif action == "prime" then msg,seconds=Practice.prime(s)
@@ -169,7 +180,7 @@ function Campaign.act(s, action, value, limit)
     elseif action:sub(1,6)=="slate_" then msg,seconds=Circle.edit(s,action,value)
     elseif action == "borrow" then
         if (value or "keeper")~=s.world.archive.condenser then msg="tool_elsewhere"
-        elseif not s.tools.condenser and Atlas.load(s)+.62>3 then msg="pack_full"
+        elseif not s.tools.condenser and Atlas.load(s)+.62>Atlas.capacity(s) then msg="pack_full"
         elseif not s.tools.condenser then
             s.tools.condenser=true;s.carrying_condenser=true;s.loans=s.loans+1
             s.loan_record={owner=s.world.witness,condition="sound",year=s.world.year,issued=math.floor(s.life.seconds)}
@@ -178,7 +189,7 @@ function Campaign.act(s, action, value, limit)
     elseif action=="pack_condenser" then
         if not s.tools.condenser then msg="missing_tool"
         elseif s.connected or (s.batch.stage>0 and s.batch.stage<4) then msg="still_occupied"
-        elseif not s.carrying_condenser and Atlas.load(s)+.62>3 then msg="pack_full"
+        elseif not s.carrying_condenser and Atlas.load(s)+.62>Atlas.capacity(s) then msg="pack_full"
         else s.carrying_condenser=not s.carrying_condenser;msg,seconds="glass_moved",30 end
     elseif action == "return_loan" then
         if s.tools.condenser and s.batch.stage>0 and s.batch.stage<4 then msg="still_occupied"

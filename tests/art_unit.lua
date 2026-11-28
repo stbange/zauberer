@@ -66,6 +66,7 @@ TowerArt.build()
 local orbit={orbit={latitude=49,epoch=350,moon_day=12}}
 TowerArt.solar(orbit,0);TowerArt.solar(orbit,5);TowerArt.solar(orbit,18000);TowerArt.solar(orbit,64800,true)
 local room_count=alive()
+TowerArt.wood_stack(3);assert(alive()==room_count)
 assert(named("west_frosted_shutter").yaw == 0 and not named("winter_valley"))
 TowerArt.draw()
 assert(#sprites==0 and next(TowerArt.landmarks)==nil)
@@ -103,6 +104,17 @@ for seed=1,cases do
     clear_path(-.5,-40,-.5,-56)
     clear_path(-.5,-56,marked.specimen.x,marked.specimen.z)
 end
+local village_count=alive()
+TowerArt.wood_stack(10);TowerArt.wood_stack(10)
+assert(alive()==village_count+10 and named("seasoned_billet_10"))
+TowerArt.wood_stack(4);assert(alive()==village_count+4 and not named("seasoned_billet_5"))
+local orbital={orbit=Sky.orbit(87)}
+TowerArt.shutters(true);TowerArt.solar(orbital,21600);assert(named("west_frosted_shutter").yaw==0)
+local dim
+for _,light in pairs(lights) do if light.pos and math.abs(light.pos[1]-.05)<.01 then dim=light.color[1] end end
+assert(dim and dim<.2)
+TowerArt.shutters(false);TowerArt.solar(orbital,21600);assert(named("west_frosted_shutter").yaw>80)
+for _,light in pairs(lights) do if light.pos and math.abs(light.pos[1]-.05)<.01 then assert(light.color[1]>dim*8) end end
 TowerArt.update(true,1,.7)
 local water=named("hearth_water")
 local wet_radius=water.scale[1]

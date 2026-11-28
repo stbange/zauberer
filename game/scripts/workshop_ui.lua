@@ -51,8 +51,10 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
     end
     function m.controller()
         local s,w=ui.run,ui.run.works
-        return t("loc.controller"),fmt("controller.read",t(w.autoheat and "fitted" or "loose"),w.cutoff,s.life.ritual_seconds/3600),
-            {action("thermostat"),action("cutoff")}
+        local body=fmt("controller.read",t(w.autoheat and "fitted" or "loose"),w.cutoff,s.life.ritual_seconds/3600)
+        body=body.."\n"..fmt("regulator.sheet",t("source."..w.heat_source),s.life.outdoor,Life.conductance(s.life),
+            t(s.life.shutters and "closed" or "open"),s.life.charge/1000,s.stock.wood,w.primed,w.delay/60)
+        return t("loc.controller"),body,{action("thermostat"),action("cutoff"),action("heat_source"),action("prime_clock"),action("shutters")}
     end
     function m.summon()
         local w=ui.run.works

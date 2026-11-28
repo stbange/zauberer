@@ -32,6 +32,32 @@ def run_script(binary, web, seed, script, profile, frames):
         raise RuntimeError(f"Seed {seed}, {script.name}\n{result.stdout[-8000:]}")
 
 
+def hearth_night(binary, web, seed, profile, witness_dir):
+    results = {}
+    fixture = (ROOT / "tests/hearth_night.lua").read_text(encoding="utf-8")
+    for plan in ("supplied", "bare"):
+        trial = profile / plan
+        shutil.copytree(profile / "saves", trial / "saves")
+        script = trial / "hearth_night.lua"
+        script.write_text(f'heating_plan="{plan}"\n' + fixture, encoding="utf-8")
+        run_script(binary, web, seed, script, trial, "9000")
+        data = (trial / "saves/night_trial.engb").read_bytes()
+        size, = struct.unpack_from("<I", data, 8)
+        assert size == len(data) - 12
+        results[plan] = json.loads(data[12:])
+
+    warm, cold = results["supplied"], results["bare"]
+    assert warm["id"] == cold["id"] and warm["alive"] and not cold["alive"]
+    assert warm["source"] == "anchor" and cold["source"] == "manual"
+    assert warm["warm_minutes"] == warm["rest_minutes"] > 12 * 60
+    assert warm["minimum_deci_c"] >= 80 and cold["morning_deci_c"] < 0
+    assert warm["heat_kj"] == warm["charge_kj"] > cold["heat_kj"] > 0
+    assert warm["morning_research_seconds"] == 120 and cold["morning_research_seconds"] == 0
+    if witness_dir:
+        (witness_dir / f"hearth-{seed}.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
+    print(f"Winter night · {warm['rest_minutes']} min · tower at sunrise {warm['morning_deci_c']/10:.1f} °C.", flush=True)
+
+
 def exercise(binary, web, seed, mode, witness_dir, bench_save):
     with tempfile.TemporaryDirectory(prefix="zauberer-journey-") as tmp:
         profile = Path(tmp)
@@ -58,6 +84,8 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
         if witness_dir:
             witness_dir.mkdir(parents=True, exist_ok=True)
             (witness_dir / f"{mode}-{seed}.json").write_text(json.dumps(facts, indent=2, sort_keys=True) + "\n")
+        if mode == "expedition" and seed == 42:
+            hearth_night(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):
