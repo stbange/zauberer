@@ -195,30 +195,38 @@ async def interrupted_binding(browser, url, save):
 
 
 async def run(args, url, save, quire):
+    options = {"headless": not args.headed}
+    if args.browser == "chromium":
+        options.update(executable_path=os.getenv("ZA_BROWSER") or shutil.which("chromium") or shutil.which("google-chrome"),
+                       args=["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    elif args.browser == "firefox":
+        options["firefox_user_prefs"] = {"webgl.force-enabled": True}
+    trials = []
+    if args.browser != "chromium":
+        trials.append(("Desktop opening", exercise, (url, "desktop", {"width": 1000, "height": 620}, None)))
+    if args.browser == "webkit":
+        trials.append(("Portrait opening", exercise, (url, "portrait", {"width": 390, "height": 844}, None)))
+    trials.extend((
+        ("History and renderer recovery", history_and_graphics, (url, save)),
+        ("Interrupted journal write", interrupted_binding, (url, quire)),
+        ("Startup renderer recovery", cold_graphics, (url, save)),
+    ))
+    results = {}
     async with async_playwright() as api:
         kind = getattr(api, args.browser)
-        options = {"headless": not args.headed}
-        if args.browser == "chromium":
-            options.update(executable_path=os.getenv("ZA_BROWSER") or shutil.which("chromium") or shutil.which("google-chrome"),
-                           args=["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
-        elif args.browser == "firefox":
-            options["firefox_user_prefs"] = {"webgl.force-enabled": True}
-        browser = await kind.launch(**options)
-        try:
-            if args.browser != "chromium":
-                await exercise(browser, url, "desktop", {"width": 1000, "height": 620}, None)
-                if args.browser == "webkit":
-                    await exercise(browser, url, "portrait", {"width": 390, "height": 844}, None)
-            row = await history_and_graphics(browser, url, save)
-            row.update(await interrupted_binding(browser, url, quire))
-            row.update(await cold_graphics(browser, url, save))
-            row.update(browser=args.browser, version=browser.version)
-            if args.out:
-                args.out.parent.mkdir(parents=True, exist_ok=True)
-                args.out.write_text(json.dumps(row, indent=2) + "\n", encoding="utf-8")
-            print(f"{args.browser} {browser.version} · exclusive history resume and graphics recovery at revision {row['restored_revision']}", flush=True)
-        finally:
-            await browser.close()
+        for label, trial, parameters in trials:
+            print(f"{args.browser} · {label}", flush=True)
+            # Each fixture starts a fresh browser. Its tabs and reloads share the same browser process.
+            browser = await kind.launch(**options)
+            try:
+                results.update(await trial(browser, *parameters) or {})
+                results.update(browser=args.browser, version=browser.version)
+            finally:
+                await browser.close()
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    print(f"{args.browser} {results['version']} · exclusive history resume and graphics recovery at revision {results['restored_revision']}", flush=True)
 
 
 if __name__ == "__main__":
