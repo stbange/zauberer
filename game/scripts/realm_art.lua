@@ -22,7 +22,9 @@ local style = {
 }
 local axis_number = {heaven=1, hell=2, order=3, chaos=4, magic=5, mundane=6}
 local atlas, mesh, items, obstacles, lamps = nil, {}, {}, {}, {}
-local current, current_kind, current_axis, current_seed, motion, emission
+local current, current_kind, current_axis, current_seed, current_level, motion, emission
+local waiting,companion={},{}
+local lamp_colours={{3.65,.86,.19},{2.7,1.40,.48},{.70,1.60,2.05},{1.72,1.28,2.08}}
 local stone = {roughness=.84, cast_shadow=true}
 local bronze = {roughness=.48, metallic=.40, cast_shadow=true}
 local glow = {
@@ -56,24 +58,37 @@ function RealmArt.walkable(x,z,radius)
     return true
 end
 
-local function place(name,shape,material,x,y,z,yaw,scale)
+local function bind_model(id,shape,material)
     if not mesh[shape] then
         mesh[shape]=eng.asset.load_mesh(root..shape..".glb")
         assert(mesh[shape]>0,"Missing realm model "..shape)
     end
+    eng.scene.set_mesh(id,mesh[shape],material)
+end
+
+local function load_atlas()
+    if not atlas then
+        atlas=eng.asset.load_texture(root.."realm-atlas.png",true)
+        assert(atlas>0,"Missing realm surface atlas")
+        stone.tex,bronze.tex,glow.hell.tex,glow.magic.tex=atlas,atlas,atlas,atlas
+    end
+end
+
+local function place(name,shape,material,x,y,z,yaw,scale)
     local id=eng.scene.spawn("crossing_"..name)
     eng.scene.set_pos(id,origin_x+x,y,origin_z+z)
     eng.scene.set_rot_deg(id,0,yaw or 0,0)
     if scale then eng.scene.set_scale(id,scale,scale,scale) end
-    eng.scene.set_mesh(id,mesh[shape],material)
+    bind_model(id,shape,material)
     items[#items+1]=id
     return id
 end
 
 local function clear()
     for _,id in ipairs(items) do eng.scene.despawn(id) end
-    items,obstacles={},{}
-    current,current_kind,current_axis,current_seed,motion,emission=nil,nil,nil,nil,nil,nil
+    items,obstacles,waiting={},{},{}
+    current,current_kind,current_axis,current_seed,current_level,motion,emission=nil,nil,nil,nil,nil,nil,nil
+    baseline=-8
     RealmArt.points={}
 end
 
@@ -96,7 +111,7 @@ local function lights(k,rx,ry,rz,gx,gy,gz)
     for i=1,2 do
         if not lamps[i] then lamps[i]=eng.render.add_light({type="point",color={0,0,0},range=6,shadow=false}) end
     end
-    local col=k.light or {1.02,.81,.53}
+    local col=emission or k.light or {1.02,.81,.53}
     eng.render.set_light(lamps[1],{pos={origin_x+rx,ry+1.60,origin_z+rz+.40},color=col,range=5.5})
     eng.render.set_light(lamps[2],{pos={origin_x+gx,gy+2.00,origin_z+gz+1.15},color=col,range=8.0})
 end
@@ -105,27 +120,27 @@ local function point(x,z)
     return {x=origin_x+x,y=surface(current,z),z=origin_z+z}
 end
 
-function RealmArt.show(kind,axis,seed)
+function RealmArt.show(kind,axis,seed,level)
     if (kind~="frontier" and kind~="realm") or not axis_number[axis] then return nil end
     seed=math.floor(tonumber(seed) or 1)
-    if kind==current_kind and axis==current_axis and seed==current_seed then return RealmArt.points end
+    level=kind=="realm" and axis=="hell" and math.max(0,math.min(3,math.floor(tonumber(level) or 0))) or 0
+    if kind==current_kind and axis==current_axis and seed==current_seed and level==current_level then return RealmArt.points end
     local was_realm=current_kind=="realm"
-    clear()
-    if not atlas then
-        atlas=eng.asset.load_texture(root.."realm-atlas.png",true)
-        assert(atlas>0,"Missing realm surface atlas")
-        stone.tex,bronze.tex,glow.hell.tex,glow.magic.tex=atlas,atlas,atlas,atlas
-    end
+    clear();load_atlas()
     local name=kind=="frontier" and "frontier" or axis
-    current,current_kind,current_axis,current_seed=style[name],kind,axis,seed
-    local pick=World.stream(seed,267+axis_number[axis]*7+(kind=="realm" and 1 or 0))
+    current,current_kind,current_axis,current_seed,current_level=style[name],kind,axis,seed,level
+    baseline=-8-3.4*level
+    local pick=World.stream(seed,267+axis_number[axis]*7+(kind=="realm" and 1 or 0)+level*57)
     local sx=(pick(9)-5)*.09
     local side=pick(2)==1 and -1 or 1
     local rx,rz=side*(2.51+pick(13)*.037),-1.28+pick(15)*.095
     local gx,gz=(pick(15)-8)*.061,-10.27+(pick(9)-5)*.055
     local ry,gy=surface(current,rz),surface(current,gz)
-    place("land",name.."-land",stone,0,baseline,0)
-    if glow[name] then place("glow",name.."-light",glow[name],0,baseline,0) end
+    place("land",level>0 and "hell-circle-"..level or name.."-land",stone,0,baseline,0)
+    if glow[name] then
+        local material=level>1 and glow.magic or glow[name]
+        place("glow",level>0 and "hell-lamps-"..level or name.."-light",material,0,baseline,0)
+    end
     place("head","trail-head",stone,sx,surface(current,9.82),9.82)
     for _,a in ipairs({-1,1}) do bounds(sx+a*1.9,9.82,.18,.18) end
     place("record",name.."-record",stone,rx,ry,rz,side*16)
@@ -134,6 +149,12 @@ function RealmArt.show(kind,axis,seed)
     place("gate",name.."-gate",stone,gx,gy,gz)
     place("gate_seal",axis.."-arms",stone,gx+1.63,gy+1.57,gz+.46,0,.81)
     for _,a in ipairs({-1,1}) do bounds(gx+a*1.66,gz,.51,.50) end
+    if level==3 then
+        for i,x in ipairs({-3.20,-2.43,2.51,3.29}) do
+            local z=gz+.72+(i%2)*.33
+            waiting[i]=place("traveller_"..i,"traveller-"..i,stone,x,surface(current,z),z,(i-2)*-13)
+        end
+    end
     if kind=="frontier" then
         local wx,wz=-side*(3.46+pick(7)*.057),-3.85+(pick(7)-4)*.10
         place("wayside",axis.."-wayside",stone,wx,surface(current,wz),wz,side*21)
@@ -155,7 +176,8 @@ function RealmArt.show(kind,axis,seed)
             sun_dir={-.37,-.24,.90},sun_color=current.sun,sun_size=.031,sun_glow=axis=="hell" and .28 or .65,
             clouds=current.clouds,cloud_speed=axis=="chaos" and .024 or .006,cloud_scale=2.6,
             stars=current.stars or 0,cloud_color=current.horizon})
-        eng.render.set_retro({fog_density=current.density,fog_height=12,fog_color=current.fog})
+        local fog=level==2 and {.082,.14,.16} or level==3 and {.12,.094,.14} or current.fog
+        eng.render.set_retro({fog_density=current.density+level*.0015,fog_height=12,fog_color=fog})
         if axis=="mundane" then
             motion=place("sails","mill-sails",stone,7.29,baseline+3.74,-6.42)
         elseif axis=="order" then
@@ -165,7 +187,7 @@ function RealmArt.show(kind,axis,seed)
         elseif axis=="magic" then
             motion=place("resonator","resonator",bronze,gx,gy+3.64,gz+.04)
         elseif axis=="hell" then
-            emission=current.light
+            emission=lamp_colours[level+1]
         end
     elseif was_realm then
         winter_light()
@@ -173,6 +195,55 @@ function RealmArt.show(kind,axis,seed)
     lights(current,rx,ry,rz,gx,gy,gz)
     RealmArt.points={entrance=point(sx,9.11),record=point(rx,rz+.86),threshold=point(gx,gz-.69)}
     return RealmArt.points
+end
+
+-- Follow the mage's walked path so the companion passes through doorways and
+-- around the same obstacles. Each transition starts a new trail on its own floor.
+function RealmArt.guide(s,x,z,dt)
+    local f=s and s.field
+    if not f or not f.companion or s.life.dead or (f.won and f.kind~="valley") then
+        if companion.id then eng.scene.despawn(companion.id);companion={} end
+        return
+    end
+    local kin=s.world.kin
+    if waiting[kin] then
+        for i,id in ipairs(items) do
+            if id==waiting[kin] then table.remove(items,i);break end
+        end
+        eng.scene.despawn(waiting[kin]);waiting[kin]=nil
+    end
+    local c=companion
+    if not c.id then
+        load_atlas();c.id=eng.scene.spawn("returning_traveller")
+        bind_model(c.id,"traveller-"..kin,stone)
+    end
+    if f.won then
+        if s.outside then
+            local keeper=TowerArt.landmarks.custodian
+            c.x,c.z=keeper.x-.95,keeper.z+.85
+        else c.x,c.z=-1.32,-2.35 end
+    elseif c.scene~=RealmArt.points or c.outside~=s.outside then
+        c.trail={{x,z}};c.x,c.z=x,z
+        for _,off in ipairs({{.65,.45},{-.65,.45},{0,-.65}}) do
+            local xx,zz=x+off[1],z+off[2]
+            if (current and RealmArt.walkable(xx,zz,.22)) or
+                (not current and TowerArt.walkable(xx,zz,s.outside,.22)) then c.x,c.z=xx,zz;break end
+        end
+    else
+        local trail=c.trail;local last=trail[#trail]
+        if (last[1]-x)^2+(last[2]-z)^2>=.13 then trail[#trail+1]={x,z} end
+        if #trail>3 then
+            local dx,dz=trail[1][1]-c.x,trail[1][2]-c.z
+            local distance=math.sqrt(dx*dx+dz*dz)
+            local step=math.min(3.1*dt,distance)
+            if distance>0 then c.x,c.z=c.x+dx*step/distance,c.z+dz*step/distance end
+            if distance<=step then table.remove(trail,1) end
+        end
+    end
+    c.scene,c.outside=RealmArt.points,s.outside
+    local y=current and RealmArt.ground(c.x,c.z) or (s.outside and TowerArt.ground(c.x,c.z) or 0)
+    eng.scene.set_pos(c.id,c.x,y,c.z)
+    eng.scene.set_rot_deg(c.id,0,math.deg(math.atan2(x-c.x,z-c.z)),0)
 end
 
 function RealmArt.update(time)

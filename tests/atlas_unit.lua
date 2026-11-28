@@ -58,9 +58,17 @@ call(s,"reproduce",nil,"unfinished");call(s,"fulfil",nil,"unfinished");call(s,"r
 call(s,"until_prediction",nil,"need_prediction");call(s,"offer",nil,"not_ready")
 visit(s,"hell");call(s,"descend",nil,"need_lantern");evidence(s);s.tools.anchor=true;s.life.charge=0
 call(s,"descend",nil,"no_charge");s.life.charge=60000
-for i=1,3 do call(s,"descend",nil,i==3 and "deepest" or "deep_step") end
+call(s,"descend",nil,"deep_step");call(s,"descend",nil,"deep_step");equal(f.depth,2)
+call(s,"back_realm",nil,"route_closed");call(s,"descend",nil,"need_imprint")
+call(s,"press_seal","missing","wrong_imprint");call(s,"press_seal",Atlas.site(s).sigil,"sealed_imprint")
+call(s,"press_seal",Atlas.site(s).sigil,"already_copied");call(s,"descend",nil,"deepest")
 call(s,"descend",nil,"deepest");call(s,"recognise",s.world.kin%4+1,"stranger");call(s,"recognise",s.world.kin,"found_kin")
-call(s,"fulfil",nil,"unfinished");back(s);call(s,"fulfil",nil,"vow_kept");call(s,"fulfil",nil,"vow_kept")
+call(s,"recognise",s.world.kin,"already_met");call(s,"fulfil",nil,"unfinished")
+local legacy=Codec.load(Codec.save(s));legacy.field.level=nil;legacy.field.imprint=nil
+Atlas.install(legacy);equal(legacy.field.level,3);assert(legacy.field.imprint)
+legacy.field.kind="valley";legacy.field.level=nil;Atlas.install(legacy);equal(legacy.field.level,0)
+for i=2,0,-1 do equal(call(s,"ascend",nil,"upper_circle"),240);equal(f.level,i);equal(f.depth,3) end
+call(s,"ascend",nil,"not_ready");back(s);call(s,"fulfil",nil,"vow_kept");call(s,"fulfil",nil,"vow_kept")
 local rule=make("rule");rule.field.evidence={order=true,mundane=true}
 call(rule,"council",nil,"council_called");call(rule,"council",nil,"council_wait")
 for i=1,3 do call(rule,"watch",nil,"kept_watch") end

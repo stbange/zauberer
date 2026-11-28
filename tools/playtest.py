@@ -42,9 +42,13 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             prefix = 'test_rival="' + ("rubbing" if seed == 42 else "fee") + '"\n'
         if mode == "bench":
             prefix = "test_stop_at_bench=true\n"
-        scenario.write_text(prefix + content + "\n" + (ROOT / "tests/campaign_witness.lua").read_text(encoding="utf-8"), encoding="utf-8")
         saves = profile / "saves"
         frames = "39000" if mode in VOWS else "13000"
+        if mode == "rescue":
+            scenario.write_text('test_rescue_leg="lower"\n' + prefix + content, encoding="utf-8")
+            run_script(binary,web,seed,scenario,profile,frames)
+            prefix = 'test_rescue_leg="home"\n' + prefix
+        scenario.write_text(prefix + content + "\n" + (ROOT / "tests/campaign_witness.lua").read_text(encoding="utf-8"), encoding="utf-8")
         run_script(binary,web,seed,scenario,profile,frames)
         data = (saves / "campaign_witness.engb").read_bytes()
         length, = struct.unpack_from("<I", data, 8)

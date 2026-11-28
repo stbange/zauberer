@@ -124,17 +124,32 @@ local function perform_circle(s,manuscript)
     assert(s.discoveries.circle and s.life.ritual_seconds==s.world.laws[3].duration_s,ui.notice)
 end
 
+local function approach(id,menu)
+    local p=RealmArt.points[id]
+    walk(150,ui.z);walk(150,p.z);walk(p.x,p.z);inspect(p.x,p.z,menu)
+end
+
+local function return_to_bank(s)
+    labelled("do.leave_realm");approach("entrance","r_entry");labelled("do.valley")
+    stage="return to the bank";assert(s.field.kind=="valley" and not s.life.dead,stage)
+end
+
+local function escort(s)
+    stage="escort through the return stairs"
+    while s.field.level>0 do
+        approach("entrance","r_entry")
+        local previous=s.field.level
+        labelled("do.ascend");assert(s.field.level==previous-1 and ui.mode=="walk")
+    end
+    approach("entrance","r_entry");return_to_bank(s)
+end
+
 local function expedition(s,axis)
     stage="crossing "..axis
     local m=TowerArt.landmarks
     inspect(m.specimen.x,m.specimen.z,"specimen");labelled("loc.routes")
     for i,v in ipairs(Atlas.axes) do if v==axis then choice(i);break end end
     assert(s.field.kind=="frontier",stage.." "..ui.notice)
-    local function approach(id,menu)
-        local p=RealmArt.points[id]
-        -- The central aisle is clear, with the record stands just off to the side.
-        walk(150,ui.z);walk(150,p.z);walk(p.x,p.z);inspect(p.x,p.z,menu)
-    end
     approach("record","r_record");labelled("do.inspect_sky");local field_page=ui.view().body;back()
     approach("threshold","r_gate")
     if axis=="heaven" then labelled("do.offer")
@@ -149,11 +164,33 @@ local function expedition(s,axis)
     approach("record","r_record");labelled("do.inspect_sky");labelled("do.take_proof");back()
     assert(s.field.evidence[axis]);approach("threshold","r_gate")
     if axis=="hell" and s.world.vow=="rescue" then
-        for i=1,3 do labelled("do.descend") end
-        labelled("loc.travellers");labelled("kin."..s.world.kin);assert(s.field.companion);back()
-    end
-    labelled("do.leave_realm");approach("entrance","r_entry");labelled("do.valley");assert(s.field.kind=="valley")
-    stage="return to the bank";assert(not s.life.dead,stage)
+        for i=1,3 do
+            labelled("do.descend");assert(s.field.level==i and ui.mode=="walk",ui.notice)
+            if i==2 then
+                approach("threshold","r_gate");labelled("do.descend");assert(ui.notice==Words["msg.need_imprint"]);back()
+                approach("record","r_record");local page=ui.view()
+                for j,glyph in ipairs(World.glyphs) do
+                    local mark=string.format(Words["passage.impression"],Words["part."..glyph])
+                    if page.body:find(mark,1,true) then
+                        choice(j%3+1);assert(ui.notice==Words["msg.wrong_imprint"])
+                        choice(j);assert(s.field.imprint);break
+                    end
+                end
+                back()
+            end
+            approach("threshold","r_gate")
+        end
+        labelled("loc.travellers");local pass=ui.view().body
+        for i=1,4 do
+            if pass:find(Words["kin."..i],1,true) then
+                labelled("kin."..(i%4+1));assert(ui.notice==Words["msg.stranger"])
+                labelled("kin."..i);break
+            end
+        end
+        assert(s.field.companion);choice(-3);labelled("do.save");back()
+        if test_rescue_leg=="lower" then game.state.playtest_done=true;step() end
+        escort(s)
+    else return_to_bank(s) end
 end
 
 local function follow_loan(s,m)
@@ -178,7 +215,7 @@ local function follow_loan(s,m)
     assert(not Archive.owner(s) and s.manuscript.rubbing)
 end
 
-local function fulfil(s)
+local function outward(s)
     stage="return to the village council"
     local m=TowerArt.landmarks
     back();walk(.95,0);walk(.95,2.65);inspect(0,3.78,"door");labelled("do.depart")
@@ -191,6 +228,10 @@ local function fulfil(s)
     labelled("do.pack_food");labelled("do.pack_food");back()
     local routes={rescue={"hell"},research={"magic","chaos"},rule={"order","mundane"},defend={"heaven","hell"}}
     for _,axis in ipairs(routes[s.world.vow]) do expedition(s,axis) end
+end
+
+local function witness(s)
+    local m=TowerArt.landmarks
     stage="vow evidence and witness"
     walk(-.5,-56);walk(-.5,-40);walk(.1,m.custodian.z+.8);walk(m.custodian.x,m.custodian.z+.8)
     inspect(m.custodian.x,m.custodian.z,"custodian");labelled("loc.delegation")
@@ -204,6 +245,13 @@ local function fulfil(s)
 end
 
 local function journey()
+    if test_rescue_leg=="home" then
+        stage="resume beside the freed traveller"
+        local s=assert(ui.run)
+        assert(s.world.vow=="rescue" and s.field.level==3 and s.field.depth==3 and s.field.imprint and s.field.companion)
+        assert(ui.view().place==Words["passage.3"] and RealmArt.ground(ui.x,ui.z)<-18)
+        escort(s);witness(s);game.state.playtest_done=true;return
+    end
     stage="keepsake"
     assert(not ui.run and ui.mode=="walk")
     choice(-1)
@@ -265,7 +313,7 @@ local function journey()
             back();walk(.9,-.5);walk(.45,-2.65);inspect(0,-3.75,"window");labelled("loc.armillary");labelled("do.predict");back();back()
             walk(1.92,-.35);inspect(3.04,-1.3,"bench")
         end
-        fulfil(s)
+        outward(s);witness(s)
     else compare_batches(s);perform_circle(s,register);choice(-3);assert(ui.mode=="journal" and Notebook.count(s)>=3) end
     game.state.playtest_done=true
 end

@@ -28,10 +28,18 @@ end
 
 function Atlas.install(s)
     Atlas.generate(s.world)
-    if s.field then return end
+    if s.field then
+        local f=s.field
+        if f.level==nil then
+            f.level=f.kind=="realm" and f.axis=="hell" and math.min(3,f.depth or 0) or 0
+            f.depth=f.depth or 0
+            f.imprint=f.depth>=3
+        end
+        return
+    end
     s.field={kind="valley",axis="",packed_water=0,packed_food=0,coat=false,
         observed={},evidence={},stamped={},settled={},opened={},visited={},route_cost=0,trace={},
-        seal=false,offering=false,glyph="",bearing=1,counter=0,depth=0,companion=false,
+        seal=false,offering=false,glyph="",bearing=1,counter=0,level=0,depth=0,imprint=false,companion=false,
         council=0,wards=0,won=false,reproduced=false,ward_charge=0,solar=false,
         weather_read=false,manual=false,samples=0,minutes=0,provenance={}}
     s.opponents={}
@@ -75,7 +83,7 @@ end
 local function cross(s,kind,axis)
     local f=s.field
     f.kind=kind;f.axis=axis or "";f.manual=false;f.offering=false;f.counter=0;f.glyph="";f.bearing=1
-    f.weather_read=false;f.solar=false
+    f.weather_read=false;f.solar=false;f.level=0
     s.outside=true
     if kind=="valley" then s.life.field_temperature=nil
     else
@@ -132,7 +140,7 @@ function Atlas.enter(s)
 end
 
 function Atlas.leave(s)
-    if s.field.kind~="realm" or not s.world.archive.returns[s.field.axis] then return "route_closed",0 end
+    if s.field.kind~="realm" or s.field.level>0 or not s.world.archive.returns[s.field.axis] then return "route_closed",0 end
     local axis=s.field.axis;cross(s,"frontier",axis);log(s,"frontier_return",axis)
     return "frontier_return",150
 end
@@ -191,11 +199,20 @@ function Atlas.act(s,id,v)
         return "gathered",300
     elseif id=="descend" and f.kind=="realm" and f.axis=="hell" then
         if not f.evidence.hell or not s.tools.anchor then return "need_lantern",0 end
-        if f.depth>=3 then return "deepest",0 end
+        if f.level>=3 then return "deepest",0 end
+        if f.level==2 and not f.imprint then return "need_imprint",0 end
         if not Practice.take(s.life,"charge",6000) then return "no_charge",0 end
-        f.depth=f.depth+1;return f.depth==3 and "deepest" or "deep_step",420
+        f.level=f.level+1;f.depth=math.max(f.depth,f.level)
+        return f.level==3 and "deepest" or "deep_step",420
+    elseif id=="ascend" and f.kind=="realm" and f.axis=="hell" and f.level>0 then
+        f.level=f.level-1;return "upper_circle",f.companion and 240 or 150
+    elseif id=="press_seal" and f.kind=="realm" and f.axis=="hell" and f.level==2 then
+        if f.imprint then return "already_copied",0 end
+        if not f.seal or v~=site.sigil then return "wrong_imprint",30 end
+        f.imprint=true;log(s,"sealed_imprint",site.sigil);return "sealed_imprint",120
     elseif id=="recognise" then
-        if f.depth<3 or s.world.vow~="rescue" or not f.seal or f.axis~="hell" or f.kind~="realm" then return "unfinished",0 end
+        if f.level~=3 or s.world.vow~="rescue" or not f.seal or f.axis~="hell" or f.kind~="realm" then return "unfinished",0 end
+        if f.companion then return "already_met",0 end
         if v~=s.world.kin then return "stranger",35 end
         f.companion=true;log(s,"found_kin",tostring(v));return "found_kin",120
     elseif id=="council" then

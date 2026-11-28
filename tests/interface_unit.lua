@@ -2,7 +2,7 @@
 local ui=Interface
 InstrumentArt={build=function()end,sync=function()end}
 local staged={entrance={x=150,z=-171},record={x=148,z=-180},threshold={x=150,z=-190}}
-RealmArt={points=staged,show=function()return staged end,hide=function()end,draw=function()end,
+RealmArt={points=staged,guide=function()end,show=function()return staged end,hide=function()end,draw=function()end,
     ground=function()return -8 end,walkable=function()return true end,update=function()end}
 local saved,pressed,down={}, {}, {}
 local delta_x,delta_z,immersive=0,0,false
@@ -96,8 +96,12 @@ mode("chronicle");mode("delegation");ui.choose(1);assert(s.field.seal)
 mode("satchel");ui.choose(1);mode("routes");ui.choose(2);finish_time();assert(s.field.kind=="frontier" and ui.mode=="walk")
 ui.ray(0,0,0,-1);ui.choose(-1);assert(ui.mode=="r_entry");ui.snapshot();ui.choose(-2)
 mode("r_record");ui.choose(1);ui.choose(2);mode("r_gate");ui.choose(1);assert(s.field.kind=="realm")
-mode("r_record");ui.choose(1);ui.choose(2);mode("r_gate");ui.choose(2);ui.snapshot();ui.choose(1)
-mode("r_gate");ui.choose(3);assert(s.field.kind=="frontier");mode("r_entry");ui.choose(1);finish_time();assert(s.field.kind=="valley")
+mode("r_record");ui.choose(1);ui.choose(2);s.tools.anchor=true;mode("r_gate");ui.choose(1)
+assert(s.field.level==1);mode("r_record");mode("r_gate");ui.choose(1);mode("r_record")
+for i,g in ipairs(World.glyphs) do if g==Atlas.site(s).sigil then ui.choose(i) end end
+mode("r_gate");ui.choose(1);mode("r_gate");ui.choose(1);ui.snapshot();ui.choose(s.world.kin)
+for i=1,3 do mode("r_entry");ui.choose(1) end
+mode("r_gate");ui.choose(2);assert(s.field.kind=="frontier");mode("r_entry");ui.choose(1);finish_time();assert(s.field.kind=="valley")
 for _,axis in ipairs(Atlas.axes) do
     s.field.axis=axis;s.field.kind="frontier";mode("r_record");mode("r_gate");ui.camera();update(.03)
     if axis=="order" then ui.choose(2);ui.snapshot();ui.choose(1) end

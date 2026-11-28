@@ -30,10 +30,11 @@ local sound_for = {new_flame="light_hearth",poured="pour_water",drunk="pour_wate
     planted="greenhouse_work",fine_crop="greenhouse_work",realm_entered="threshold_arrival",frontier_return="threshold_arrival"}
 
 local function region(s) return s and s.field and s.field.kind~="valley" end
-local function set_region(s)
+local function set_region(s,ascending)
     if region(s) then
-        local pts=RealmArt.show(s.field.kind,s.field.axis,s.world.scenery)
-        ui.x,ui.z,ui.yaw=pts.entrance.x,pts.entrance.z,0
+        local pts=RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level)
+        local at=ascending and pts.threshold or pts.entrance
+        ui.x,ui.z,ui.yaw=at.x,at.z,ascending and 180 or 0
     else
         RealmArt.hide()
         local bank=TowerArt.landmarks.specimen
@@ -46,13 +47,14 @@ end
 local function act(name,value)
     local s = ui.run
     s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
-    local was=s.field.kind
+    local was,old_level=s.field.kind,s.field.level
     local origin=ui.mode
     local message, seconds = Campaign.act(s,name,value,900)
     notify(message)
-    if s.field.kind~=was then set_region(s) end
+    local moved=s.field.kind~=was or s.field.level~=old_level
+    if moved then set_region(s,s.field.kind==was and s.field.level<old_level) end
     if s.pending then
-        s.pending.return_to=s.field.kind~=was and "walk" or origin
+        s.pending.return_to=moved and "walk" or origin
         menu("working")
     end
     if message=="vow_kept" then menu("victory") end
@@ -415,7 +417,9 @@ function ui.view()
     for i,item in ipairs(items) do labels[i]=item.text end
     local s=ui.run
     local place=s and (s.outside and t("place."..s.world.village) or t("tower")) or t("bedchamber")
-    if region(s) then place=t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis) end
+    if region(s) then
+        place=s.field.level>0 and t("passage."..s.field.level) or t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis)
+    end
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s.life) or t("dawn"),
         toolbar=ui.mode~="working" and ui.mode~="death" and {back=t("web.back"),journal=t("web.journal"),map=t("web.map"),help=t("web.help")} or nil,
@@ -434,7 +438,7 @@ function ui.init()
     InstrumentArt.build()
     if s and not s.life.dead then
         TowerArt.reveal(s.world.scenery)
-        if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery) end
+        if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level) end
         ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
     end
     menu(s and s.life.dead and "death" or "walk")
@@ -509,6 +513,7 @@ function ui.update(dt)
     TowerArt.update(s and s.life.lit or false,ui.elapsed,s and math.min(1,s.life.pot.mass) or 0.25)
     if s and not s.life.dead and not region(s) then TowerArt.solar(s.world,s.life.seconds) end
     InstrumentArt.sync(s,ui.elapsed)
+    RealmArt.guide(s,ui.x,ui.z,dt)
     if region(s) and RealmArt.update then RealmArt.update(ui.elapsed) end
     ui.wind=ui.wind-dt
     if ui.wind<=0 then

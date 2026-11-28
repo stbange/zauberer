@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- Invoke from the repository root with Lua 5.1. The fixture validates real art
 -- signatures, world-space elevations, route clearance and renderer ownership.
-local before_eng,before_realm,before_world=eng,RealmArt,World
+local before_eng,before_realm,before_world,before_tower=eng,RealmArt,World,TowerArt
 local by_name,entities,assets,lamps={}, {}, {}, {}
 local next_id,spawns,edits=0,0,0
 local sky,fog
@@ -81,4 +81,31 @@ assert(#lamps==2 and lamps[1].color[1]>0)
 RealmArt.hide();assert(next(entities)==nil and next(RealmArt.points)==nil and not RealmArt.walkable(150,-180))
 assert(equal(sky.zenith[1],.16) and equal(fog.fog_density,.003) and lamps[1].color[1]==0 and lamps[2].color[3]==0)
 RealmArt.show('frontier','order');RealmArt.hide();RealmArt.hide()
-eng,RealmArt,World=before_eng,before_realm,before_world
+for seed=1,count do
+    for level=0,3 do
+        local p=RealmArt.show('realm','hell',seed,level)
+        assert(RealmArt.show('realm','hell',seed,level)==p)
+        assert(equal(p.entrance.y,-8-level*3.4))
+        assert(named('land').shape:find(level>0 and ('hell-circle-'..level..'.glb') or 'hell-land.glb',1,true))
+        assert((named('traveller_3')~=nil)==(level==3))
+        cross(p.entrance.x,p.entrance.z,150,p.record.z);cross(150,p.record.z,p.record.x,p.record.z)
+        cross(150,p.record.z,p.threshold.x,p.threshold.z)
+        cross(p.threshold.x,p.threshold.z,150,p.entrance.z)
+    end
+end
+TowerArt={landmarks={custodian={x=4,z=-32}},ground=function()return -5.72 end,walkable=function()return true end}
+local rescued={field={kind='realm',companion=true},world={kin=3},life={},outside=true}
+RealmArt.guide(rescued,150,-188,.016)
+assert(not named('traveller_3') and named('traveller_1'))
+local guide=assert(by_name.returning_traveller)
+assert(guide.shape:find('traveller-3.glb',1,true) and guide.y<-18)
+for frame=1,240 do RealmArt.guide(rescued,150,-188+frame/36,1/60) end
+assert(guide.z>-184 and guide.z<-181)
+local p=RealmArt.show('realm','hell',42,2);RealmArt.guide(rescued,p.entrance.x,p.entrance.z,.016)
+assert(equal(guide.y,RealmArt.ground(guide.x,guide.z)))
+RealmArt.hide();rescued.field.kind='valley';RealmArt.guide(rescued,4,-32,.1);assert(equal(guide.y,-5.72))
+rescued.field.won=true;RealmArt.guide(rescued,4,-32,.1);assert(equal(guide.x,3.05))
+rescued.outside=false;RealmArt.guide(rescued,0,0,.1);assert(equal(guide.x,-1.32) and guide.y==0)
+rescued.field.kind='realm';RealmArt.guide(rescued,0,0,.1);assert(not by_name.returning_traveller)
+RealmArt.guide(nil,0,0,.1)
+eng,RealmArt,World,TowerArt=before_eng,before_realm,before_world,before_tower

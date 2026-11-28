@@ -97,6 +97,7 @@ function Notebook.reading(entry,t)
     elseif entry.kind=="chart_copied" then return t("charter."..value)
     elseif entry.kind=="predicted" then return string.format(t("note.hour"),tonumber(value))
     elseif entry.kind=="found_kin" then return string.format(t("note.person"),t("kin."..value))
+    elseif entry.kind=="sealed_imprint" then return string.format(t("passage.impression"),t("part."..value))
     elseif entry.kind=="seal_given" or entry.kind=="vow_kept" then return string.format(t("note.vow"),t("vow."..value..".name"))
     elseif entry.kind=="frontier_reached" or entry.kind=="road_home" or entry.kind=="frontier_return" or entry.kind=="field_measured" then
         return string.format(t("notes.region"),t("frontier."..value))

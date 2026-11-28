@@ -37,10 +37,22 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     end
     function m.r_entry()
         local f=ui.run.field
+        if f.level>0 then return t("loc.r_entry"),t("passage.return"),{action("ascend")} end
         return t("loc.r_entry"),t("return.body"),{f.kind=="realm" and action("back_realm","do.leave_realm") or action("valley")}
     end
     function m.r_record()
         local s=ui.run;local f,site=s.field,Atlas.site(s)
+        if f.level>0 then
+            local opts={}
+            local text=t("passage.read."..f.level)
+            if f.level==2 then
+                text=text.."\n"..fmt("passage.impression",t("part."..site.sigil))
+                for _,glyph in ipairs(World.glyphs) do
+                    local sign=glyph;opts[#opts+1]=button(fmt("passage.press",t("part."..sign)),function() act("press_seal",sign) end)
+                end
+            end
+            return t("passage."..f.level),text,opts
+        end
         local a=site.influence
         local prose=fmt("field.read",report(s),site.km,site.baseline,a[1],a[2],a[3],site.dated,t("person."..site.person),t("faction."..site.faction))
         local opts={action("field_note","do.inspect_sky")}
@@ -53,7 +65,11 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     function m.r_gate()
         local s=ui.run;local f=s.field
         if f.kind=="realm" and f.axis=="hell" then
-            return t("loc.r_gate"),fmt("deep.read",f.depth),{action("descend"),link("travellers"),action("back_realm","do.leave_realm")}
+            local opts={}
+            if f.level<3 then opts[#opts+1]=action("descend")
+            elseif not f.companion then opts[#opts+1]=link("travellers") end
+            if f.level==0 then opts[#opts+1]=action("back_realm","do.leave_realm") end
+            return t(f.level>0 and "passage."..f.level or "loc.r_gate"),fmt("deep.read",f.level)..(f.level>0 and "\n"..t("passage.read."..f.level) or ""),opts
         end
         if f.kind=="realm" then return t("loc.r_gate"),report(s),{action("back_realm","do.leave_realm")} end
         local opts={action("threshold","do.enter_gate")}
@@ -71,7 +87,7 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     function m.travellers()
         local opts={}
         for i=1,4 do local id=i;opts[i]=button(t("kin."..i),function() act("recognise",id) end) end
-        return t("loc.travellers"),"",opts
+        return t("loc.travellers"),lead(ui.run),opts
     end
     function m.delegation()
         local s=ui.run;local opts={action("petition")}
