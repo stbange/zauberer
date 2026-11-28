@@ -27,10 +27,32 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
     function m.herbarium()
         local w=ui.run.works
         local b=w.beds[w.bed]
-        return t("loc.herbarium"),fmt("herbarium.read",w.bed,t(b.seeded and "growing" or "fallow"),b.moisture*1000,
-            b.growth,b.stress/3600,t(w.shade and "shade.on" or "shade.off"),w.specimen,w.age/3600),{
+        local text=fmt("herbarium.read",w.bed,t(b.seeded and "herb."..b.species or "fallow"),b.moisture*1000,
+            b.growth,b.stress/3600,t(b.shaded and "shade.on" or "shade.off"),#w.samples)
+        if b.seeded then
+            local crop=CraftCatalog.herbs[b.species]
+            text=text.."\n"..fmt("garden.ledger",b.root_c or ui.run.life.room,b.wet_h,crop.establish_h,crop.threshold,b.light_h,b.frost_h,Herbs.origin(b.origin,t))
+        end
+        return t("loc.herbarium"),text,{
             action("bed_pick"),action("plant"),action("irrigate"),action("shade"),action("reap"),
-            action("press","do.press_rune","rune"),action("press","do.press_enchant","enchant")}
+            action("press","do.press_rune","rune"),action("press","do.press_enchant","enchant"),
+            action("plant","do.silverfrond","silverfrond"),link("drawers"),action("tend_hour")}
+    end
+    function m.drawers()
+        local s,w=ui.run,ui.run.works
+        local sample=Herbs.sample(s)
+        local text=sample and fmt("garden.sample",w.drawer,#w.samples,t("herb."..sample.species),t(sample.grade),
+            sample.count,Herbs.vitality(sample)*100,Herbs.origin(sample.origin,t),sample.age/3600,sample.sealed/3600) or t("msg.no_specimen")
+        return t("loc.drawers"),text,{action("drawer"),action("split_sample"),action("press","do.press_rune","rune"),
+            action("press","do.press_enchant","enchant"),action("compost")}
+    end
+    function m.plates()
+        local s,w=ui.run,ui.run.works;local plate=w.plates[w.plate]
+        local sample=Herbs.sample(s)
+        local text=fmt("plates.read",w.plate,plate.v,Herbs.resistance(plate)/1000,(plate.remaining or 0)/60,
+            sample and t("herb."..sample.species) or t("blank"),sample and Herbs.vitality(sample)*100 or 0)
+        if w.plate_reading then text=text.."\n"..Notebook.reading(w.plate_reading,t) end
+        return t("loc.plates"),text,{action("plate_pick"),action("drawer"),action("coat_plate"),action("test_plates")}
     end
     function m.workshop()
         return t("loc.workshop"),t("workshop.read"),{link("fabricate"),link("tools"),link("herbarium"),link("summon"),link("controller")}
@@ -40,7 +62,7 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
         return t("loc.fabricate"),fmt("fabricate.read",t("material."..w.substrate),
             t(w.glyph=="" and "blank" or "part."..w.glyph),t("part."..(w.part=="" and "none" or w.part)),w.wear,w.cell/1000),{
             action("substrate","do.clay","clay"),action("substrate","do.copper","copper"),link("inscribe"),
-            action("assemble","do.build_drive","drive"),action("assemble","do.build_lift","lift"),action("cell"),action("repair")}
+            action("assemble","do.build_drive","drive"),action("assemble","do.build_lift","lift"),action("cell"),action("repair"),link("plates")}
     end
     function m.inscribe() return t("loc.inscribe"),"",value("glyph",World.glyphs,"part.") end
     function m.tools()
@@ -71,6 +93,7 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
         local press=Workshop.law(s,"preserve")
         return t("loc.patternbook"),fmt("papers.read",t("part."..Workshop.law(s,"lift").sign),
             t("part."..Workshop.law(s,"drive").sign),t("part."..press.sign),t("discipline."..press.art),
-            t("spirit."..s.world.spirit),t("part."..Workshop.law(s,"invite").sign)),{action("read_name")}
+            t("spirit."..s.world.spirit),t("part."..Workshop.law(s,"invite").sign)).."\n\n"..
+            fmt("garden.papers",t("part."..Workshop.law(s,"seal_cell").sign)),{action("read_name")}
     end
 end

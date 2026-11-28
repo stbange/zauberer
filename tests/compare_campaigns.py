@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 EXPECTED={"bench-42","expedition-42","expedition-1234567","rescue-7201",
-          "rule-9078","research-10955","defend-12832","lamplighter","hearth-42","care-42","road-42"}
+          "rule-9078","research-10955","defend-12832","lamplighter","hearth-42","care-42","road-42","garden-42"}
 
 
 def records(directory):

@@ -5,12 +5,16 @@ CraftCatalog={
         clay={cycles=8,charge=72000},
         copper={cycles=24,charge=216000}
     },
-    emberseed={threshold=14,water_kg=.2,base_c=2},
+    herbs={
+        emberseed={threshold=108,establish_h=24,water_kg=.20,base_c=2,cap_c=23,frost_c=-2,half_h=24},
+        silverfrond={threshold=32,establish_h=12,water_kg=.15,base_c=-1,cap_c=15,frost_c=-5,half_h=3}
+    },
     lift={stroke_kg=.25,height_m=8,efficiency=.40},
     laws={
         {family="drive",target="bellows",watts=8,reach_mm=0,targeting="linkage",onset_s=1,duration_s=900,art="rune"},
         {family="invite",target="keeper",watts=12,reach_mm=1000,targeting="boundary",onset_s=60,duration_s=3600,art="summon"},
-        {family="lift",target="well",watts=16,reach_mm=8000,targeting="linkage",onset_s=2,duration_s=3600,art="artifact"}
+        {family="lift",target="well",watts=16,reach_mm=8000,targeting="linkage",onset_s=2,duration_s=3600,art="artifact"},
+        {family="seal_cell",target="test_plate",watts=0,reach_mm=0,targeting="contact",onset_s=60,duration_s=3600,art="enchant"}
     }
 }
 function CraftCatalog.extend(world)

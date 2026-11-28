@@ -95,6 +95,14 @@ function Notebook.reading(entry,t)
     elseif entry.kind=="archive_claim" then return string.format(t("archive.claim_note"),t("rival."..value))
     elseif entry.kind=="archive_rubbing" then return string.format(t("archive.copy_note"),Archive.source_label(value,t))
     elseif entry.kind=="chart_copied" then return t("charter."..value)
+    elseif entry.kind=="plate_coated" then
+        return string.format(t("plates.film"),entry.plate,t(entry.grade),Herbs.origin(value,t),entry.quality*100)
+    elseif entry.kind=="sealed" and entry.origin then return t("herb."..value).." · "..t(entry.grade).." · "..Herbs.origin(entry.origin,t)
+    elseif entry.kind=="plate_reading" then
+        return string.format(t("plates.result"),t(entry.a_grade),100*entry.a_live,entry.a_ohm/1000,entry.a,
+            t(entry.b_grade),100*entry.b_live,entry.b_ohm/1000,entry.b)
+    elseif entry.degree then
+        return string.format(t("garden.harvest"),t("herb."..value),t(entry.grade),Herbs.origin(entry.origin,t),entry.degree,entry.dry,entry.frost)
     elseif entry.kind=="trail_forecast" then
         return string.format(t("road.prediction"),t("frontier."..value),entry.shadow,entry.hour,entry.altitude)
     elseif entry.metres and (entry.kind=="road_home" or entry.kind=="frontier_reached" or entry.kind=="cairn_reached" or entry.kind=="lost_on_road") then

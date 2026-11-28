@@ -1,6 +1,5 @@
 -- Household tools use the same water, oats, wood, charge and body state as hand work.
 Workshop={}
-local function bed() return {seeded=false,moisture=0,growth=0,stress=0} end
 
 function Workshop.install(s)
     CraftCatalog.extend(s.world)
@@ -8,14 +7,14 @@ function Workshop.install(s)
     if s.works then
         s.works.heat_source=s.works.heat_source or "wood"
         s.works.primed=s.works.primed or 0;s.works.delay=s.works.delay or 0
-        return
+        Herbs.install(s);return
     end
-    s.works={beds={bed(),bed()},bed=1,shade=false,specimen=0,age=0,sealed=0,
+    s.works={
         substrate="clay",glyph="",part="",wear=0,cell=0,well=2,pump=false,autoheat=false,cutoff=12,
         heat_source="wood",primed=0,delay=0,linkage=true,pressure=0,stroke_seconds=0,drive_seconds=0,hourglass=0,
         address=false,invited=false,term="water",contract=0,name="",boundary="",
         attendance=false,daily_meals=0,delivered=0,ledger=false}
-    s.version=2
+    Herbs.install(s);s.version=2
 end
 
 function Workshop.law(s,family)
@@ -106,23 +105,7 @@ function Workshop.elapse(s,dt)
             s.life.ritual_seconds=law.duration_s;s.life.ritual_watts=law.watts
         end
     end
-    local reading
-    for _,plant in ipairs(w.beds) do
-        if plant.seeded then
-            reading=reading or Sky.read(s.world,s.life.seconds-dt/2)
-            local light=math.max(0,math.sin(math.rad(reading.altitude)))
-            local warm=math.max(0,math.min(23,s.life.room)-CraftCatalog.emberseed.base_c)
-            if plant.moisture>.01 then plant.growth=plant.growth+dt/3600*warm*light*(w.shade and .2 or 1)*(s.life.shutters and .08 or 1)
-            else plant.stress=plant.stress+dt end
-            plant.moisture=math.max(0,plant.moisture-dt*(1+light)/100000)
-        end
-    end
-    local protected=math.min(w.sealed,dt)
-    w.sealed=w.sealed-protected
-    if w.specimen>0 then
-        local unsealed=dt-protected
-        w.age=w.age+unsealed*(s.life.room>15 and 1.6 or 1)
-    end
+    Herbs.elapse(s,dt)
     w.stroke_seconds=math.max(0,w.stroke_seconds-dt)
     if w.drive_seconds>0 and w.linkage then
         local run=math.min(dt,w.drive_seconds,w.cell/8)
@@ -149,30 +132,9 @@ end
 local function record(s,id) Practice.note(s,id);return id end
 function Workshop.act(s,action,value)
     local w,b=s.works,s.life
-    local plant=w.beds[w.bed]
-    if action=="bed_pick" then w.bed=3-w.bed;return "bed_picked",0
-    elseif action=="plant" then
-        if plant.seeded or not Lab.material(s,"emberseed") then return "not_ready",0 end
-        plant.seeded=true;return "planted",180
-    elseif action=="irrigate" then
-        if not Practice.take(s.stock,"water",CraftCatalog.emberseed.water_kg) then return "empty",0 end
-        plant.moisture=math.min(.5,plant.moisture+CraftCatalog.emberseed.water_kg);return "watered",40
-    elseif action=="shade" then w.shade=not w.shade;return "shade_set",4
-    elseif action=="reap" then
-        if plant.growth<CraftCatalog.emberseed.threshold then return "immature",0 end
-        local high=plant.stress<3600
-        local key=high and "emberseed_fine" or "emberseed"
-        Lab.receive(s,key,2,"garden");w.specimen=w.specimen+1;w.age=0;w.beds[w.bed]=bed()
-        return record(s,high and "fine_crop" or "common_crop"),120
-    elseif action=="press" then
-        if w.specimen<1 then return "no_specimen",0 end
-        local law=Workshop.law(s,"preserve")
-        if value~=law.art or w.glyph~=law.sign then return "no_impression",25 end
-        if w.age>=86400 then return "spoiled",0 end
-        if not Practice.take(s.life,"charge",1200) then return "no_charge",0 end
-        w.sealed=law.duration_s;s.discoveries.preserve=true
-        return record(s,"sealed"),law.onset_s
-    elseif action=="substrate" then w.substrate=value;return "prepared",10
+    local botanical,elapsed=Herbs.act(s,action,value)
+    if botanical then return botanical,elapsed end
+    if action=="substrate" then w.substrate=value;return "prepared",10
     elseif action=="glyph" then w.glyph=value;return "scribed",45
     elseif action=="assemble" then
         local law=Workshop.law(s,value)

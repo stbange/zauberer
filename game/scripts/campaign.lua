@@ -211,7 +211,7 @@ function Campaign.act(s, action, value, limit)
         if s.trip > (s.last_harvest or 0) then
             Lab.receive(s,"emberseed_fine",1,"bank");Lab.receive(s,"frostsalt_fine",1,"bank")
             stock.binder=stock.binder+1; s.last_harvest=s.trip; msg,seconds="gathered",900
-            s.works.specimen=s.works.specimen+1; s.works.age=0
+            Herbs.store(s,"emberseed","fine","bank",1)
         end
     elseif action == "charge" then
         if Practice.take(stock,"wood",1) then b.charge=b.charge+810000; msg,seconds="charged",180 end

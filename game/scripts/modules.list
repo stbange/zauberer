@@ -10,6 +10,7 @@ scripts/archive.lua
 scripts/life.lua
 scripts/lab.lua
 scripts/practice.lua
+scripts/herbs.lua
 scripts/workshop.lua
 scripts/campaign.lua
 scripts/notebook.lua

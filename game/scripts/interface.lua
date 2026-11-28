@@ -63,7 +63,7 @@ local function act(name,value)
     if message=="vow_kept" then menu("victory") end
     local sound = sound_for[message]
     if sound and Sounds[sound] then eng.audio.play(Sounds[sound]) end
-    if seconds > 0 or message=="terms_set" or message=="address_set" or message=="bed_picked" then commit() end
+    if seconds > 0 or message=="terms_set" or message=="address_set" or message=="bed_picked" or message=="plate_selected" or message=="drawer_selected" then commit() end
     if s.life.dead then menu("death") end
 end
 
@@ -323,7 +323,7 @@ end
 function menus.door() return t("loc.door"),t("door.body"),{button(t("do.depart"),function() travel(true) end),link("satchel")} end
 function menus.entrance() return t("loc.entrance"),t("entrance.body"),{button(t("do.return"),function() travel(false) end)} end
 function menus.bridge() return t("loc.bridge"),t("village.road"),{ui.shelf_link("bridge")} end
-function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather"),link("routes"),link("satchel"),link("circle"),ui.shelf_link("bank")} end
+function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather"),link("routes"),link("satchel"),link("circle"),ui.shelf_link("bank"),action("divide_rhizome")} end
 function menus.custodian()
     local s=ui.run
     local body=t("village.keeper").."\n"..t("village.ledger").."\n"..fmt("archive.where_tool",Archive.source_label(s.world.archive.condenser,t))
@@ -393,7 +393,7 @@ end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
     samples="alchemy",thermal="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
-    armillary="window",herbarium="window",workshop="bench",fabricate="workshop",inscribe="fabricate",
+    armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
     routes="specimen",scout_routes="routes",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
     reorder="spell",move_part="reorder",compare="journal"}

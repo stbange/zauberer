@@ -72,6 +72,27 @@ def scout_road(binary, web, seed, profile, witness_dir):
     print(f"Halfway cairn · safe retreat {retreat['net_metres']} m · fatal retreat {loss['net_metres']} m.", flush=True)
 
 
+def winter_garden(binary, web, seed, profile, witness_dir):
+    trial = profile / "garden"
+    shutil.copytree(profile / "saves", trial / "saves")
+    fixture = field_fixture("garden_journey.lua")
+    script = trial / "garden_journey.lua"
+    for stage in ("plant", "measure", "grow"):
+        script.write_text(f'garden_stage="{stage}"\n' + fixture, encoding="utf-8")
+        run_script(binary, web, seed, script, trial, "10000")
+    storage = saved_record(trial / "saves", "garden_trial")
+    crop = saved_record(trial / "saves", "garden_crop")
+    assert storage["id"] == crop["id"]
+    assert storage["fresh_pct"] > storage["open_pct"] and storage["protected_mv"] > storage["open_mv"]
+    assert storage["protected_origin"] == storage["open_origin"] == "bank"
+    assert crop["origin"] == "garden" and crop["frost_minutes"] > 30 and crop["grade"] == "common"
+    assert crop["sun_degree_deci"] > 2 * crop["shade_degree_deci"] and crop["film_mv"] > crop["bare_mv"]
+    if witness_dir:
+        evidence = {"storage": storage, "crop": crop}
+        (witness_dir / f"garden-{seed}.json").write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
+    print(f"Silverfrond · sealed {storage['protected_mv']} mV · open {storage['open_mv']} mV · home-grown {crop['film_mv']} mV.", flush=True)
+
+
 def hand_care(binary, web, seed, profile, witness_dir):
     trial = profile / "hand_care"
     shutil.copytree(profile / "saves", trial / "saves")
@@ -138,6 +159,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             hearth_night(binary, web, seed, profile, witness_dir)
             hand_care(binary, web, seed, profile, witness_dir)
             scout_road(binary, web, seed, profile, witness_dir)
+            winter_garden(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

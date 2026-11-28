@@ -100,6 +100,13 @@ s.works.part="drive";s.works.linkage=true;s.works.drive_seconds=90;s.works.cell=
 InstrumentArt.sync(s,12.8)
 assert(object("drive_frame") and object("drive_wheel").pitch>0 and object("bellows_arm").sy<1)
 s.works.cell=0;InstrumentArt.sync(s,12.9);assert(object("drive_wheel").pitch==0)
+s.works.beds={{species="silverfrond",seeded=true,shaded=true,growth=5,stress=0,frost_h=0},{seeded=false}}
+InstrumentArt.sync(s,13)
+local crop=object("crop_1");local size=crop.sx;local mat=crop.mat
+assert(object("seed_tray_2") and object("sill_shade_1") and object("test_plate_2") and not object("crop_2"))
+s.works.beds[1].growth=33;s.works.beds[1].frost_h=1;s.works.beds[1].shaded=false
+InstrumentArt.sync(s,13);assert(crop.sx>size and crop.mat~=mat and not object("sill_shade_1"))
+s.works.beds[1].species="emberseed";InstrumentArt.sync(s,13);assert(crop.mesh:find("living-emberseed",1,true))
 InstrumentArt.sync(nil,13)
 assert(not object("condenser") and not object("charge") and not object("product"))
 assert(not object("cut_1") and not object("glyph_1") and not object("anchor") and not object("drive_wheel"))

@@ -5,7 +5,7 @@ InstrumentArt = {}
 
 local root = "assets/workbench/"
 local meshes, objects, chalk = {}, {}, {}
-local paint, hardware, glass, flame_paint, stroke, previous, last_lit, last_stroke, last_cut, drip_at
+local paint, hardware, glass, wilted, flame_paint, stroke, previous, last_lit, last_stroke, last_cut, drip_at
 local circuit = {color={0.042,0.38,0.30,1}, emissive={0.014,0.82,0.56}, roughness=0.29, cast_shadow=false}
 local glyphs = {source=true, gate=true, ["return"]=true}
 local pewter={color={.23,.24,.22,1},metallic=.60,roughness=.47,cast_shadow=true}
@@ -75,6 +75,7 @@ function InstrumentArt.build()
     if paint then return end
     local atlas = texture("surface-atlas")
     paint = {tex=atlas, roughness=0.77, cast_shadow=true}
+    wilted = {tex=atlas,color={.72,.55,.28,1},roughness=.92,cast_shadow=true}
     hardware = {tex=atlas, metallic=0.58, roughness=0.40, cast_shadow=true}
     glass = {color={0.66,0.84,0.82,0.19}, roughness=0.11, cast_shadow=false}
     flame_paint = {color={0.97,0.47,0.06,1}, emissive={1.75,0.51,0.033}, cast_shadow=false}
@@ -171,8 +172,25 @@ local function vessels(batch, stage)
     contents("product", 2.736, 0.997, -0.836, 0.028, 0.099, product, blue and fluid.clear or fluid.mixed)
 end
 
+local function garden(works)
+    for i=1,2 do
+        local x=-.72+(i-1)*.57
+        place("seed_tray_"..i,"window-seed-tray",paint,x,.733,-3.91)
+        place("test_plate_"..i,"dielectric-plate",hardware,3.35,.955,-.30-(i-1)*.22)
+        local p=works and works.beds and works.beds[i]
+        if p and p.seeded then
+            local scale=.20+.80*math.min(12,math.floor(12*p.growth/CraftCatalog.herbs[p.species].threshold))/12
+            place("crop_"..i,"living-"..p.species,(p.stress>=3600 or p.frost_h>=.5) and wilted or paint,
+                x,.837,-3.91,0,scale,scale,scale)
+        else remove("crop_"..i) end
+        if p and p.shaded then place("sill_shade_"..i,"sill-shade",paint,x,.733,-3.91)
+        else remove("sill_shade_"..i) end
+    end
+end
+
 function InstrumentArt.sync(s, elapsed)
     elapsed = elapsed or 0
+    garden(s and s.works)
     local vessel=Practice.vessel
     place("test_glass","liquid-column",glass,vessel.x,vessel.y,vessel.z,0,.051,1.10,.051)
     contents("test_water",vessel.x,vessel.y+.002,vessel.z,vessel.radius,.105,s and s.kettle and s.kettle.mass,fluid.water)

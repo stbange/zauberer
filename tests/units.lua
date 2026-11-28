@@ -148,6 +148,7 @@ assert(Notebook.still_clue(s,tr));assert(Notebook.circle_clue(s,tr));assert(Note
 dofile("tests/circle_unit.lua")
 dofile("tests/lab_unit.lua")
 dofile("tests/workshop_unit.lua")
+dofile("tests/herb_unit.lua")
 dofile("tests/thermal_unit.lua")
 dofile("tests/care_unit.lua")
 dofile("tests/checkpoint_unit.lua")
