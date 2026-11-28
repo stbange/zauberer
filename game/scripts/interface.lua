@@ -450,6 +450,13 @@ for _,pack in ipairs(Packs.ordered) do
 end
 
 function ui.choose(index)
+    local job=RealmArt.transfer
+    if job then
+        if job.failed and (index==1 or index==-7) then
+            job.failed=false;job.attempt=job.attempt+1;return true
+        end
+        return false
+    end
     if ui.run and ui.run.pending then return false end
     if index==-2 then
         if ui.mode=="death" then return false end
@@ -474,6 +481,14 @@ function ui.choose(index)
 end
 
 function ui.view()
+    local job=RealmArt.transfer
+    if job then
+        local s=ui.run
+        return {mode="terrain",panel=true,place=t("terrain.parish"),title=t("terrain.title"),
+            body=t(job.failed and "terrain.failed" or "terrain.loading"),options=job.failed and {t("web.retry")} or {},
+            focus=1,notice="",status=progress(s),alive=not s.life.dead,revision=s.rev,checkpoint_slot=ui.saved_slot,
+            terrain={names=job.names,attempt=job.attempt,failed=job.failed,invalid=job.invalid}}
+    end
     local title,body,items,map=menus[ui.mode]()
     local labels={}
     for i,item in ipairs(items) do labels[i]=item.text end
@@ -511,6 +526,7 @@ function ui.init()
     end
     menu(s and s.life.dead and "death" or "walk")
     eng.xr.set_mode("first_person")
+    if s and not s.life.dead and s.field.companion then RealmArt.guide(s,ui.x,ui.z,0) end
     ui.camera()
 end
 
@@ -536,7 +552,7 @@ function ui.camera()
 end
 
 function ui.look(dx,dy)
-    if ui.mode~="walk" then return end
+    if ui.mode~="walk" or RealmArt.transfer then return end
     ui.yaw=ui.yaw-dx
     ui.pitch=math.max(-80,math.min(80,ui.pitch-dy))
 end
@@ -552,6 +568,7 @@ function ui.ray(x,z,dx,dz)
 end
 
 function ui.update(dt)
+    if RealmArt.transfer then return end
     ui.elapsed=ui.elapsed+dt
     local s=ui.run
     if s and s.pending then

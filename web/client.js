@@ -8,6 +8,9 @@ let language = {}, ready = false, current = null, previous = "", flushChain = Pr
 let failure = false, muted = false, graphicsLost = false;
 let checkpointProfile = () => {};
 const lifetime = new AbortController();
+const realmRoot = "game/assets/realms/visual/";
+const realmPaths = new Map();
+let transferTicket = "";
 const word = key => language[key] || key;
 const game = (name, type, types, args) => Module.ccall(name,type,types,args);
 
@@ -53,7 +56,7 @@ function refresh() {
     byId("field").hidden = s.panel;
     byId("reticle").hidden = s.panel;
     byId("touch-use").hidden = !coarse || s.panel || !s.options.length;
-    const busy = s.mode === "working";
+    const busy = s.mode === "working" || s.mode === "terrain";
     byId("map").hidden = byId("journal").hidden = !s.alive || busy;
     byId("help").hidden = byId("back").hidden = busy || s.mode === "death";
     const chart=byId("survey-map");
@@ -67,6 +70,8 @@ function refresh() {
     setButtons(byId("choices"),s.panel?s.options:[],s.focus);
     setButtons(byId("field-choices"),s.panel?[]:s.options,0);
     if (opened) byId("folio").scrollTop = 0;
+    if (s.terrain && !s.terrain.failed) requestTerrain(s.terrain);
+    else if (!s.terrain) transferTicket = "";
     if (s.panel && document.pointerLockElement === canvas) document.exitPointerLock();
 }
 function keyChoice(event) {
@@ -144,18 +149,58 @@ async function fetchOK(relative) {
     if(!response.ok) throw new Error(relative+" ("+response.status+")");
     return response;
 }
-async function loadFiles() {
-    const manifest=await (await fetchOK("manifest.json")).json();
-    let cursor=0, done=0;
-    await Promise.all(Array.from({length:8},async()=>{
-        while(cursor<manifest.files.length) {
-            const path=manifest.files[cursor++];
-            const data=new Uint8Array(await (await fetchOK(path)).arrayBuffer());
-            Module.FS.mkdirTree("/"+path.slice(0,path.lastIndexOf("/")));
-            Module.FS.writeFile("/"+path,data);
-            byId("progress").value=++done/manifest.files.length;
-        }
+async function installFile(path,existing) {
+    const data=existing || new Uint8Array(await (await fetchOK(path)).arrayBuffer());
+    if (lifetime.signal.aborted || graphicsLost) throw new Error("Page suspended");
+    Module.FS.mkdirTree("/"+path.slice(0,path.lastIndexOf("/")));
+    Module.FS.writeFile("/"+path,data);
+}
+async function together(paths,load) {
+    let cursor=0;
+    const results=await Promise.allSettled(Array.from({length:Math.min(8,paths.length)},async()=>{
+        while(cursor<paths.length) await load(paths[cursor++]);
     }));
+    const failed=results.find(result=>result.status==="rejected");
+    if (failed) throw failed.reason;
+}
+async function loadFiles(startupData) {
+    const manifest=await (await fetchOK("manifest.json")).json();
+    const deferred=new Set(manifest.realm_models || []);
+    for(const path of manifest.files){
+        if(path.startsWith(realmRoot) && path.endsWith(".glb"))
+            realmPaths.set(path.slice(realmRoot.length,-4),path);
+    }
+    const first=manifest.files.filter(path=>!deferred.has(path));
+    let done=0;
+    await together(first,async path=>{
+        await installFile(path,startupData.get(path));
+        byId("progress").value=++done/first.length;
+    });
+    Module._za_set_realm_streaming(deferred.size>0 ? 1 : 0);
+}
+async function requestTerrain(job) {
+    const ticket=JSON.stringify([job.names,job.attempt]);
+    if (ticket===transferTicket) return;
+    transferTicket=ticket;
+    const fs=Module.FS;
+    try {
+        if (job.invalid) {
+            const damaged=realmPaths.get(job.invalid);
+            if (damaged && fs.analyzePath("/"+damaged).exists) fs.unlink("/"+damaged);
+        }
+        await together(job.names,async name=>{
+            const path=realmPaths.get(name);
+            if (!path) throw new Error("Unlisted realm model "+name);
+            if (!fs.analyzePath("/"+path).exists) await installFile(path);
+        });
+        if (ready && !lifetime.signal.aborted && !graphicsLost) Module._za_realm_models_ready(1);
+    } catch(error) {
+        if (ready && !lifetime.signal.aborted && !graphicsLost) {
+            console.warn("[Zauberer]",error.message);
+            Module._za_realm_models_ready(0);
+        }
+    }
+    if (ready && ticket===transferTicket) refresh();
 }
 function encodeSave(bytes) {
     let text="";
@@ -296,15 +341,22 @@ new MutationObserver(fitFlatView).observe(canvas,{attributes:true,attributeFilte
 
 async function boot() {
     try {
-        const catalogs=await (await fetchOK("game/locales/catalogs.list")).text();
+        const startupData=new Map();
+        async function readText(path) {
+            const bytes=new Uint8Array(await (await fetchOK(path)).arrayBuffer());
+            startupData.set(path,bytes);
+            return new TextDecoder().decode(bytes);
+        }
+        const catalogs=await readText("game/locales/catalogs.list");
         const first=catalogs.split(/\r?\n/).map(line=>line.trim()).find(line=>line && !line.startsWith("#"));
-        language=await (await fetchOK("game/"+first)).json();
+        language=JSON.parse(await readText("game/"+first));
         document.querySelectorAll("[data-key]").forEach(el=>el.textContent=word(el.dataset.key));
         byId("load-label").textContent=word("web.loading");
         if(!navigator.locks) throw new Error(word("web.storage"));
         await navigator.locks.request("zauberer.profile",{ifAvailable:true},async lock=>{
             if(!lock){report(word("web.locked"));return}
-            await loadFiles();
+            await loadFiles(startupData);
+            startupData.clear();
             if (lifetime.signal.aborted) return;
             checkpointProfile=await mountProfile();
             if (lifetime.signal.aborted || graphicsLost) return;

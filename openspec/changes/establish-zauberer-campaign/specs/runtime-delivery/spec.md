@@ -15,6 +15,18 @@ Zauberer SHALL use the C11 SDL3 and OpenGL engine from `stbange/engine` under `e
 - **WHEN** a modder changes a shipped Lua effect's duration and replaces a texture and sound, then starts a fresh campaign with those files on native or web
 - **THEN** the changes are visible and audible while the native executable or WebAssembly module retains the same checksum.
 
+#### Scenario: Open the tower before visiting a realm
+
+- **WHEN** a browser opens a new mage’s tower
+- **THEN** the opening can be played while the artwork listed for distant sites stays on the server.
+- **AND** resuming inside a realm requests the shared and local models needed at the saved position.
+
+#### Scenario: A model download is interrupted
+
+- **WHEN** a committed expedition encounters an unavailable or unreadable model
+- **THEN** the game preserves the location, journal, provisions and paid travel time while the player retries.
+- **AND** retrying by touch or controller, or reloading the page on the journey, reaches the same destination with the same campaign outcome as an installation holding all assets locally.
+
 ### Requirement: First-person cross-platform controls and rendering
 
 Windows, Linux and macOS SHALL run a native first-person 3D game. Emscripten web SHALL provide the same game with automatically enabled touch controls on mobile devices and optional stereoscopic WebXR on supported devices. All inputs SHALL operate the same workbench, casting and ritual actions.

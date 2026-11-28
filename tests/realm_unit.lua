@@ -125,4 +125,30 @@ rescued.field.won=true;RealmArt.guide(rescued,4,-32,.1);assert(equal(guide.x,3.0
 rescued.outside=false;RealmArt.guide(rescued,0,0,.1);assert(equal(guide.x,-1.32) and guide.y==0)
 rescued.field.kind='realm';RealmArt.guide(rescued,0,0,.1);assert(not by_name.returning_traveller)
 RealmArt.guide(nil,0,0,.1)
+RealmArt.hide()
+dofile('game/scripts/realm_art.lua')
+RealmArt.streaming=true
+local site=RealmArt.show('realm','hell',5,3)
+local job=assert(RealmArt.transfer)
+local shape_count={}
+for _,shape in ipairs(job.names) do assert(not shape_count[shape]);shape_count[shape]=true end
+assert(shape_count['hell-circle-3'] and shape_count['hell-arms'] and shape_count['traveller-3'])
+assert(site.entrance.y < -18 and not named('land').shape and job.attempt==1)
+assert(not RealmArt.complete_stream(false) and job.failed)
+local original=eng.asset.load_mesh
+local loaded={}
+eng.asset.load_mesh=function(path)
+    loaded[path]=(loaded[path] or 0)+1
+    if path:find('hell-arms',1,true) then return 0 end
+    return original(path)
+end
+assert(not RealmArt.complete_stream(true) and job.invalid=='hell-arms' and not named('land').shape)
+local kin={field={kind='realm',companion=true},world={kin=3},life={},outside=true}
+RealmArt.guide(kin,150,-188,.02);assert(not named('traveller_3') and not by_name.returning_traveller.shape)
+eng.asset.load_mesh=original
+assert(RealmArt.complete_stream(true) and not RealmArt.transfer and not RealmArt.complete_stream(true))
+assert(named('land').shape:find('hell-circle-3',1,true) and by_name.returning_traveller.shape:find('traveller-3',1,true))
+assert(loaded['assets/realms/visual/hell-circle-3.glb']==1)
+RealmArt.hide();RealmArt.guide(nil,0,0,.02);RealmArt.show('realm','hell',5,3);assert(not RealmArt.transfer)
+RealmArt.hide()
 eng,RealmArt,World,TowerArt=before_eng,before_realm,before_world,before_tower

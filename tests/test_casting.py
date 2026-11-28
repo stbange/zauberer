@@ -24,6 +24,7 @@ async def restore_checkpoint(page, url, save, target=None):
         await new Promise((resolve,reject)=>fs.syncfs(false,e=>e?reject(e):resolve()));
     }""", files)
     await boot(page, url)
+    await page.wait_for_function("() => JSON.parse(Module.UTF8ToString(Module._za_snapshot())).mode !== 'terrain'")
     initial = await state(page)
     assert initial["alive"], initial
     if target is not None:

@@ -1,4 +1,8 @@
 {
+  "terrain.parish": "The journey",
+  "terrain.title": "Opening the view",
+  "terrain.loading": "The landscape is loading. Your mage waits here.",
+  "terrain.failed": "The landscape could not be opened. Retry to continue from this place.",
   "dawn": "A winter morning",
   "note.batch": "%s, then %s. Fine samples %d/2. Cut %d, %d shakes, yield %d g.",
   "note.damaged": "The ink on this journal leaf is unreadable.",

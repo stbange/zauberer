@@ -226,6 +226,8 @@ jobs:
           python tests/browser_ink.py --dist dist/zauberer --save build-web/qa-bench
           python tests/browser_glasswright.py --dist dist/zauberer --save build-web/qa-bench
           python tests/profile_sites.py --web dist/zauberer --save build-web/qa-bench --out build-web/profile-scenes
+          python tests/browser_terrain.py --dist dist/zauberer --sites build-web/profile-scenes --out artifacts/realm-transfers.json
+          python tests/startup_profile.py --dist dist/zauberer --pairs 1 --out artifacts/tower-startup.json
           python tests/browser_frames.py --dist dist/zauberer --sites build-web/profile-scenes --frames 40 --touch-density 3 --out artifacts/browser-frames.json
           python tests/browser_lantern.py --dist dist/zauberer --save build-web/qa-bench --screenshots artifacts
           python tests/browser_mortality.py --dist dist/zauberer --save build-web/qa-bed
@@ -273,10 +275,12 @@ jobs:
         run: |
           python -m playwright install --with-deps firefox
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/browser_history.py --browser firefox --headed --dist dist/zauberer --out evidence/firefox.json
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/browser_terrain.py --browser firefox --headed --dist dist/zauberer --out evidence/realm-transfers.json
       - if: runner.os == 'macOS'
         run: |
           python -m playwright install webkit
           python tests/browser_history.py --browser webkit --headed --dist dist/zauberer --out evidence/webkit.json
+          python tests/browser_terrain.py --browser webkit --headed --dist dist/zauberer --out evidence/realm-transfers.json
       - uses: actions/upload-artifact@v4
         with:
           name: browser-recovery-${{ matrix.browser }}

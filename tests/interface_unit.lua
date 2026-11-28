@@ -47,6 +47,12 @@ assert(ui.mode=="price");ui.choose(1);assert(ui.mode=="oath");ui.choose(2);asser
 ui.choose(1);ui.choose(1);assert(calls==0);ui.choose(1);local s=assert(ui.run);assert(calls==1)
 assert(not s.outside and s.world.vow=="rescue");local birth_rev=s.rev
 mode("case");ui.choose(1);assert(ui.mode=="journal");ui.choose(-2)
+RealmArt.transfer={names={"hell-land"},attempt=1}
+local pending_view=ui.view();assert(pending_view.mode=="terrain" and pending_view.alive and #pending_view.options==0)
+local clock,heading=s.life.seconds,ui.yaw;ui.look(90,5);ui.update(.5);assert(s.life.seconds==clock and heading==ui.yaw)
+assert(not ui.choose(-2) and not ui.choose(1));RealmArt.transfer.failed=true
+assert(ui.view().options[1]==Words["web.retry"] and ui.choose(-7) and RealmArt.transfer.attempt==2)
+RealmArt.transfer=nil
 local function visible_label(key)
     for i,label in ipairs(ui.view().options) do if label==Words[key] then assert(ui.choose(i));return end end
     error("Absent option "..key)

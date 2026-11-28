@@ -24,7 +24,13 @@ def assemble(build, out):
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(file, dst)
             paths.append(dst.relative_to(out).as_posix())
-    (out / "manifest.json").write_text(json.dumps({"files": paths}, separators=(",", ":")))
+    realm_dir = Path("game/assets/realms/visual")
+    register = ROOT / realm_dir / "stream.list"
+    rows = register.read_text(encoding="utf-8").splitlines() if register.is_file() else []
+    stream = [(realm_dir / name).as_posix() for row in rows if (name := row.strip()) and not name.startswith("#")]
+    if len(stream) != len(set(stream)) or not set(stream).issubset(paths) or any(not p.endswith(".glb") for p in stream):
+        raise ValueError("The realm streaming list must name unique GLB files in the game distribution")
+    (out / "manifest.json").write_text(json.dumps({"files": paths, "realm_models": stream}, separators=(",", ":")))
     (out / "notices").mkdir(exist_ok=True)
     for src, target in (("LICENSE","LICENSE"),("LICENSE-ART.md","LICENSE-ART.md"),
                         ("engine/LICENSE","notices/engine-MIT.txt"),

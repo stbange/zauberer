@@ -59,11 +59,44 @@ function RealmArt.walkable(x,z,radius)
 end
 
 local function bind_model(id,shape,material)
+    if not mesh[shape] and RealmArt.streaming then
+        local job=RealmArt.transfer
+        if not job then job={names={},targets={},attempt=1};RealmArt.transfer=job end
+        if not job.targets[shape] then job.targets[shape]={};job.names[#job.names+1]=shape end
+        local targets=job.targets[shape]
+        targets[id]=material
+        return
+    end
     if not mesh[shape] then
         mesh[shape]=eng.asset.load_mesh(root..shape..".glb")
         assert(mesh[shape]>0,"Missing realm model "..shape)
     end
     eng.scene.set_mesh(id,mesh[shape],material)
+end
+
+function RealmArt.complete_stream(delivered)
+    local job=RealmArt.transfer
+    if not job then return false end
+    if not delivered then job.failed=true;job.invalid=nil;return false end
+    -- An entire arrival becomes visible together. Keep decoded meshes across a failed retry.
+    for _,shape in ipairs(job.names) do
+        if not mesh[shape] then
+            local model=eng.asset.load_mesh(root..shape..".glb")
+            if not model or model==0 then job.failed=true;job.invalid=shape;return false end
+            mesh[shape]=model
+        end
+    end
+    for shape,targets in pairs(job.targets) do
+        for id,material in pairs(targets) do eng.scene.set_mesh(id,mesh[shape],material) end
+    end
+    RealmArt.transfer=nil
+    return true
+end
+
+local function despawn(id)
+    local job=RealmArt.transfer
+    if job then for _,targets in pairs(job.targets) do targets[id]=nil end end
+    eng.scene.despawn(id)
 end
 
 local function load_atlas()
@@ -85,7 +118,7 @@ local function place(name,shape,material,x,y,z,yaw,scale)
 end
 
 local function clear()
-    for _,id in ipairs(items) do eng.scene.despawn(id) end
+    for _,id in ipairs(items) do despawn(id) end
     items,obstacles,waiting={},{},{}
     current,current_kind,current_axis,current_seed,current_level,motion,emission=nil,nil,nil,nil,nil,nil,nil
     baseline=-8
@@ -215,7 +248,7 @@ end
 function RealmArt.guide(s,x,z,dt)
     local f=s and s.field
     if not f or not f.companion or s.life.dead or (f.won and f.kind~="valley") then
-        if companion.id then eng.scene.despawn(companion.id);companion={} end
+        if companion.id then despawn(companion.id);companion={} end
         return
     end
     local kin=s.world.kin
@@ -223,7 +256,7 @@ function RealmArt.guide(s,x,z,dt)
         for i,id in ipairs(items) do
             if id==waiting[kin] then table.remove(items,i);break end
         end
-        eng.scene.despawn(waiting[kin]);waiting[kin]=nil
+        despawn(waiting[kin]);waiting[kin]=nil
     end
     local c=companion
     if not c.id then

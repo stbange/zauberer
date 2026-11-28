@@ -26,6 +26,21 @@ Chromium 156 used ANGLE SwiftShader. Its previous SDL window rendered the full C
 
 The mobile test also rotates an open journal to 844 × 390 and back. At device scale factor three, a separate test taps through both receiver positions and counts the actual enamel marks with the control panel open. The same test checks the desktop panel. Immersive frames use the headset's supplied stereo viewports. The XR recovery test rotates the flat viewport during a session, reads both eyes, exits, and checks the flat drawing buffer again.
 
+## Cold tower entry
+
+A browser entering the bedchamber now stages 13,521,439 of the 25,994,803 bytes of editable game files. The 59 optional realm models account for the remaining 12,473,364 bytes. Buying passage to the Cinder Tollhouse first requests seven models. Resuming a rescue in the deepest circle requests eleven, including the four named travellers. Returning to the tower with a rescued relative needs their figure alone.
+
+Chromium 156 opened three pairs of fresh profiles on a 390 × 844 touch viewport at device scale factor three. The tests served the same uncompressed game directory over HTTP and disabled the browser cache. The emulated link allowed 16 Mbit/s down and 4 Mbit/s up at 60 ms latency. Each trial ended when the game had rendered its interface and released the opening controls. The table includes the scripts, font and WebAssembly resources recorded by the browser.
+
+| Startup measure | All realm models at entry | Realm models on arrival |
+| --- | ---: | ---: |
+| Resource requests | 350 | 291 |
+| Encoded resource bodies | 27,939,519 B | 15,468,801 B |
+| Median time to opening controls | 15.71 s | 9.49 s |
+| Range over three cold starts | 15.69–16.24 s | 9.40–9.62 s |
+
+A separate journey test interrupts a paid expedition during model transfer and exercises both an HTTP failure and a damaged glTF. Chromium, Firefox and WebKit restored the same 5,200 m arrival after retry and after navigating away during transfer. Chromium also rendered the recovered floor in both simulated headset eyes. This tests interruption and software rendering. Reference-device measurements are still open.
+
 ## Reproduce
 
 Use a packaged native game and the bench checkpoint exported by the campaign test. The native measurement needs a working OpenGL display. The browser measurement needs Playwright, Chromium and the staged WebAssembly distribution. The coverage and browser jobs retain machine-readable results with the build.
@@ -35,6 +50,8 @@ python3 tests/profile_sites.py --game package/zauberer --save build/qa-bench --o
 python3 tests/frame_profile.py --probe build/tests/za_host_tests --distribution package --sites build/profile-scenes --out native-frames.json
 python3 tests/browser_frames.py --dist dist/zauberer --sites build/profile-scenes --touch-density 3 --out browser-frames.json
 python3 tests/browser_gauge.py --dist dist/zauberer --save build/qa-bench --out receiver-views
+python3 tests/browser_terrain.py --dist dist/zauberer --sites build/profile-scenes --out realm-transfers.json
+python3 tests/startup_profile.py --dist dist/zauberer --pairs 3 --out tower-startup.json
 ```
 
 A later high-density phone rotation exposed a delayed SDL resize. Its 844 × 390 CSS viewport acquired a 2532 × 1170 backing buffer after the first fitting callback. The browser now observes changes to the canvas backing dimensions and asks SDL to restore the flat render target after that event. The rotation regression deliberately applies the delayed SDL size. The restored render targets measured 195 × 420 in portrait and 585 × 270 in landscape at a device pixel ratio of three.

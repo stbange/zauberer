@@ -7,6 +7,7 @@
 
 static eng_runtime_t *active_runtime;
 static char screen[32768];
+static bool stream_realm_models;
 
 /* Keep translation data in JSON. Escape every byte before passing a literal
  * into the Lua sandbox, including quotes, control bytes and UTF-8 sequences. */
@@ -99,6 +100,21 @@ static bool load_manifest(eng_runtime_t *rt, const char *path, resource_loader l
     return ok;
 }
 
+int za_set_realm_streaming(int enabled) {
+    if (active_runtime) return 0;
+    stream_realm_models = enabled != 0;
+    return 1;
+}
+
+int za_realm_models_ready(int delivered) {
+    if (!active_runtime) return 0;
+    char result[160];
+    const char *op = delivered ? "return tostring(RealmArt.complete_stream(true))"
+                               : "return tostring(RealmArt.complete_stream(false))";
+    return eng_runtime_exec_lua(active_runtime,"finish realm artwork",op,result,sizeof(result))
+        && strcmp(result,"true")==0;
+}
+
 bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
     if (za_profile_root && !eng_vfs_mount(eng_runtime_vfs(rt), za_profile_root, 30, true)) {
         snprintf(error, cap, "Could not mount the campaign profile");
@@ -106,6 +122,8 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
     }
     if (!load_manifest(rt, "locales/catalogs.list", load_language, error, cap) ||
         !load_manifest(rt, "scripts/modules.list", load_script, error, cap)) return false;
+    if (stream_realm_models && !eng_runtime_exec_lua(rt,"defer realm artwork","RealmArt.streaming=true",error,cap))
+        return false;
     static const struct { const char *name; SDL_Scancode key; } bindings[] = {
         {"journal", SDL_SCANCODE_J}, {"read_map", SDL_SCANCODE_M}, {"back", SDL_SCANCODE_ESCAPE},
         {"next", SDL_SCANCODE_DOWN}, {"previous", SDL_SCANCODE_UP},
@@ -125,7 +143,7 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
 }
 
 void za_shutdown(eng_runtime_t *rt) {
-    if (active_runtime == rt) { za_checkpoint(); active_runtime = NULL; }
+    if (active_runtime == rt) { za_checkpoint(); active_runtime = NULL; stream_realm_models = false; }
     eng_runtime_destroy(rt);
 }
 

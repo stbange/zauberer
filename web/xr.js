@@ -152,7 +152,7 @@ function makePanel(gl,word) {
             if(page>0)rows.push({label:word("web.prev"),value:"prev",y:793,h:44});
             if(page+1<pages.length)rows.push({label:word("web.next"),value:"next",y:841,h:44});
         }
-        if(s.mode!=="working" && s.mode!=="death")
+        if(s.mode!=="working" && s.mode!=="death" && s.mode!=="terrain")
             rows.push({label:word("web.back"),value:-2,y:896,h:48});
     }
     function paint(s,hover){
