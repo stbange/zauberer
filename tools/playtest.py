@@ -141,6 +141,20 @@ def fresh_bench(binary, web, seed, root):
     return starting / "saves"
 
 
+def bench_sight(binary, web, seed, profile, witness_dir, images=False):
+    trial = profile / "sight"
+    shutil.copytree(profile / "saves", trial / "saves")
+    script = trial / "sight.lua"
+    script.write_text("capture_sight_views=" + ("true" if images else "false") + "\n" + field_fixture("sight_journey.lua"),
+                      encoding="utf-8")
+    run_script(binary, web, seed, script, trial, "1200")
+    result = saved_record(trial / "saves", "sight_witness")
+    assert result["mass_g"] == 250 and result["final_millidegrees"] == 20957
+    if witness_dir:
+        (witness_dir / "sight.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    print("Bench sight · three offerings · only the uncovered vessel in view received 1,000 J", flush=True)
+
+
 def glasswright_visit(binary, web, seed, profile, witness_dir, images=False):
     outcomes = {}
     for world in (seed, 51):
@@ -431,6 +445,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             way_compact(binary, web, seed, profile, witness_dir)
             parish_deed(binary, web, seed, profile, witness_dir)
             glasswright_visit(binary, web, seed, profile, witness_dir)
+            bench_sight(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

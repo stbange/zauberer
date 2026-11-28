@@ -61,7 +61,8 @@ s.life.charge=4;Campaign.spend(s,7);same(lamp.read(s,p),0);same(s.life.charge,0)
 local function compose()
     s.spell={};for _,c in ipairs(a.order) do s.spell[#s.spell+1]={class=c,value=a[c]} end
 end
-s.x,s.z,s.yaw=3.50,-.5,0;assert(lamp.target(s));s.life.charge=5000
+s.x,s.z,s.yaw,s.pitch=3.50,-.5,0,50;assert(not lamp.target(s))
+s.yaw,s.pitch=58,-36;assert(lamp.target(s));s.life.charge=5000
 compose();call("cast",nil,"lamp_flash");same(p.remaining,25);near(s.life.charge,4820)
 s.field.packed_water=2.8;call("carry",nil,"pack_full");s.field.packed_water=0
 call("carry",nil,"lamp_carried");near(Atlas.load(s),.38);assert(not lamp.target(s))

@@ -76,6 +76,11 @@ function refresh() {
 }
 function keyChoice(event) {
     if (!ready || failure || event.ctrlKey || event.altKey || event.metaKey || byId("credits-dialog").open) return;
+    if (!current.panel && (event.code==="PageUp" || event.code==="PageDown")) {
+        event.preventDefault();event.stopImmediatePropagation();
+        if(event.type==="keydown")Module._za_look(0,event.code==="PageUp"?-15:15);
+        return;
+    }
     const global={Escape:-2, KeyJ:-3, KeyM:-8, F2:-4};
     const panel={ArrowUp:-5, ArrowDown:-6, Enter:-7, NumpadEnter:-7};
     const index=global[event.code] ?? (current.panel ? panel[event.code] : event.code==="KeyE" ? -1 : undefined);
@@ -132,17 +137,26 @@ pad.onpointerdown=e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);movePad
 pad.onpointermove=movePad;pad.onpointerup=releasePad;pad.onpointercancel=releasePad;
 window.addEventListener("blur",releasePad);
 let touchLook=null;
-canvas.addEventListener("pointerdown",e=>{
-    if(coarse && current && !current.panel) {touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}
-});
-canvas.addEventListener("pointermove",e=>{
-    if(ready && touchLook && touchLook.id===e.pointerId) {
-        Module._za_look((e.clientX-touchLook.x)*.19,(e.clientY-touchLook.y)*.19);
-        touchLook.x=e.clientX;touchLook.y=e.clientY;
+// SDL also interprets a finger on the right of its canvas as Fire. Let the
+// phone's Look drag and Interact button own these touches independently.
+function touchCamera(event) {
+    if (!coarse || event.pointerType!=="touch" || event.target!==canvas) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type==="pointerdown") {
+        if (ready && !current.panel && !touchLook) {
+            touchLook={id:event.pointerId,x:event.clientX,y:event.clientY};
+            canvas.setPointerCapture(event.pointerId);
+        }
+    } else if (touchLook && touchLook.id===event.pointerId) {
+        if (event.type==="pointermove") {
+            Module._za_look((event.clientX-touchLook.x)*.19,(event.clientY-touchLook.y)*.19);
+            touchLook.x=event.clientX;touchLook.y=event.clientY;
+        } else touchLook=null;
     }
-});
-canvas.addEventListener("pointerup",()=>touchLook=null);
-canvas.addEventListener("pointercancel",()=>touchLook=null);
+}
+for (const type of ["pointerdown","pointermove","pointerup","pointercancel"])
+    window.addEventListener(type,touchCamera,{capture:true,passive:false});
 
 async function fetchOK(relative) {
     const response = await fetch(relative,{cache:"no-cache",signal:lifetime.signal});

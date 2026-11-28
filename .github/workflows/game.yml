@@ -126,6 +126,7 @@ jobs:
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_compact.py --game package/zauberer --save build/qa-bench --out visual-reference
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_ink.py --game package/zauberer --save build/qa-bench --out visual-reference
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_glasswright.py --game package/zauberer --save build/qa-bench --out visual-reference
+          xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_sight.py --game package/zauberer --save build/qa-bench --out visual-reference
           python tests/check_monochord_audio.py --probe build/tests/za_host_tests --game package/game
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux' && always()

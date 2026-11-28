@@ -231,9 +231,12 @@ function InstrumentArt.sync(s, elapsed)
     local vessel=Practice.vessel
     place("test_glass","liquid-column",glass,vessel.x,vessel.y,vessel.z,0,.051,1.10,.051)
     contents("test_water",vessel.x,vessel.y+.002,vessel.z,vessel.radius,.105,s and s.kettle and s.kettle.mass,fluid.water)
-    if s and s.covered then
-        place("test_lid","liquid-column",pewter,vessel.x,vessel.y+.11,vessel.z,0,.054,.055,.054)
-    else remove("test_lid") end
+    if s then
+        local hood_x=s.covered and vessel.x or vessel.x+.20
+        local hood_height=vessel.height+.008
+        place("test_hood","liquid-column",pewter,hood_x,vessel.y,vessel.z,0,.056,hood_height*10,.056)
+        place("hood_grip","liquid-column",pewter,hood_x,vessel.y+hood_height,vessel.z,0,.019,.20,.019)
+    else remove("test_hood");remove("hood_grip") end
     local closed=s and s.lab and s.lab.clamped
     for _,side in ipairs({-1,1}) do
         local x,z=2.774+side*.030,-2.435-side*.082

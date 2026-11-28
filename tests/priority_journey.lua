@@ -1,22 +1,4 @@
 -- Two mages submit the same measurements on either side of a rival's filing.
-local function at_bench()
-    while ui.mode~="bench" and ui.mode~="walk" do choose(-2) end
-    if ui.mode=="walk" then inspect(3.04,-1.3,"bench") end
-end
-local function read_sheet(key)
-    at_bench();label(key)
-    local paper=ui.view().body
-    local options={word=World.words,gesture=World.gestures,focus=World.patterns,ingredient=World.materials}
-    local found={}
-    for class,values in pairs(options) do
-        for _,id in ipairs(values) do
-            local pos=paper:find(Words["class."..class].." · "..Words["part."..id],1,true)
-            if pos then found[#found+1]={pos=pos,class=class,id=id} end
-        end
-    end
-    table.sort(found,function(a,b)return a.pos<b.pos end);assert(#found==2,paper)
-    return found
-end
 local function run_charge(size)
     local first,second=read_sheet("loc.folio"),read_sheet("loc.plate")
     at_bench();label("loc.calorimeter");label("do.sample_"..size);at_bench()

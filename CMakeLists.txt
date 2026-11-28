@@ -20,7 +20,7 @@ target_compile_definitions(za_runner PRIVATE
     eng_ui_begin_frame=za_ui_begin_frame
     eng_ui_render=za_hud_render)
 
-add_library(za_host STATIC src/host.c src/hud.c src/profile.c src/launch.c)
+add_library(za_host STATIC src/host.c src/hud.c src/profile.c src/launch.c src/sight.c)
 target_include_directories(za_host PUBLIC src)
 target_include_directories(za_host PRIVATE engine/third_party/nuklear)
 target_link_libraries(za_host PUBLIC engine::core)

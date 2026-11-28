@@ -38,6 +38,22 @@ assert(Circle.distance(s)>1000 and Campaign.act(s,"ritual")=="anchor_range")
 local sight=mage()
 sight.x,sight.z,sight.yaw=2,-.85,-90
 local visible,distance=Practice.target(sight);assert(visible and distance>1 and distance<1.3)
+sight.pitch=80;assert(not Practice.target(sight))
+sight.pitch=-32;assert(Practice.target(sight))
+sight.pitch=0;sight.yaw=-12;assert(not Practice.target(sight))
+-- A lettered rim can intersect the edge of the lens while its centre falls beyond it.
+SpellView={horizontal=1,vertical=1,near=.08}
+sight.x,sight.z,sight.yaw=0,0,0
+local rim={x=1.02,y=1.62,z=-1,radius=.02}
+assert(Practice.target(sight,rim));rim.radius=0;assert(not Practice.target(sight,rim))
+rim.x,rim.z=0,.01;assert(not Practice.target(sight,rim))
+local open={-1,0,0,2};local closed={-1,0,0,-2}
+SpellView={x=0,y=1.62,z=0,eyes={closed,open}};rim.x,rim.z=1,-1
+local seen,metres=Practice.target(sight,rim);assert(seen and math.abs(metres-math.sqrt(2))<.00001)
+SpellView.eyes={open,closed};assert(Practice.target(sight,rim))
+SpellView.eyes={closed,closed};assert(not Practice.target(sight,rim))
+SpellView={untracked=true};local ok,_,reason=Practice.target(sight,rim);assert(not ok and reason=="sight.tracking")
+SpellView=nil;sight.x,sight.z,sight.pitch=2,-.85,-4
 sight.yaw=90;assert(not Practice.target(sight))
 sight.yaw=-90;sight.covered=true;assert(not Practice.target(sight))
 sight.covered=false;sight.outside=true;assert(not Practice.target(sight))

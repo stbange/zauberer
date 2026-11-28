@@ -5,6 +5,8 @@
 
 bool za_boot(eng_runtime_t *rt, char *error, size_t capacity);
 void za_shutdown(eng_runtime_t *rt);
+void za_sight_sync(eng_runtime_t *rt);
+void za_sight_reset(void);
 int za_checkpoint(void);
 bool za_render(eng_runtime_t *rt, char *error, size_t capacity);
 bool za_step(eng_runtime_t *rt, float dt, char *error, size_t capacity);

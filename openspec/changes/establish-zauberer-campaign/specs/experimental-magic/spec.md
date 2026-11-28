@@ -65,6 +65,18 @@ The casting UI SHALL offer every word, gesture and focus pattern the mage knows 
 - **WHEN** the player selects the correct word, gesture and focus pattern but presents an ingredient at the wrong step
 - **THEN** the cast misses the intended effect and yields a perceptible clue. Committing the correct order with a visible target applies the short effect immediately.
 
+#### Scenario: A working requires the target in view
+
+- **WHEN** a mage composes the same heat working while looking above the glass, with the pewter hood over the glass, and finally while looking at the uncovered glass
+- **THEN** each release consumes one ingredient and five seconds. Only the third transfers the 1,000 J pulse into 250 g of water.
+- **AND** the reading names the instrument and distinguishes a physical screen from a target outside the current field of view. Choosing components and turning to look leave the campaign clock paused.
+
+#### Scenario: Headset and phone sightlines
+
+- **WHEN** a mage turns or leans while the spell panel is open in immersive view
+- **THEN** either tracked eye can see the target, the measured reach uses the tracked eye midpoint, and turning away changes the result before release.
+- **AND** a swipe on the phone turns the view without operating the instrument. Its Interact button opens the worktable. A keyboard player can tilt the view vertically in fifteen-degree steps.
+
 #### Scenario: An honest selection list
 
 - **WHEN** a mage knows three gestures and opens the gesture selector for a spell that accepts one of them

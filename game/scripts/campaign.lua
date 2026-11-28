@@ -157,7 +157,9 @@ function Campaign.act(s, action, value, limit)
             seconds=math.max(1,math.floor(((at-sun.hour)%24)*3600))
         end
         msg=sleeping and "slept" or "waited"
-    elseif action == "cast" then msg,seconds=Practice.cast(s,Practice.target(s))
+    elseif action == "cast" then
+        local visible,distance=Practice.target(s)
+        msg,seconds=Practice.cast(s,visible,distance)
     elseif action == "cover" then s.covered=not s.covered; msg,seconds=s.covered and "covered" or "uncovered",3
     elseif action == "prime" then msg,seconds=Practice.prime(s)
     elseif action == "clamp" then

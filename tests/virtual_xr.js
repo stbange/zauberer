@@ -5,7 +5,7 @@
     const height = 1.62;
     const ipd = 0.064;
     const size = 288;
-    let session, layer, headX = 0, aimY = 0, pointingForward = true;
+    let session, layer, headX = 0, headYaw = 0, aimY = 0, pointingForward = true;
     let frameCount = 0;
     const requests = [];
     const labels = new Map();
@@ -24,16 +24,15 @@
         return originalFillText.call(this, label, x, y, ...more);
     };
 
-    const matrix = (x, y, z, forward = true) => {
-        const sign = forward ? 1 : -1;
-        return Float32Array.from([sign,0,0,0, 0,1,0,0, 0,0,sign,0, x,y,z,1]);
+    const matrix = (x, y, z, yaw) => {
+        const c=Math.cos(yaw),s=Math.sin(yaw);
+        return Float32Array.from([c,0,-s,0, 0,1,0,0, s,0,c,0, x,y,z,1]);
     };
-    const transform = (x, y, z, forward = true) => ({
-        position: {x,y,z,w:1},
-        orientation: forward ? {x:0,y:0,z:0,w:1} : {x:0,y:1,z:0,w:0},
-        matrix: matrix(x,y,z,forward),
-        inverse: {matrix: matrix(forward ? -x : x,-y,forward ? -z : z,forward)}
-    });
+    const transform = (x, y, z, forward = true) => {
+        const yaw=headYaw+(forward?0:Math.PI),c=Math.cos(yaw),s=Math.sin(yaw);
+        return {position:{x,y,z,w:1},orientation:{x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)},
+            matrix:matrix(x,y,z,yaw),inverse:{matrix:matrix(-c*x+s*z,-y,-s*x-c*z,-yaw)}};
+    };
     const projection = () => {
         const near = .05, far = 200, f = 1.25;
         return Float32Array.from([f,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0]);
@@ -46,9 +45,11 @@
         gamepad:{axes:[0,0,0,0],buttons:[{value:0},{value:0}]}};
     const frame = () => {
         const headY = profile.floor ? height : 0;
-        const viewer = {transform:transform(headX,headY,0), views:["left","right"].map((eye,i)=>({
-            eye,transform:transform(headX+(i?ipd/2:-ipd/2),headY,0),projectionMatrix:projection()
-        }))};
+        const viewer = {transform:transform(headX,headY,0), views:["left","right"].map((eye,i)=>{
+            const offset=(i?1:-1)*ipd/2;
+            return {eye,transform:transform(headX+Math.cos(headYaw)*offset,headY,-Math.sin(headYaw)*offset),
+                projectionMatrix:projection()};
+        })};
         return {
             session,
             getViewerPose: () => viewer,
@@ -171,6 +172,7 @@
             return frameCount;
         },
         moveHead(x){headX=x;},
+        turnHead(degrees){headYaw=degrees*Math.PI/180;},
         point(forward){pointingForward=forward;},
         showsLabel(label) { return labels.has(label); },
         pointToLabel(label) {

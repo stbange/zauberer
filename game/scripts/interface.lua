@@ -248,9 +248,10 @@ function menus.spell()
     append(opts,pack and action(pack.id..".cast","do.cast") or action("cast"))
     if #s.spell>0 then append(opts,button(t("do.undo"),function() table.remove(s.spell); commit() end)) end
     if #s.spell>1 then append(opts,link("reorder")) end
-    local visible,distance
-    if pack then visible,distance=pack.target(s) else visible,distance=Practice.target(s) end
-    return t("loc.spell"),fmt("spell.body",seq_text(s),t(visible and "visible" or "hidden")).."\n"..fmt(pack and pack.id..".range" or "spell.range",distance),opts
+    local visible,distance,reason
+    if pack then visible,distance,reason=pack.target(s) else visible,distance,reason=Practice.target(s) end
+    local reading=fmt(pack and pack.id..".range" or "spell.range",distance)
+    return t("loc.spell"),fmt("spell.body",seq_text(s),reading,t(reason or (visible and "visible" or "hidden"))),opts
 end
 
 function menus.reorder()
@@ -553,8 +554,10 @@ end
 
 function ui.look(dx,dy)
     if ui.mode~="walk" or RealmArt.transfer then return end
-    ui.yaw=ui.yaw-dx
-    ui.pitch=math.max(-80,math.min(80,ui.pitch-dy))
+    local yaw,pitch=ui.yaw-dx,math.max(-80,math.min(80,ui.pitch-dy))
+    if ui.yaw==yaw and ui.pitch==pitch then return end
+    ui.yaw,ui.pitch=yaw,pitch
+    if ui.run then ui.run.yaw,ui.run.pitch=yaw,pitch;ui.dirty=true end
 end
 
 function ui.flush()
@@ -584,6 +587,8 @@ function ui.update(dt)
         if ui.mode=="walk" then
             local turn=(eng.input.down("look_left") and 1 or 0)-(eng.input.down("look_right") and 1 or 0)
             ui.yaw=ui.yaw+turn*dt*75
+            local tilt=(eng.input.pressed("look_up") and 1 or 0)-(eng.input.pressed("look_down") and 1 or 0)
+            ui.pitch=math.max(-80,math.min(80,ui.pitch+tilt*15))
             local speed=s and Life.trail_speed(s.life)*2 or 2.7
             local yaw,pitch,dx,dz=eng.camera.fps_steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
             ui.yaw,ui.pitch=yaw,pitch

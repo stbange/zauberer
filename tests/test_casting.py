@@ -91,6 +91,21 @@ class Controls:
             await self.page.locator("#back").click()
 
 
+async def tilt_touch(page, start, end):
+    client = await page.context.new_cdp_session(page)
+    try:
+        width, height = page.viewport_size["width"], page.viewport_size["height"]
+        x = round(width * .66)
+        for step in range(5):
+            y = round(height * (start + (end-start)*step/4))
+            await client.send("Input.dispatchTouchEvent", {
+                "type": "touchStart" if step == 0 else "touchMove",
+                "touchPoints": [{"x": x, "y": y}]})
+        await client.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    finally:
+        await client.detach()
+
+
 async def exercise(browser, dist, remote, save, mode):
     touch = mode == "touch"
     context = await browser.new_context(is_mobile=touch,has_touch=touch,viewport={
@@ -108,6 +123,11 @@ async def exercise(browser, dist, remote, save, mode):
             await page.locator("#vr").click()
             await page.wait_for_function("() => virtualXR.ready")
         controls = Controls(page,mode)
+        if mode == "keyboard":
+            for _ in range(4):
+                await page.keyboard.press("PageUp")
+        elif mode == "touch":
+            await tilt_touch(page, .72, .14)
         await controls.inspect()
         order = []
         for source in ("Handwritten book","Engraved copper plate"):
@@ -120,13 +140,43 @@ async def exercise(browser, dist, remote, save, mode):
         assert len(order) == 4 and len({step[0] for step in order}) == 4, order
         first_reading = (await state(page))["body"]
         await controls.select("Compose a spell")
-        start_clock = (await state(page))["status"]
-        for kind, part in order:
-            await controls.select(kind)
-            alternatives = (await state(page))["options"]
-            assert len(alternatives) == (2 if kind == "Ingredient" else 3)
-            await controls.select(part)
-        assert (await state(page))["status"] == start_clock
+        async def assemble():
+            clock = (await state(page))["status"]
+            for kind, part in order:
+                await controls.select(kind)
+                alternatives = (await state(page))["options"]
+                assert len(alternatives) == (2 if kind == "Ingredient" else 3)
+                await controls.select(part)
+            assert (await state(page))["status"] == clock
+
+        await assemble()
+        if mode == "xr":
+            original = (await state(page))["body"]
+            assert "in sight" in original, original
+            await page.evaluate("() => {virtualXR.moveHead(-.60);virtualXR.turnHead(150);virtualXR.tick(2)}")
+            away = (await state(page))["body"]
+            assert re.search(r"Test vessel · ([0-9.]+) m", away)[1] != re.search(r"Test vessel · ([0-9.]+) m", original)[1]
+        if mode in ("keyboard", "touch", "xr"):
+            away = await state(page)
+            assert "outside your view" in away["body"], (mode, away)
+            await controls.select("Release the spell")
+            assert "ingredient is spent" in (await state(page))["notice"]
+            if mode == "xr":
+                await page.evaluate("() => {virtualXR.turnHead(0);virtualXR.moveHead(0);virtualXR.tick(2)}")
+            else:
+                await controls.back()
+                await controls.back()
+                if mode == "keyboard":
+                    for _ in range(6):
+                        await page.keyboard.press("PageDown")
+                else:
+                    await tilt_touch(page, .18, .59)
+                    await tilt_touch(page, .18, .59)
+                await controls.inspect()
+                await controls.select("Compose a spell")
+            await assemble()
+        facing = await state(page)
+        assert "in sight" in facing["body"], (mode, facing)
         await controls.select("Release the spell")
         assert "thermometer rises" in (await state(page))["notice"]
         await controls.back()

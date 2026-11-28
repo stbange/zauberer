@@ -128,7 +128,8 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
         {"journal", SDL_SCANCODE_J}, {"read_map", SDL_SCANCODE_M}, {"back", SDL_SCANCODE_ESCAPE},
         {"next", SDL_SCANCODE_DOWN}, {"previous", SDL_SCANCODE_UP},
         {"confirm", SDL_SCANCODE_RETURN}, {"look_left", SDL_SCANCODE_Q},
-        {"look_right", SDL_SCANCODE_R}, {"read_help", SDL_SCANCODE_F2}
+        {"look_right", SDL_SCANCODE_R}, {"look_up", SDL_SCANCODE_PAGEUP},
+        {"look_down", SDL_SCANCODE_PAGEDOWN}, {"read_help", SDL_SCANCODE_F2}
     };
     for (size_t i = 0; i < sizeof(bindings)/sizeof(bindings[0]); i++)
         eng_input_bind_key(eng_runtime_input(rt), bindings[i].name, bindings[i].key);
@@ -139,6 +140,8 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
     if (windows && window_count > 0) SDL_SetWindowTitle(windows[0], "Zauberer");
     SDL_free(windows);
     active_runtime = rt;
+    za_sight_reset();
+    za_sight_sync(rt);
     return true;
 }
 
@@ -169,7 +172,9 @@ bool za_render(eng_runtime_t *rt, char *error, size_t cap) {
 
 bool za_step(eng_runtime_t *rt, float dt, char *error, size_t cap) {
     /* Immersive frames own the clock during a WebXR session. */
-    return eng_xr_is_active(eng_runtime_xr(rt)) || eng_runtime_step(rt, dt, error, cap);
+    if (eng_xr_is_active(eng_runtime_xr(rt))) return true;
+    za_sight_sync(rt);
+    return eng_runtime_step(rt, dt, error, cap);
 }
 
 void za_look(float dx, float dy) {
@@ -210,13 +215,16 @@ void za_xr_step(float dt) {
 }
 
 const char *za_snapshot(void) {
-    if (!active_runtime || !eng_runtime_exec_lua(active_runtime, "read interface",
+    if (!active_runtime) return "";
+    za_sight_sync(active_runtime);
+    if (!eng_runtime_exec_lua(active_runtime, "read interface",
             "return Interface.snapshot()", screen, sizeof(screen))) return "";
     return screen;
 }
 
 int za_choose(int index) {
     if (!active_runtime || index < -8) return 0;
+    za_sight_sync(active_runtime);
     char command[96], result[160];
     snprintf(command, sizeof(command), "return tostring(Interface.choose(%d))", index);
     return eng_runtime_exec_lua(active_runtime, "player action", command, result, sizeof(result))

@@ -1,14 +1,45 @@
 -- MIT. All operations apply to the vessels and materials actually on the bench.
 Practice = {}
-Practice.vessel={x=2.98,y=1.0,z=-.85,radius=.048}
+Practice.vessel={x=2.98,y=1.0,z=-.85,radius=.048,height=.11}
+
+-- Headless rules can also be used without a window. Match the default 16:10 lens.
+local default_vertical=math.tan(math.rad(32.5))
+local default_lens={horizontal=1.6*default_vertical,vertical=default_vertical,near=.08}
+
+local function eye_sees(planes,p,center_y,radius)
+    for i=1,#planes,4 do
+        if planes[i]*p.x+planes[i+1]*center_y+planes[i+2]*p.z+planes[i+3] < -radius then return false end
+    end
+    return true
+end
 
 function Practice.target(s,point,blocked)
-    local vessel=point or Practice.vessel
-    local dx,dz=vessel.x-s.x,vessel.z-s.z
-    local eye=1.62+(s.stair and Stair.floor(s.stair.angle) or s.outside and -8 or 0)
-    local distance=math.sqrt(dx*dx+dz*dz+(eye-vessel.y)^2)
-    local yaw=math.rad(s.yaw);local in_front=-dx*math.sin(yaw)-dz*math.cos(yaw)>=0
-    return not s.outside and not s.stair and not (blocked or (not point and s.covered)) and in_front,distance
+    local p=point or Practice.vessel
+    local view=SpellView or default_lens
+    local x=view.x or s.x
+    local y=view.y or (1.62+(s.stair and Stair.floor(s.stair.angle) or s.outside and -8 or 0))
+    local z=view.z or s.z
+    local center_y=p.y+(p.height or 0)*.5
+    local dx,dy,dz=p.x-x,center_y-y,p.z-z
+    local distance=math.sqrt(dx*dx+dy*dy+dz*dz)
+    if view.untracked then return false,distance,"sight.tracking" end
+    if s.outside or s.stair then return false,distance,"sight.other_room" end
+    if blocked or (p==Practice.vessel and s.covered) then
+        return false,distance,type(blocked)=="string" and blocked or "sight.screened"
+    end
+    local radius=p.radius or 0
+    if view.eyes then
+        return eye_sees(view.eyes[1],p,center_y,radius) or eye_sees(view.eyes[2],p,center_y,radius),distance
+    end
+    local yaw,pitch=math.rad(s.yaw),math.rad(s.pitch or 0)
+    local forward=-dx*math.sin(yaw)-dz*math.cos(yaw)
+    local right=dx*math.cos(yaw)-dz*math.sin(yaw)
+    local depth=forward*math.cos(pitch)+dy*math.sin(pitch)
+    local up=dy*math.cos(pitch)-forward*math.sin(pitch)
+    local h,v=view.horizontal,view.vertical
+    local visible=depth+radius>=view.near and math.abs(right)<=depth*h+radius*math.sqrt(1+h*h)
+        and math.abs(up)<=depth*v+radius*math.sqrt(1+v*v)
+    return visible,distance
 end
 
 function Practice.new_batch()

@@ -100,7 +100,27 @@ static int test_runtime(const char *root, const char *repo) {
     eng_xr_submit_frame_state(eng_runtime_xr(rt),1,&head,eyes,hands);
     CHECK(!za_flat_size(640, 400));
     CHECK(za_step(rt,.02f,error,sizeof(error)) && za_render(rt,error,sizeof(error)));
+    za_sight_sync(rt);
+    CHECK(eng_runtime_exec_lua(rt,"eyes without a view","return tostring(SpellView.untracked)",reply,sizeof(reply)) && !strcmp(reply,"true"));
+    eng_xr_set_mode(eng_runtime_xr(rt),ENG_XR_FIRST_PERSON);
+    for (int i=0;i<2;++i) {
+        eyes[i].view=eng_mat4_identity();
+        eyes[i].view.m[12]=i==0 ? .032f : -.032f;
+        eyes[i].view.m[13]=-1.25f;
+        eyes[i].proj=eng_mat4_perspective(80*ENG_DEG2RAD,1,.05f,140);
+    }
+    eng_xr_submit_frame_state(eng_runtime_xr(rt),1,&head,eyes,hands);
+    eng_xr_sync_frame(eng_runtime_xr(rt),eng_v3(2,0,-4),eng_quat_identity(),NULL);
+    za_sight_sync(rt);
+    CHECK(eng_runtime_exec_lua(rt,"seated eye midpoint",
+        "return tostring(#SpellView.eyes[1]==24 and #SpellView.eyes[2]==24 and math.abs(SpellView.x-2)<.0001 and math.abs(SpellView.y-1.25)<.0001 and math.abs(SpellView.z+4)<.0001)",
+        reply,sizeof(reply)) && !strcmp(reply,"true"));
+    za_sight_sync(rt);
     eng_xr_end_session(eng_runtime_xr(rt));
+    CHECK(za_flat_size(390,844));
+    za_sight_sync(rt);
+    CHECK(eng_runtime_exec_lua(rt,"portrait sight","return tostring(SpellView.eyes==nil and SpellView.vertical>1 and SpellView.horizontal<.6)",
+        reply,sizeof(reply)) && !strcmp(reply,"true"));
     eng_ui_t *hud=eng_ui_create();
     CHECK(hud);
     za_help(hud,rt);

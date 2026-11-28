@@ -151,6 +151,8 @@ ui.choose(1);assert(ui.page>page);ui.snapshot();ui.choose(2);assert(ui.page==pag
 ui.choose(2);assert(ui.notice==Words["msg.saved"])
 mode("bed");ui.choose(3);assert(ui.mode=="folio");ui.choose(-2)
 mode("walk");ui.look(50,100);assert(ui.pitch==-80);ui.look(-50,-200);assert(ui.pitch==80)
+local paused=s.life.seconds;key("look_down");assert(ui.pitch==65)
+key("look_up");assert(ui.pitch==80 and s.life.seconds==paused)
 down.look_right=true;delta_x=1.1;update(.05);down.look_right=nil;assert(ui.x>1)
 delta_x=100;local x=ui.x;down.look_left=true;update(.05);down.look_left=nil;assert(ui.x==x);delta_x=0
 ui.choose(-3);local yaw=ui.yaw;ui.look(51,0);assert(ui.yaw==yaw)

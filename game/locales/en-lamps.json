@@ -8,6 +8,7 @@
   "lamp.index": "Stamped signs surround the brass ring. Select the mark to bring under the index.",
   "part.moonmica": "Moonmica flake",
   "lamplighter.range": "Brass lamp · %.1f m",
+  "lamp.off_stand": "the lamp is off its stand",
   "lamp.meter": "Light output %.0f lm · Colour %.0f K\nMeter at %.1f m · Lamp contribution %.2f lx\nWorking time left %.0f s\n\nFlakes in tray %d · Loose flakes %d\nSocket %s · Index %s · Shutter %s\nLamp %s · 380 g",
   "lamp.fitted": "occupied", "lamp.vacant": "empty", "lamp.covered": "closed", "lamp.uncovered": "open",
   "lamp.hand": "in hand", "lamp.table": "on its stand",

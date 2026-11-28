@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- A split-field polarimeter. Its two halves share the incident beam and analyser.
-local glass={id="glasswright",point={x=.48,y=1.035,z=-3.94}}
+local glass={id="glasswright",point={x=.48,y=1.035,z=-3.94,radius=.03}}
 glass.terms={word={"unweave","incline","divide"},gesture={"pinch_arc","cross_palms","draw_thread"},
     focus={"paired_reeds","tilted_rain","twin_paths"}}
 glass.devices={"sheaf","fish","crown"}

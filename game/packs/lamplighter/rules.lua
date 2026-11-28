@@ -2,6 +2,7 @@
 -- These quantities and the loose models are the editable lamplighter example.
 local lamp={id="lamplighter",flash_lumens=180,reading_lumens=96,reading_watts=3,tray_flakes=3,carried_kg=.38}
 local bench={x=2.755,y=.963,z=-.965}
+local mica={x=bench.x,y=bench.y+.151,z=bench.z,radius=.04}
 local function law(s,name) return Packs.law(s,lamp.id,name) end
 
 function lamp.design(world)
@@ -24,7 +25,7 @@ end
 
 function lamp.target(s)
     local p=s.packs.lamplighter
-    return Practice.target(s,bench,p.shut or p.carried)
+    return Practice.target(s,mica,p.carried and "lamp.off_stand" or p.shut)
 end
 
 function lamp.component(s,class)
