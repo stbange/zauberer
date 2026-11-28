@@ -137,4 +137,6 @@ After a successful Pages deployment, the workflow checks the public address agai
 
 The browser game tests use Python Playwright and Chromium. The native tests walk to the glassmaker and back on two seeds, then play four more campaigns through their distinct endings and back to the tower. [Game design](openspec/changes/establish-zauberer-campaign/design.md) · [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) · [Behaviour specifications](openspec/changes/establish-zauberer-campaign/specs)
 
+The first playtest prompted a design proposal for a complete round tower and a new medieval world with a discoverable past. [Tower plans, world design, magic review and implementation roadmap](openspec/changes/expand-tower-and-world/proposal.md)
+
 Original code uses MIT. Original visual art, screenshots and audio use CC BY 4.0. Third-party fonts retain their OFL notices. [Code license](LICENSE) · [Art license](LICENSE-ART.md) · [Art credits](game/assets/ART-CREDITS.md) · [Audio credits](game/assets/audio/CREDITS.md)

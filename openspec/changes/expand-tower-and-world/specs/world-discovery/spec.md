@@ -1,0 +1,37 @@
+## ADDED Requirements
+
+### Requirement: Fresh campaigns generate geography after the vow
+
+A fresh mage SHALL receive a fresh campaign identity after the vow is accepted. World terrain, village plan, inhabitants, institutions, history, myths and magical procedures SHALL derive from the versioned campaign inputs. Resuming SHALL recover the same identity. The bedroom vignette SHALL be usable while the generation count for historical and geographic content remains zero.
+
+#### Scenario: Start twice and resume once
+
+- **WHEN** two fresh mages accept the same vow with different campaign seeds
+- **THEN** the release seed corpus demonstrates different street plans, terrain, households, political histories, creation traditions and procedures, including observable differences in the village.
+- **WHEN** the original campaign is resumed
+- **THEN** the original world, witnessed history and discoveries remain in place.
+
+### Requirement: Human terrain and settlement continue beyond the starting region
+
+The human realm SHALL generate traversable terrain on demand without a gameplay map edge. Shared terrain, drainage, route, settlement and sky boundaries SHALL be deterministic across region order, eviction and native or web execution. Distant settlements SHALL use bounded working memory and persistent identities for discovered people, places and objects.
+
+#### Scenario: Approach two districts in opposite orders
+
+- **WHEN** two journeys at the same campaign time enter adjoining districts from opposite directions, including across negative coordinates and a floating-origin shift
+- **THEN** the boundary river elevations and outlets, crossing roads, surface geometry and celestial readings agree. A deposited parcel and the identity of an inhabited building survive eviction and return.
+
+#### Scenario: See the same parish at three distances
+
+- **WHEN** the mage surveys the parish from the bedchamber, approaches across the valley and reaches the same village gate
+- **THEN** its bearing, apparent scale, roofs, entry road and ground-level plots agree. Its initial straight-line and road distances both fall within 2.6–3.4 km, and the road is at least as long as the sight distance.
+- **AND** travel time reflects the actual path, weight, conditions and the sheltered descent.
+
+### Requirement: Travel connects distinct biomes, settlements and six realms
+
+The geography SHALL support multiple climates, ecotones, settlement forms and visitable cities dependent on a viable hinterland or trade route. Distance from the starting tower SHALL raise baseline danger. Local institutions, ecology and each of the three independent realm axes SHALL modify local conditions.
+
+#### Scenario: A ford, a city and an endpoint
+
+- **WHEN** the mage leaves the parish, travels through a different biome to a city and follows documented conditions to a realm threshold
+- **THEN** local materials, work and hazards reflect that region. The city has an identifiable source of food, and the reached endpoint permits an encounter and a return with a durable record.
+- **AND** the release corpus exercises all six endpoints, including an investigation using ordinary apparatus in Mundane.
