@@ -1,6 +1,7 @@
 -- Exercise the game UI as an engine client with deterministic physical inputs.
 local ui=Interface
-InstrumentArt={build=function()end,sync=function()end}
+local glass_under_eye
+InstrumentArt={build=function()end,sync=function()end,read_receiver=function(i) glass_under_eye=i end}
 local staged={entrance={x=150,z=-171},record={x=148,z=-180},threshold={x=150,z=-190}}
 RealmArt={points=staged,guide=function()end,show=function()return staged end,hide=function()end,draw=function()end,
     ground=function()return -8 end,walkable=function()return true end,update=function()end}
@@ -71,6 +72,11 @@ s.outside=true;assert(#Survey.read(s,ui,function(k)return k end).road>5);s.outsi
 s.field.kind="frontier";assert(#Survey.read(s,ui,function(k)return k end).markers==3);s.field.kind="valley"
 for _,id in ipairs({"window","hearth","pantry","bed","bench","folio","plate","spell","alchemy","samples","circle","door","help"}) do mode(id) end
 mode("thermal");ui.snapshot();ui.choose(1);ui.choose(2);ui.choose(3);ui.choose(4)
+mode("alchemy");ui.choose(#ui.view().options);assert(ui.mode=="gauge")
+local before_read=s.life.seconds;ui.camera();assert(glass_under_eye==1 and s.life.seconds==before_read)
+ui.choose(1);ui.camera();assert(glass_under_eye==2 and ui.view().body:find("Glass 2",1,true))
+immersive=true;glass_under_eye=nil;ui.camera();assert(not glass_under_eye);immersive=false
+ui.choose(1);ui.choose(-2);assert(ui.mode=="alchemy")
 mode("folio");ui.choose(1);assert(s.copied.folio);mode("plate");ui.choose(1);assert(s.copied.plate)
 s.experiments={{kind="clouded",value="emberseed,frostsalt;1;1;2;10",tag="trial",origin="alchemy",heat_kj=42,waste_g=3,origins={"bank","frontier.hell"}}}
 mode("compare");ui.snapshot();ui.choose(-2);assert(ui.mode=="journal");s.experiments=nil

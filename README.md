@@ -16,6 +16,8 @@ Campaigns save on the device. Cold, thirst and hunger can kill the mage. A scald
 
 After proving a hearth ritual, you can use its tracing on the regulator. Set the cutoff, wind its chalk arms, bring firewood over the bridge and latch the insulated shutters before bed. The bedside record shows how long the room stayed warm, what the anchor drew and the temperature at sunrise.
 
+![Daylight from the tower, the still’s 25 mL receiver scale, the evening fire and the same hearth after the billet burns out](docs/tower-light.jpg)
+
 The two window beds have independent shades. A rooted silverfrond from the winter bank lets you compare them. Split two fronds from one cutting between specimen drawers, preserve one with its discovered seal, and use their films on the workshop’s paired clay plates. Both plates start at five volts. The reading five minutes later tells you what the growing and storage conditions changed.
 
 ## Beyond the winter bank
@@ -70,7 +72,8 @@ cmake -S . -B build-test -DZA_COVERAGE=ON -DENG_USE_LUAJIT=OFF
 cmake --build build-test --parallel
 python3 tools/c_coverage.py build-test --report artifacts/c-coverage.json
 python3 tools/lua_units.py --report artifacts/lua-coverage.json
-python3 tools/playtest.py build-test/zauberer --mortality --witness-dir artifacts/native
+python3 tools/playtest.py build-test/zauberer --mortality --witness-dir artifacts/native --bench-save artifacts/native-bench
+python3 tests/reference_views.py --game build-test/zauberer --save artifacts/native-bench --out artifacts/tower-light
 python3 tools/playtest.py --web dist/zauberer --bench-save artifacts/bench --bed-save artifacts/bed --witness-dir artifacts/wasm
 python3 tests/browser_game.py --dist dist/zauberer
 python3 tests/test_casting.py --dist dist/zauberer --save artifacts/bench
@@ -79,6 +82,8 @@ python3 tests/browser_lantern.py --dist dist/zauberer --save artifacts/bench
 python3 tests/browser_mortality.py --dist dist/zauberer --save artifacts/bed
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```
+
+The native lighting test uses Pillow and an OpenGL display. On headless Linux run it under `xvfb-run -a` with software Mesa. It checks the scale marks at the inspection distance and measures the change in light on the stone surround when the last billet burns out. CI also runs the pinned engine’s own CTest and coverage checks in a separate build.
 
 The browser game tests use Python Playwright and Chromium. The native tests walk to the glassmaker and back on two seeds, then play four more campaigns through their distinct endings and back to the tower. [Game design](openspec/changes/establish-zauberer-campaign/design.md) · [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) · [Behaviour specifications](openspec/changes/establish-zauberer-campaign/specs)
 

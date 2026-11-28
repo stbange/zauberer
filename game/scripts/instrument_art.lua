@@ -89,6 +89,9 @@ function InstrumentArt.build()
     end
     place("bench", "bench-fittings", paint, 0, 0, 0)
     place("glass", "vessels", glass, 0, 0, 0)
+    for i,z in ipairs(seat_z) do
+        place("gauge_"..i,"receiver-gauge",paint,2.735,1.026,z)
+    end
     place("slate", "slate-dial", paint, cx, 0.003, cz)
     place("bellows_stool", "bellows-stool", paint, -3.34, 0, 0.14, 28)
     place("bellows_foot", "bellows-foot", paint, -3.34, 0.216, 0.14, 28)
@@ -150,6 +153,11 @@ local function circle(s)
     else
         remove("live_circuit")
     end
+end
+
+function InstrumentArt.read_receiver(i)
+    local z=seat_z[i]
+    eng.camera.look_at(2.43,1.248,z+.055,2.735,1.085,z+.021)
 end
 
 local function vessels(batch, stage)

@@ -12,6 +12,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  engine:
+    name: Unit coverage of the pinned engine
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install engine test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ninja-build lcov xvfb xauth libgl1-mesa-dri libgl-dev libegl-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev libluajit-5.1-dev
+      - name: Run the engine's own independent coverage suites
+        shell: bash
+        env:
+          SDL_VIDEODRIVER: x11
+          SDL_AUDIODRIVER: dummy
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          cmake -S engine -B build-engine -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENG_ENABLE_COVERAGE=ON
+          cmake --build build-engine --parallel 4
+          xvfb-run -a ctest --test-dir build-engine --output-on-failure
+          python3 engine/tests/check_coverage.py build-engine | tee build-engine/coverage.txt
+          git -C engine rev-parse HEAD > build-engine/revision.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-unit-coverage
+          path: |
+            build-engine/*coverage.info
+            build-engine/coverage.txt
+            build-engine/revision.txt
+            build-engine/Testing/Temporary/LastTest.log
+
   native:
     name: Native · ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -30,7 +63,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ninja-build lua5.1 libgl-dev libegl-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev
+          sudo apt-get install -y ninja-build lua5.1 xvfb xauth libgl1-mesa-dri libgl-dev libegl-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENG_USE_LUAJIT=OFF -DSDL_INSTALL=OFF -DZA_COVERAGE=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}
       - name: Compile game and test hosts
@@ -70,6 +103,20 @@ jobs:
         with:
           name: campaign-records-${{ runner.os }}
           path: campaign-records
+      - name: Photograph the receiver scale and the changing tower light
+        if: runner.os == 'Linux'
+        env:
+          SDL_VIDEODRIVER: x11
+          SDL_AUDIODRIVER: dummy
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          python -m pip install 'Pillow>=10,<14'
+          xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_views.py --game package/zauberer --save build/qa-bench --out visual-reference
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && always()
+        with:
+          name: tower-light-and-glass
+          path: visual-reference/*.png
       - name: Audit the procedural scene
         if: runner.os == 'Linux'
         run: package/zauberer --game game --repo-root engine --headless --doctor --fuzz-seeds 12 --profile .audit-profile
@@ -146,7 +193,7 @@ jobs:
 
   deploy:
     name: Publish playable game
-    needs: [native, web, parity]
+    needs: [engine, native, web, parity]
     runs-on: ubuntu-24.04
     permissions:
       pages: write

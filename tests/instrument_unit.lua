@@ -10,7 +10,9 @@ local function resource(path, signature)
 end
 local function object(name) return by_name["apparatus_"..name] end
 local function close(a,b) return math.abs(a-b)<0.000001 end
+local aim
 eng = {
+    camera={look_at=function(...) aim={...} end},
     asset = {
         load_mesh=function(path) return resource(path,"glTF") end,
         load_texture=function(path,nearest) assert(nearest); return resource(path,"\137PNG") end
@@ -35,6 +37,9 @@ InstrumentArt.build()
 assert(object("slate") and object("bench") and object("glass") and object("bellows_foot"))
 assert(object("chalk").yaw==0 and not object("anchor") and not object("glyph_1"))
 assert(not object("charge") and not object("cut_1") and not object("condenser"))
+for i=1,2 do
+    InstrumentArt.read_receiver(i);assert(close(aim[6]-.021,object("gauge_"..i).z))
+end
 local blank_edits=edits
 InstrumentArt.build(); InstrumentArt.sync(nil); assert(edits==blank_edits)
 local s={batch={mass=0,water=0,stage=0,receiver=1,collected={0,0},cuts={0,0}},

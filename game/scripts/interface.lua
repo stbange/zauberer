@@ -263,9 +263,14 @@ end
 function menus.alchemy()
     local s,b=ui.run,ui.run.batch
     local opts={link("samples"),action("prime"),action("connect"),action("collect"),action("swap"),
-        action("mix","do.mix1",1),action("mix","do.mix2",2),action("shake"),action("redistil"),action("clean"),link("thermal")}
+        action("mix","do.mix1",1),action("mix","do.mix2",2),action("shake"),action("redistil"),action("clean"),link("thermal"),link("gauge")}
     return t("loc.alchemy"),fmt("alchemy.body",b.mass*1000,b.collected[1]*1000,b.collected[2]*1000,
         b.receiver,b.turns,t(s.connected and "connected" or "disconnected")),opts
+end
+
+function menus.gauge()
+    local b=ui.run.batch
+    return t("loc.gauge"),fmt("gauge.read",b.receiver,b.collected[b.receiver]*1000),{action("swap")}
 end
 
 function menus.thermal()
@@ -392,7 +397,7 @@ function menus.death()
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
-    samples="alchemy",thermal="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
+    samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
     routes="specimen",scout_routes="routes",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
@@ -469,6 +474,7 @@ end
 
 function ui.camera()
     local s=ui.run
+    if ui.mode=="gauge" and not eng.xr.is_active() then InstrumentArt.read_receiver(s.batch.receiver);return end
     local floor=region(s) and RealmArt.ground(ui.x,ui.z) or (s and s.outside) and TowerArt.ground(ui.x,ui.z) or 0
     eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,0)
 end

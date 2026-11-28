@@ -26,6 +26,8 @@
   "loc.plate": "Engraved copper plate",
   "loc.spell": "Compose a spell",
   "loc.alchemy": "Distilling apparatus",
+  "loc.gauge": "Look along the receiver scale",
+  "gauge.read": "Glass %d · %.0f mL. Each division holds 25 mL. The long divisions mark each 100 mL.",
   "loc.samples": "Weigh a sample",
   "loc.circle": "Ritual circle",
   "loc.glyphs": "Choose a glyph",

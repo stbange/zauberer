@@ -6,6 +6,8 @@ The bedchamber, furniture, alchemical apparatus, buildings, glassmaker, shrine a
 
 The halfway survey stop uses original `survey-road.glb`, `parish-gnomon.glb` and `road-mileposts.glb` models. The one-metre brass staff stands on a graduated dial beside the snowy ridge road.
 
+The four tower lighting views were captured in-game from the same campaign. The upper right view uses the player’s receiver inspection position. The lower pair shows the same hearth before and after the last billet burns out. [Tower lighting and receiver scale](../../docs/tower-light.jpg)
+
 Each original sound has its own credit and source entry. [Sound credits](audio/CREDITS.md)
 
 The working slate, condenser, receivers and bellows have their own material and texture credits. [Workshop art](workbench/CREDITS.md)
