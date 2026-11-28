@@ -1,0 +1,126 @@
+name: Build, test and publish Zauberer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zauberer-main
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: Native · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Linux build and unit dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ninja-build lua5.1 libgl-dev libegl-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENG_USE_LUAJIT=OFF -DSDL_INSTALL=OFF -DZA_COVERAGE=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}
+      - name: Compile game and test hosts
+        run: cmake --build build --config Release --target zauberer za_host_tests --parallel 4
+      - name: Exercise native unit fixtures
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Measure independent C and Lua unit coverage
+        if: runner.os == 'Linux'
+        run: |
+          python3 tools/c_coverage.py build --report artifacts/c-coverage.json
+          python3 tools/lua_units.py --report artifacts/lua-coverage.json
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: 22
+      - name: Validate OpenSpec
+        if: runner.os == 'Linux'
+        env:
+          OPENSPEC_TELEMETRY: '0'
+        run: npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
+      - name: Install loose-file distribution
+        run: cmake --install build --config Release --prefix "${{ github.workspace }}/package"
+      - name: Start the installed game and exercise two journeys
+        shell: python
+        run: |
+          from pathlib import Path
+          import os, subprocess, sys, tempfile
+          game = Path('package', 'zauberer.exe' if os.name=='nt' else 'zauberer').resolve()
+          with tempfile.TemporaryDirectory() as work:
+              subprocess.run([str(game),'--profile',str(Path(work,'save')),'--headless','--frames','5'],cwd=work,check=True)
+          subprocess.run([sys.executable,'tools/playtest.py',str(game)],check=True)
+      - name: Audit the procedural scene
+        if: runner.os == 'Linux'
+        run: package/zauberer --game game --repo-root engine --headless --doctor --fuzz-seeds 12 --profile .audit-profile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zauberer-${{ runner.os }}-${{ runner.arch }}
+          path: package
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && always()
+        with:
+          name: unit-coverage
+          path: artifacts
+
+  web:
+    name: WebGL, touch and WebXR
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '7.0.1'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and package the game
+        run: |
+          emcmake cmake -S . -B build-web -G Ninja -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-web --target zauberer --parallel 4
+          python3 tools/package_web.py --build build-web --out dist/zauberer
+      - name: Exercise the browser game under its production subpath
+        run: |
+          python -m pip install playwright==1.56.0
+          python tests/browser_game.py --dist dist/zauberer --screenshots artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-captures
+          path: artifacts
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/zauberer
+
+  deploy:
+    name: Publish playable game
+    needs: [native, web]
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Publish to GitHub Pages
+        id: release
+        uses: actions/deploy-pages@v4
