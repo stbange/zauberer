@@ -40,6 +40,11 @@ assert(not object("charge") and not object("cut_1") and not object("condenser"))
 for i=1,2 do
     InstrumentArt.read_receiver(i);assert(close(aim[6]-.021,object("gauge_"..i).z))
 end
+assert(object("serving_stand") and object("serving_glass"))
+InstrumentArt.sync({works={serving={water=.20,porridge=.12,mounted="clay",armed=true}}},0)
+local cup=assert(object("serving_water"));assert(close(math.pi*cup.sx^2*cup.sy*.1*1000,.2))
+assert(object("serving_lid") and object("serving_seal"));InstrumentArt.sync(nil,0)
+assert(not object("serving_water") and not object("serving_lid") and not object("serving_seal"))
 local blank_edits=edits
 InstrumentArt.build(); InstrumentArt.sync(nil); assert(edits==blank_edits)
 local s={batch={mass=0,water=0,stage=0,receiver=1,collected={0,0},cuts={0,0}},

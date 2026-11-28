@@ -63,11 +63,24 @@ function Life.ration(body,mass)
     body.nutrition=math.min(1,body.nutrition+mass*(.18/.16))
 end
 
-function Life.serve(body)
+function Life.drink(body,mass)
+    body.hydration=math.min(1,body.hydration+mass*1.1)
+end
+
+function Life.ladle(body)
+    if not body.cooked or body.pot.mass<.12 then return false end
     local fraction=(body.pot.mass-.12)/body.pot.mass
     body.pot.mass=body.pot.mass-.12; body.pot.energy=body.pot.energy*fraction
-    body.oats=false;body.cooked=false;body.cooking=0;body.meal=true
-    body.nutrition=math.min(1,body.nutrition+.25)
+    body.oats=false;body.cooked=false;body.cooking=0
+    return true
+end
+
+function Life.eat_porridge(body,mass)
+    body.meal=true;body.nutrition=math.min(1,body.nutrition+mass*(.25/.12))
+end
+
+function Life.serve(body)
+    if Life.ladle(body) then Life.eat_porridge(body,.12) end
 end
 
 local function burn_rate(body)

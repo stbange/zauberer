@@ -18,6 +18,8 @@ After proving a hearth ritual, you can use its tracing on the regulator. Set the
 
 ![Daylight from the tower, the still’s 25 mL receiver scale, the evening fire and the same hearth after the billet burns out](docs/tower-light.jpg)
 
+The kitchen stand has a graduated carafe and a covered crock. You can draw a cup and serve a cooked portion by hand. The glassmaker’s pattern book describes an alternative that works while your hand rests on the contact seal. Its spring pays for each stroke, and an empty vessel shows up in the same kitchen ledger.
+
 The two window beds have independent shades. A rooted silverfrond from the winter bank lets you compare them. Split two fronds from one cutting between specimen drawers, preserve one with its discovered seal, and use their films on the workshop’s paired clay plates. Both plates start at five volts. The reading five minutes later tells you what the growing and storage conditions changed.
 
 ## Beyond the winter bank

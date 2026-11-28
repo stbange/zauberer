@@ -89,7 +89,9 @@ ui.choose(-2);ui.choose(4);ui.snapshot();ui.choose(1);ui.snapshot();ui.choose(2)
 ui.choose(4);assert(s.works.term=="meal");ui.choose(-2);ui.choose(5);ui.snapshot();ui.choose(2)
 mode("patternbook");ui.choose(1);assert(s.works.address)
 mode("hearth");ui.choose(1);ui.choose(2);assert(s.life.lit);update(.016);assert(played==2)
-mode("pantry");ui.choose(1)
+mode("pantry");ui.choose(1);ui.choose(#ui.view().options);assert(ui.mode=="serving")
+visible_label("do.fill_carafe");visible_label("do.hand_cup");assert(ui.view().body:find("200 g",1,true))
+ui.choose(-2);assert(ui.mode=="pantry")
 mode("bench");ui.choose(1);local elapsed=s.life.seconds
 for category=1,4 do ui.choose(category);assert(ui.mode=="parts");ui.snapshot();ui.choose(1) end
 assert(#s.spell==4 and s.life.seconds==elapsed);ui.choose(2);assert(#s.spell==3)

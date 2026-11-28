@@ -109,6 +109,37 @@ def hand_care(binary, web, seed, profile, witness_dir):
     print(f"Scald persisted after sleep and restart · {result['recovery_hours']} h left · 180/190/200 g recovered.", flush=True)
 
 
+def kitchen_trial(binary, web, seed, profile, witness_dir):
+    preparation = profile / "kitchen"
+    shutil.copytree(profile / "saves", preparation / "saves")
+    fixture = field_fixture("household_journey.lua")
+
+    def play(directory, stage):
+        script = directory / "kitchen_trial.lua"
+        script.write_text(f'kitchen_stage="{stage}"\n' + fixture, encoding="utf-8")
+        run_script(binary, web, seed, script, directory, "8000")
+
+    play(preparation, "prepare")
+    results = {}
+    for mode in ("hand", "seal", "keeper"):
+        branch = profile / ("kitchen_" + mode)
+        shutil.copytree(preparation / "saves", branch / "saves")
+        if mode == "seal":
+            play(branch, "engage")
+        play(branch, mode)
+        results[mode] = saved_record(branch / "saves", "cook_trial" if mode == "keeper" else "serving_trial")
+    hand, seal = results["hand"], results["seal"]
+    for key in ("id", "clock", "water_ppm", "food_ppm", "water_g", "porridge_g", "manual_return_g"):
+        assert hand[key] == seal[key], (key, hand[key], seal[key])
+    assert hand["dose"]["water"]["gain"] == seal["dose"]["water"]["gain"] == 2200
+    assert hand["dose"]["porridge"]["gain"] == seal["dose"]["porridge"]["gain"] == 2500
+    assert hand["spring_j"] - seal["spring_j"] == 240 and hand["wear"] - seal["wear"] == 2
+    assert results["keeper"]["meals"] == 1 and results["keeper"]["stored_portion_g"] == 120
+    if witness_dir:
+        (witness_dir / f"kitchen-{seed}.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
+    print("One breakfast · 200 g water and 120 g porridge by either route · seal drew 240 J.", flush=True)
+
+
 def hearth_night(binary, web, seed, profile, witness_dir):
     results = {}
     fixture = field_fixture("hearth_night.lua")
@@ -160,6 +191,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             hand_care(binary, web, seed, profile, witness_dir)
             scout_road(binary, web, seed, profile, witness_dir)
             winter_garden(binary, web, seed, profile, witness_dir)
+            kitchen_trial(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

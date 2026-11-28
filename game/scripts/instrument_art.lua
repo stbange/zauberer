@@ -92,6 +92,8 @@ function InstrumentArt.build()
     for i,z in ipairs(seat_z) do
         place("gauge_"..i,"receiver-gauge",paint,2.735,1.026,z)
     end
+    place("serving_stand","serving-stand",paint,-2.88,.883,1.82)
+    place("serving_glass","liquid-column",glass,-2.912,.934,1.753,0,.046,1.23,.046)
     place("slate", "slate-dial", paint, cx, 0.003, cz)
     place("bellows_stool", "bellows-stool", paint, -3.34, 0, 0.14, 28)
     place("bellows_foot", "bellows-foot", paint, -3.34, 0.216, 0.14, 28)
@@ -199,6 +201,12 @@ end
 function InstrumentArt.sync(s, elapsed)
     elapsed = elapsed or 0
     garden(s and s.works)
+    local d=s and s.works and s.works.serving
+    contents("serving_water",-2.912,.938,1.753,.042,.115,d and d.water,fluid.water)
+    if d and d.porridge>0 then place("serving_lid","serving-lid",paint,-2.900,.983,1.891)
+    else remove("serving_lid") end
+    if d and d.mounted then place("serving_seal","serving-seal",d.armed and circuit or paint,-2.762,.935,1.82)
+    else remove("serving_seal") end
     local vessel=Practice.vessel
     place("test_glass","liquid-column",glass,vessel.x,vessel.y,vessel.z,0,.051,1.10,.051)
     contents("test_water",vessel.x,vessel.y+.002,vessel.z,vessel.radius,.105,s and s.kettle and s.kettle.mass,fluid.water)

@@ -180,7 +180,7 @@ function menus.pantry()
     local s,b=ui.run,ui.run.life
     local body=fmt("pantry.body",Life.temperature(b.pot),b.pot.mass,s.stock.water,t(b.cooked and "cooked" or b.oats and "simmer" or "plain"))
     body=body.."\n"..fmt("pantry.cakes",(s.stock.oatcake_kg or 0)*1000)
-    return t("loc.pantry"),body,{action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink"),action("lift_pot"),action("eat_cake")}
+    return t("loc.pantry"),body,{action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink"),action("lift_pot"),action("eat_cake"),link("serving")}
 end
 
 function menus.bed()
@@ -397,7 +397,7 @@ function menus.death()
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
-    samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
+    serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
     routes="specimen",scout_routes="routes",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",

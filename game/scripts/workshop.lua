@@ -7,14 +7,14 @@ function Workshop.install(s)
     if s.works then
         s.works.heat_source=s.works.heat_source or "wood"
         s.works.primed=s.works.primed or 0;s.works.delay=s.works.delay or 0
-        Herbs.install(s);return
+        Household.install(s.works);Herbs.install(s);return
     end
     s.works={
         substrate="clay",glyph="",part="",wear=0,cell=0,well=2,pump=false,autoheat=false,cutoff=12,
         heat_source="wood",primed=0,delay=0,linkage=true,pressure=0,stroke_seconds=0,drive_seconds=0,hourglass=0,
         address=false,invited=false,term="water",contract=0,name="",boundary="",
         attendance=false,daily_meals=0,delivered=0,ledger=false}
-    Herbs.install(s);s.version=2
+    Household.install(s.works);Herbs.install(s);s.version=2
 end
 
 function Workshop.law(s,family)
@@ -52,7 +52,7 @@ local function service(s)
             b.pot.mass=b.pot.mass+.25;b.pot.energy=b.pot.energy+Life.water(.25,4).energy
         end
         if not b.oats and b.pot.mass>=.12 and Practice.take(s.stock,"grain",1) then b.oats=true end
-        if b.cooked and b.nutrition<.80 and b.pot.mass>=.12 then
+        if not s.outside and b.cooked and b.nutrition<.80 and b.pot.mass>=.12 then
             Life.serve(b);w.daily_meals=w.daily_meals+1
         end
     end
@@ -89,7 +89,9 @@ function Workshop.before(s)
     service(s)
     local driving=w.drive_seconds>0 and w.cell>=8 and w.linkage
     s.life.airflow=w.linkage and ((w.stroke_seconds>0 or driving) and 1 or 0) or 0
-    return w.delay>0 and w.delay or nil
+    local serving=Household.before(s)
+    if w.delay>0 then return math.min(w.delay,serving or w.delay) end
+    return serving
 end
 
 function Workshop.elapse(s,dt)
@@ -105,7 +107,7 @@ function Workshop.elapse(s,dt)
             s.life.ritual_seconds=law.duration_s;s.life.ritual_watts=law.watts
         end
     end
-    Herbs.elapse(s,dt)
+    Herbs.elapse(s,dt);Household.elapse(s,dt)
     w.stroke_seconds=math.max(0,w.stroke_seconds-dt)
     if w.drive_seconds>0 and w.linkage then
         local run=math.min(dt,w.drive_seconds,w.cell/8)
@@ -116,15 +118,21 @@ function Workshop.elapse(s,dt)
         local term=math.min(dt,w.contract,s.life.charge/12)
         s.life.charge=s.life.charge-term*12;w.contract=w.contract-term
         if term<dt or s.life.charge<.1 then w.contract=0 end
-        if w.term=="water" then w.hourglass=w.hourglass+term end
+        if w.term=="water" then
+            w.keeper_clock=w.keeper_clock+term
+            while w.keeper_clock>=60 do w.keeper_clock=w.keeper_clock-60;stroke(s) end
+        end
+        if w.contract==0 then w.keeper_clock=0 end
     end
-    if w.pump and w.cell>0 and w.linkage then w.hourglass=w.hourglass+dt end
-    while w.hourglass>=60 do
-        w.hourglass=w.hourglass-60
-        local cost=CraftCatalog.lift.stroke_kg*9.81*CraftCatalog.lift.height_m/CraftCatalog.lift.efficiency
-        if w.contract>0 and w.term=="water" then stroke(s)
-        elseif w.pump and w.cell>=cost then w.cell=w.cell-stroke(s)*cost/CraftCatalog.lift.stroke_kg
-        else w.pump=false end
+    if w.pump and w.linkage then
+        w.hourglass=w.hourglass+dt
+        local per_kg=9.81*CraftCatalog.lift.height_m/CraftCatalog.lift.efficiency
+        while w.hourglass>=60 and w.pump do
+            w.hourglass=w.hourglass-60
+            local load=math.min(CraftCatalog.lift.stroke_kg,w.well,math.max(0,3-s.stock.water))
+            if w.cell+.00001>=load*per_kg then w.cell=math.max(0,w.cell-stroke(s)*per_kg)
+            else w.pump=false;w.hourglass=0 end
+        end
     end
     w.well=math.min(3,w.well+dt/43200)
 end
@@ -134,12 +142,15 @@ function Workshop.act(s,action,value)
     local w,b=s.works,s.life
     local botanical,elapsed=Herbs.act(s,action,value)
     if botanical then return botanical,elapsed end
+    local serving,committed=Household.act(s,action,value)
+    if serving then return serving,committed end
     if action=="substrate" then w.substrate=value;return "prepared",10
     elseif action=="glyph" then w.glyph=value;return "scribed",45
     elseif action=="assemble" then
         local law=Workshop.law(s,value)
         if not law or w.glyph~=law.sign then return "no_impression",25 end
         if not Practice.take(s.stock,"binder",1) then return "empty",0 end
+        if value~=w.part then w.pump=false;w.drive_seconds=0;w.hourglass=0 end
         w.part=value;w.mounted=w.substrate;w.wear=CraftCatalog.substrates[w.mounted].cycles;w.linkage=true
         local overflow=math.max(0,w.cell-CraftCatalog.substrates[w.mounted].charge)
         w.cell=w.cell-overflow;b.charge=b.charge+overflow
@@ -188,10 +199,10 @@ function Workshop.act(s,action,value)
     elseif action=="read_name" then w.address=true;return record(s,"name_copied"),120
     elseif action=="address" then w.name=value;return "address_set",0
     elseif action=="boundary" then
-        if w.boundary~=value then w.contract=0;w.invited=false end
+        if w.boundary~=value then w.contract=0;w.invited=false;w.keeper_clock=0 end
         w.boundary=value;return "boundary_set",25
     elseif action=="term" then
-        if w.term~=value then w.contract=0;w.invited=false end
+        if w.term~=value then w.contract=0;w.invited=false;w.keeper_clock=0 end
         w.term=value;return "terms_set",0
     elseif action=="invite" then
         local law=Workshop.law(s,"invite")
@@ -202,9 +213,9 @@ function Workshop.act(s,action,value)
         w.invited=true;return "answered",60
     elseif action=="agree" then
         if not w.invited then return "no_answer",0 end
-        w.invited=false;w.contract=3600;w.attendance=true;s.discoveries.summon=true
+        w.invited=false;w.contract=3600;w.keeper_clock=0;w.attendance=true;s.discoveries.summon=true
         return record(s,"pact_signed"),30
-    elseif action=="dismiss" then w.invited=false;w.contract=0;return "dismissed",3
+    elseif action=="dismiss" then w.invited=false;w.contract=0;w.keeper_clock=0;return "dismissed",3
     elseif action=="dress" then
         local msg,seconds=Life.dress(b,s.stock)
         if seconds>0 then Practice.note(s,msg,b.wound or "strain") end

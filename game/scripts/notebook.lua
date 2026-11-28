@@ -92,6 +92,8 @@ function Notebook.reading(entry,t)
         local copy={world={laws=entry.excerpt}}
         if value=="register" then return Notebook.still_clue(copy,t).."\n"..Notebook.circle_clue(copy,t) end
         return Notebook.cast_clue(copy,t,value=="plate")
+    elseif entry.kind=="serving_read" then
+        return string.format(t("stand.record"),t("stand."..entry.by),entry.grams,t("stand."..value),entry.before*100,entry.after*100,entry.joules)
     elseif entry.kind=="archive_claim" then return string.format(t("archive.claim_note"),t("rival."..value))
     elseif entry.kind=="archive_rubbing" then return string.format(t("archive.copy_note"),Archive.source_label(value,t))
     elseif entry.kind=="chart_copied" then return t("charter."..value)

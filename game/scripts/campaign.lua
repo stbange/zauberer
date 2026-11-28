@@ -140,7 +140,7 @@ function Campaign.act(s, action, value, limit)
             Life.serve(b); msg,seconds="eaten",180
         end
     elseif action == "drink" then
-        if Practice.take(stock,"water",0.2) then b.hydration=math.min(1,b.hydration+0.22); msg,seconds="drunk",30
+        if Practice.take(stock,"water",0.2) then Life.drink(b,.2); msg,seconds="drunk",30
         else msg="empty" end
     elseif action=="wait" or action=="sleep" or action=="dusk" or action=="sunrise" then
         local sleeping=action=="sleep" or action=="sunrise"

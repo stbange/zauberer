@@ -14,7 +14,8 @@ CraftCatalog={
         {family="drive",target="bellows",watts=8,reach_mm=0,targeting="linkage",onset_s=1,duration_s=900,art="rune"},
         {family="invite",target="keeper",watts=12,reach_mm=1000,targeting="boundary",onset_s=60,duration_s=3600,art="summon"},
         {family="lift",target="well",watts=16,reach_mm=8000,targeting="linkage",onset_s=2,duration_s=3600,art="artifact"},
-        {family="seal_cell",target="test_plate",watts=0,reach_mm=0,targeting="contact",onset_s=60,duration_s=3600,art="enchant"}
+        {family="seal_cell",target="test_plate",watts=0,reach_mm=0,targeting="contact",onset_s=60,duration_s=3600,art="enchant"},
+        {family="sustain",target="diner",watts=4,reach_mm=0,targeting="contact",onset_s=0,duration_s=30,art="enchant"}
     }
 }
 function CraftCatalog.extend(world)

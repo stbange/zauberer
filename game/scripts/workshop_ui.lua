@@ -62,7 +62,7 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
         return t("loc.fabricate"),fmt("fabricate.read",t("material."..w.substrate),
             t(w.glyph=="" and "blank" or "part."..w.glyph),t("part."..(w.part=="" and "none" or w.part)),w.wear,w.cell/1000),{
             action("substrate","do.clay","clay"),action("substrate","do.copper","copper"),link("inscribe"),
-            action("assemble","do.build_drive","drive"),action("assemble","do.build_lift","lift"),action("cell"),action("repair"),link("plates")}
+            action("assemble","do.build_drive","drive"),action("assemble","do.build_lift","lift"),action("cell"),action("repair"),link("plates"),action("fit_server")}
     end
     function m.inscribe() return t("loc.inscribe"),"",value("glyph",World.glyphs,"part.") end
     function m.tools()
@@ -70,6 +70,13 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
         return t("loc.tools"),fmt("tools.read",w.well,w.delivered,s.stock.water,(s.life.airflow or 0)*30,
             t(w.linkage and "fitted" or "loose"),t(w.pump and "running" or "stopped")),{
             action("wheel"),action("hand_bellows"),action("drive"),action("pump"),action("linkage")}
+    end
+    function m.serving()
+        local d=ui.run.works.serving
+        local text=fmt("stand.read",d.water*1000,d.porridge*1000,d.charge,d.wear,t(d.armed and "running" or "stopped"))
+        if d.last then text=text.."\n"..Notebook.reading(d.last,t) end
+        return t("loc.serving"),text,{action("fill_carafe"),action("fill_crock"),action("hand_serve","do.hand_cup","water"),
+            action("hand_serve","do.hand_bowl","porridge"),action("wind_server"),action("arm_server"),action("watch_server"),action("wait")}
     end
     function m.controller()
         local s,w=ui.run,ui.run.works
@@ -94,6 +101,7 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
         return t("loc.patternbook"),fmt("papers.read",t("part."..Workshop.law(s,"lift").sign),
             t("part."..Workshop.law(s,"drive").sign),t("part."..press.sign),t("discipline."..press.art),
             t("spirit."..s.world.spirit),t("part."..Workshop.law(s,"invite").sign)).."\n\n"..
-            fmt("garden.papers",t("part."..Workshop.law(s,"seal_cell").sign)),{action("read_name")}
+            fmt("garden.papers",t("part."..Workshop.law(s,"seal_cell").sign)).."\n"..
+            fmt("stand.papers",t("part."..Workshop.law(s,"sustain").sign)),{action("read_name")}
     end
 end
