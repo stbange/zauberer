@@ -116,6 +116,18 @@ static int test_runtime(const char *root, const char *repo) {
         "return tostring(#SpellView.eyes[1]==24 and #SpellView.eyes[2]==24 and math.abs(SpellView.x-2)<.0001 and math.abs(SpellView.y-1.25)<.0001 and math.abs(SpellView.z+4)<.0001)",
         reply,sizeof(reply)) && !strcmp(reply,"true"));
     za_sight_sync(rt);
+    hands[0].pose.tracked=true;hands[0].pose.pos=eng_v3(-.25f,1.25f,-.50f);
+    eng_xr_submit_frame_state(eng_runtime_xr(rt),1,&head,eyes,hands);
+    za_sight_sync(rt);
+    CHECK(eng_runtime_exec_lua(rt,"left grip beneath the lantern handle",
+        "return tostring(SpellView.left_grip.x==-0.25 and SpellView.left_grip.y==1.25 and SpellView.left_grip.z==-0.5)",
+        reply,sizeof(reply)) && !strcmp(reply,"true"));
+    hands[0].pose.pos.z=-1.25f;
+    eng_xr_submit_frame_state(eng_runtime_xr(rt),1,&head,eyes,hands);za_sight_sync(rt);
+    CHECK(eng_runtime_exec_lua(rt,"hand motion with stationary eyes","return tostring(SpellView.left_grip.z==-1.25)",reply,sizeof(reply)) && !strcmp(reply,"true"));
+    hands[0].pose.pos.x=NAN;
+    eng_xr_submit_frame_state(eng_runtime_xr(rt),1,&head,eyes,hands);za_sight_sync(rt);
+    CHECK(eng_runtime_exec_lua(rt,"lost grip","return tostring(SpellView.left_grip==nil)",reply,sizeof(reply)) && !strcmp(reply,"true"));
     eng_xr_end_session(eng_runtime_xr(rt));
     CHECK(za_flat_size(390,844));
     za_sight_sync(rt);

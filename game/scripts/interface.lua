@@ -494,12 +494,7 @@ function ui.view()
     local labels={}
     for i,item in ipairs(items) do labels[i]=item.text end
     local s=ui.run
-    local place=s and (s.outside and t("place."..s.world.village) or t("tower")) or t("bedchamber")
-    if s and s.stair then place=t("loc.stair") end
-    if region(s) then
-        place=s.field.level>0 and t("passage."..s.field.level) or s.field.kind=="road" and t("road.cairn")
-            or t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis)
-    end
+    local place=t(Survey.place(s))
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         handling=ui.mode=="measure" and s.lab.measure.ledger or nil,
         options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s) or t("dawn"),

@@ -182,10 +182,12 @@ function Notebook.reading(entry,t)
         return table.concat(glyphs," / ")
     elseif value:find("=",1,true) then
         local chosen={}
-        for class,part in value:gmatch("([%a_]+)=([%a_]+)") do
+        for class,part in value:gmatch("([^,=]+)=([^,]+)") do
             chosen[#chosen+1]=t("class."..class).." · "..t("part."..part)
         end
-        return table.concat(chosen," / ")
+        local sequence=table.concat(chosen," / ")
+        if entry.readings then return sequence.."\n"..Notebook.passages(entry.readings,t) end
+        return sequence
     end
     return value
 end

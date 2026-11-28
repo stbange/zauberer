@@ -6,6 +6,7 @@
     const ipd = 0.064;
     const size = 288;
     let session, layer, headX = 0, headYaw = 0, headPitch = 0, aimY = 0, pointingForward = true;
+    let leftGrip = {x:-.12,y:1.76,z:-.30};
     let frameCount = 0;
     const requests = [];
     const labels = new Map();
@@ -54,7 +55,8 @@
             getViewerPose: () => viewer,
             getPose: source => ({transform:source.side === "right" ?
                 transform(headX+aimY*Math.sin(headYaw)*Math.sin(headPitch),headY+aimY*Math.cos(headPitch),
-                    aimY*Math.cos(headYaw)*Math.sin(headPitch),pointingForward) : transform(headX-.3,headY-.2,0)})
+                    aimY*Math.cos(headYaw)*Math.sin(headPitch),pointingForward) :
+                transform(leftGrip.x,profile.floor?leftGrip.y:leftGrip.y-height,leftGrip.z)})
         };
     };
     class VirtualSession extends EventTarget {
@@ -174,6 +176,8 @@
         moveHead(x){headX=x;},
         turnHead(degrees){headYaw=degrees*Math.PI/180;},
         nodHead(degrees){headPitch=degrees*Math.PI/180;},
+        moveLeftGrip(x,y,z){leftGrip={x,y,z};},
+        rightOnly(enabled){session.inputSources=enabled?[right]:[right,left];},
         squeeze(side){const e=new Event("squeeze");Object.assign(e,{inputSource:side==="left"?left:right,frame:frame()});session.dispatchEvent(e);},
         point(forward){pointingForward=forward;},
         showsLabel(label) { return labels.has(label); },

@@ -166,6 +166,7 @@ bool za_render(eng_runtime_t *rt, char *error, size_t cap) {
         eng_vec3_t forward = eng_quat_rotate_v3(camera->rot, eng_v3(0, 0, -1));
         float yaw = atan2f(-forward.x, -forward.z) / ENG_DEG2RAD;
         eng_xr_sync_frame(xr, floor, eng_quat_from_euler_deg(eng_v3(0, yaw, 0)), eng_runtime_input(rt));
+        za_sight_sync(rt);
     }
     return eng_runtime_render(rt, error, cap);
 }

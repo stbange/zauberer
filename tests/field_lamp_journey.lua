@@ -56,9 +56,13 @@ local function exercise()
         cast(marks,"lamp_flash",180)
         assert(ui.view().body:find("180 / 360 J · 42.4 V",1,true) and p.remaining==25)
         stage("lit")
-    else
+    elseif field_lamp_leg=="yard" then
         assert(s.stair and p.carried and p.charge==180 and p.remaining==25)
         local marks=assert(Codec.load(eng.save.read("field_lamp_marks")))
+        choose(-3)
+        local journal=ui.view().body
+        assert(journal:find(Words["loc.stair"],1,true) and journal:find("360 J → 180 J",1,true),journal)
+        choose(-2)
         for i=13,24 do walk(Stair.point(math.min(Stair.turn-.1,i*Stair.turn/24))) end
         inspect(Stair.x,Stair.z+3.68,"lower_stair");label("do.stair_yard")
         assert(s.outside and not s.stair)
@@ -66,12 +70,31 @@ local function exercise()
         cast(marks,"lamp_flash",180);assert(p.charge==0 and p.remaining==25)
         label("do.lamp_watch");assert(ui.view().body:find("Light output 0 lm",1,true))
         cast(marks,"no_charge",0)
-        local notes={}
-        for _,entry in ipairs(s.notes) do if entry.origin=="field_lamp" then notes[#notes+1]=entry.kind end end
+        local notes,readings={},{}
+        for _,entry in ipairs(s.notes) do
+            if entry.origin=="field_lamp" then
+                notes[#notes+1]=entry.kind
+                local row=entry.readings[1]
+                readings[#readings+1]={place=row[2],cm=math.floor(row[3]*100+.5),sight=row[4],before_j=row[5],after_j=row[6]}
+            end
+        end
         assert(#notes==3)
-        local evidence={trials=notes,cell_j=p.charge,stock=s.stock.moonmica,cast_seconds=5,
+        choose(-3);journal=ui.view().body
+        assert(journal:find(Words["place."..s.world.village],1,true) and journal:find("0 J → 0 J",1,true),journal)
+        local evidence={trials=notes,measurements=readings,cell_j=p.charge,stock=s.stock.moonmica,cast_seconds=5,
             lamp_grams=math.floor(Packs.by_id.lamplighter.carried_kg*1000+.5),readings_j={360,180,0}}
         assert(eng.save.write("field_lamp_outcome",Codec.json(evidence)))
+    else
+        assert(s.outside and p.charge==0 and p.carried)
+        local time=s.life.seconds
+        choose(-3)
+        local pages=ui.view().body
+        while not pages:find("360 J → 180 J",1,true) do
+            label("do.nextpage");pages=pages.."\n"..ui.view().body
+        end
+        assert(pages:find("180 J → 0 J",1,true) and pages:find("0 J → 0 J",1,true),pages)
+        assert(pages:find(Words["loc.stair"],1,true) and pages:find(Words["place."..s.world.village],1,true))
+        assert(s.life.seconds==time)
     end
     game.state.playtest_done=true
 end

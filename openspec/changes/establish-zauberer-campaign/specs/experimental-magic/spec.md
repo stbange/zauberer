@@ -98,8 +98,8 @@ The casting UI SHALL offer every word, gesture and focus pattern the mage knows 
 
 - **WHEN** the mage charges the lantern on its stand, takes it onto the stair and selects the learned sight working from the journal
 - **THEN** the same words, gesture, focus and offering can light its exposed mica wherever the mage can see it. The spell debits the carried cell. The emitter and its light follow the mage into the stair and back outdoors.
-- **AND** each release consumes five seconds and one flake. The shutter screens the target. An empty cell cannot draw power from the distant bench. Saving and resuming preserves the cell, the remaining light and the recorded trial.
-- **AND** a player on a headset without a DOM overlay can open the journal with the left grip and choose components with the right trigger.
+- **AND** each release consumes five seconds and one flake. The shutter screens the target. An empty cell cannot draw power from the distant bench. The journal preserves the place, measured distance, sightline and energy before and after the release alongside the selected components. Saving and resuming preserves the cell, the remaining light and the recorded trial.
+- **AND** a player on a headset without a DOM overlay can open the journal with the left grip and choose components with the right trigger. The lantern hangs from its handle under the tracked left controller. Moving the hand while keeping the head still changes both the sightline and the measured distance. With a single right controller, its grip opens the journal and the lantern can be sighted at the belt.
 
 ### Requirement: Spatial ritual circles and runes
 

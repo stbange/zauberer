@@ -146,11 +146,15 @@ def field_lantern(binary, web, seed, profile, witness_dir):
     shutil.copytree(profile / "saves", trial / "saves")
     script = trial / "field-lamp.lua"
     fixture = field_fixture("field_lamp_journey.lua")
-    for leg in ("stair", "yard"):
+    for leg in ("stair", "yard", "journal"):
         script.write_text(f'field_lamp_leg="{leg}"\n' + fixture, encoding="utf-8")
         run_script(binary, web, seed, script, trial, "4500")
     result = saved_record(trial / "saves", "field_lamp_outcome")
     assert result["trials"] == ["lamp_flash", "lamp_flash", "no_charge"] and result["cell_j"] == 0
+    readings = result["measurements"]
+    assert readings[0]["place"] == "loc.stair" and readings[1]["place"] == readings[2]["place"]
+    assert [(r["before_j"], r["after_j"]) for r in readings] == [(360, 180), (180, 0), (0, 0)]
+    assert all(r["sight"] == "visible" and 60 <= r["cm"] <= 65 for r in readings)
     if witness_dir:
         (witness_dir / "field-lamp.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print("Field lantern · two 180 J releases at the stair and yard, then an empty cell", flush=True)

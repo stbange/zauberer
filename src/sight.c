@@ -8,7 +8,8 @@ static int flat_width, flat_height;
 static float flat_fov, flat_near;
 static bool tracked_eyes;
 static eng_mat4_t previous_clip[2];
-static eng_vec3_t previous_center;
+static eng_vec3_t previous_center, previous_grip;
+static bool previous_grip_tracked;
 
 void za_sight_reset(void) {
     flat_width = flat_height = 0;
@@ -71,18 +72,28 @@ void za_sight_sync(eng_runtime_t *rt) {
         center = eng_v3_add(center, eng_v3(inverse.m[12], inverse.m[13], inverse.m[14]));
     }
     center = eng_v3_scale(center, 0.5f);
+    // The hand is in the same floor-relative reference space as the raw WebXR poses.
+    const eng_xr_hand_t *hand = eng_xr_get_hand(xr, 0);
+    bool has_grip = hand && hand->pose.tracked && eng_v3_is_finite(hand->pose.pos);
+    eng_vec3_t grip = has_grip ? hand->pose.pos : eng_v3(0, 0, 0);
     if (tracked_eyes && memcmp(clip, previous_clip, sizeof(clip)) == 0 &&
-        center.x == previous_center.x && center.y == previous_center.y && center.z == previous_center.z) return;
+        center.x == previous_center.x && center.y == previous_center.y && center.z == previous_center.z &&
+        has_grip == previous_grip_tracked && grip.x == previous_grip.x &&
+        grip.y == previous_grip.y && grip.z == previous_grip.z) return;
 
-    // 51 finite floats formatted with nine significant digits fit in 1 KiB.
+    // The eye planes, midpoint and optional controller position fit in 1 KiB.
     char code[1024];
     char *out = code + sprintf(code, "SpellView={x=%.9g,y=%.9g,z=%.9g,eyes={", center.x, center.y, center.z);
     out = write_eye(out, &clip[0]);
     *out++ = ',';
     out = write_eye(out, &clip[1]);
-    strcpy(out, "}}");
+    *out++ = '}';
+    if (has_grip) out += sprintf(out, ",left_grip={x=%.9g,y=%.9g,z=%.9g}", grip.x, grip.y, grip.z);
+    strcpy(out, "}");
     eng_runtime_exec_lua(rt, "tracked fields of view", code, NULL, 0);
     memcpy(previous_clip, clip, sizeof(clip));
     previous_center = center;
+    previous_grip = grip;
+    previous_grip_tracked = has_grip;
     tracked_eyes = true;
 }

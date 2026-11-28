@@ -79,8 +79,18 @@ call("charge",nil,"lamp_dock");call("mount",b.art,"lamp_dock")
 assert(lamp.target(s) and not Practice.target(s));s.pitch=70;assert(not lamp.target(s));s.pitch=-36
 s.stock.moonmica=4;local bench_energy=s.life.charge
 compose();call("cast",nil,"lamp_flash");near(p.charge,180);near(s.life.charge,bench_energy)
-same(s.notes[#s.notes].origin,"field_lamp")
+local first=s.notes[#s.notes];same(first.origin,"field_lamp")
+local translation=function(k) return assert(Words[k],k) end
+local page=Notebook.reading(Codec.load(Codec.save(first)),translation)
+assert(page:find(Words["frontier.hell"],1,true) and page:find("360 J → 180 J",1,true))
+local numbered=Notebook.reading({kind="miss_1",value="word=archive_word_54,gesture=ink.fork-7"},function(k)
+    if k=="part.archive_word_54" then return "Archive word 54" end
+    if k=="part.ink.fork-7" then return "Turn seven" end
+    return translation(k)
+end)
+assert(numbered:find("Archive word 54",1,true) and numbered:find("Turn seven",1,true))
 call("shutter",nil,"lamp_shut");assert(not lamp.target(s));compose();call("cast",nil,"sight");near(p.charge,180)
+assert(Notebook.reading(s.notes[#s.notes],translation):find(Words["sight.screened"],1,true))
 call("shutter",nil,"lamp_open");same(call("watch",nil,"lamp_watched"),30);same(lamp.read(s,p),0)
 compose();call("cast",nil,"lamp_flash");near(p.charge,0)
 compose();call("cast",nil,"no_charge");near(s.life.charge,bench_energy)
@@ -119,6 +129,11 @@ s.stair={angle=math.pi};lamp.scene(s,ui);local stairspace=StairArt.pocket();asse
 same(lights[1].pocket,stairspace)
 for _,v in pairs(objs) do same(v.pocket,stairspace);near(v.y,Stair.floor(math.pi)+1.03) end
 s.stair=nil;lamp.scene(s,ui);same(lights[1].pocket,0)
+local old_view=SpellView
+SpellView={left_grip={x=-.25,y=1.44,z=-.5}}
+ui.yaw=90;lamp.scene(s,ui)
+near(lights[1].pos[1],ui.x-.50);near(lights[1].pos[2],1.19);near(lights[1].pos[3],ui.z+.25)
+SpellView=old_view
 p.shut=true;lamp.scene(s,ui);same(lights[1].color[1],0)
 p.shut=false;p.mode="flash";lamp.scene(s,ui);assert(lights[1].color[3]>lights[1].color[1])
 s.life.dead=true;lamp.scene(s,ui);same(lights[1].color[2],0);assert(not next(objs))

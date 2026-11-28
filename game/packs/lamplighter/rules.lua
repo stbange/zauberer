@@ -44,9 +44,11 @@ end
 
 local function position(s,p,body)
     if not p.carried then return bench.x,bench.y,bench.z end
-    local a=math.rad(body.yaw)
-    return body.x+.18*math.cos(a)-.42*math.sin(a),Practice.floor_height(s,body.x,body.z)+1.03,
-        body.z-.18*math.sin(a)-.42*math.cos(a)
+    local x,y,z=.18,1.03,-.42
+    local grip=SpellView and SpellView.left_grip
+    if grip then x,y,z=grip.x,grip.y-.44,grip.z end
+    local a=math.rad(body.yaw);local c,sine=math.cos(a),math.sin(a)
+    return body.x+c*x+sine*z,Practice.floor_height(s,body.x,body.z)+y,body.z-sine*x+c*z
 end
 
 function lamp.target(s)
@@ -122,10 +124,16 @@ function lamp.act(s,p,action,value)
         s.discoveries.lamp_reading=true;Practice.note(s,"lamp_reading",effect.art)
         return "lamp_reading",effect.onset_s
     elseif action=="cast" then
-        local visible,distance=lamp.target(s)
-        return Practice.cast(s,visible,distance,law(s,"flash"),function(_,effect)
+        local visible,distance,reason=lamp.target(s)
+        local before=p.charge
+        local result,seconds=Practice.cast(s,visible,distance,law(s,"flash"),function(_,effect)
             p.mode,p.delay,p.remaining="flash",0,effect.duration_s
         end,p.carried and p or s.life,p.carried and "field_lamp")
+        if p.carried and seconds>0 then
+            local sight=reason or (visible and "visible" or "hidden")
+            s.notes[#s.notes].readings={{"lamp.field_note",Survey.place(s),distance,sight,before,p.charge}}
+        end
+        return result,seconds
     end
     return "not_ready",0
 end

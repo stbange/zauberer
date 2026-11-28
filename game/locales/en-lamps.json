@@ -10,6 +10,7 @@
   "lamplighter.range": "Brass lamp · %.1f m",
   "loc.field_lamp": "Lantern in hand",
   "lamp.cell": "Belt cell %.0f / %.0f J · %.1f V",
+  "lamp.field_note": "%s · %.2f m · %s\nBelt cell %.0f J → %.0f J",
   "lamp.field": "Light output %.0f lm · Working time left %.0f s\nShutter %s",
   "do.lamp_charge": "Press the belt cell against the charging contacts",
   "do.lamp_watch": "Watch the lantern for half a minute",

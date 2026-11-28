@@ -49,7 +49,8 @@ async def field_trial(browser, dist, save, mode, order, pictures):
         viewport={"width":390 if touch else 960,"height":844 if touch else 600})
     try:
         if not touch:
-            await ctx.add_init_script("window.__xrProfile={overlay:false,floor:true};\n"+
+            floor="false" if mode=="xr-local" else "true"
+            await ctx.add_init_script(f"window.__xrProfile={{overlay:false,floor:{floor}}};\n"+
                                       Path(__file__).with_name("virtual_xr.js").read_text())
         page=await ctx.new_page()
         await restore_checkpoint(page,await serve_package(ctx,dist),save)
@@ -61,7 +62,7 @@ async def field_trial(browser, dist, save, mode, order, pictures):
             await page.evaluate("() => {virtualXR.tick(2);virtualXR.squeeze('right')}")
             assert (await state(page))["mode"]=="walk"
             await page.evaluate("() => {virtualXR.nodHead(-38);virtualXR.tick(2);virtualXR.squeeze('left');virtualXR.tick(2)}")
-        controls=Controls(page,mode)
+        controls=Controls(page,"touch" if touch else "xr")
         assert (await state(page))["mode"]=="journal"
         await controls.select("Lantern in hand")
         assert "360 / 360 J · 60.0 V" in (await state(page))["body"]
@@ -69,6 +70,14 @@ async def field_trial(browser, dist, save, mode, order, pictures):
         sight=(await state(page))["body"]
         assert "in sight" in sight,sight
         if not touch:
+            near=float(re.search(r"Brass lamp · ([0-9.]+) m",sight)[1])
+            await page.evaluate("() => {virtualXR.moveLeftGrip(-.38,1.22,.20);virtualXR.tick(3)}")
+            away=(await state(page))["body"]
+            assert "outside your view" in away,away
+            await page.evaluate("() => {virtualXR.moveLeftGrip(-.22,1.38,-.60);virtualXR.tick(3)}")
+            presented=(await state(page))["body"]
+            far=float(re.search(r"Brass lamp · ([0-9.]+) m",presented)[1])
+            assert "in sight" in presented and far-near>=.3,(near,presented)
             await page.evaluate("() => {virtualXR.nodHead(55);virtualXR.tick(3)}")
             redirected=(await state(page))["body"]
             assert "outside your view" in redirected,redirected
@@ -91,13 +100,27 @@ async def field_trial(browser, dist, save, mode, order, pictures):
             if pictures:
                 for name,frame in (("lit",lit),("shut",covered)):
                     (pictures/f"carried-lamp-{name}.png").write_bytes(frame)
+            await controls.back()
+            note=(await state(page))["body"]
+            assert "Tower stair" in note and "360 J → 180 J" in note,note
             print(f"Touch · {light['pixels']} stair pixels brightened · lens at {light['lensX']:.1%} of portrait width",flush=True)
         else:
             await page.evaluate("() => virtualXR.tick(3)")
             stereo=await page.evaluate("() => virtualXR.pixels()")
             assert min(stereo["range"])>20 and stereo["differentPixels"]>stereo["area"]*.005,stereo
+            await controls.back()
+            note=(await state(page))["body"]
+            assert "Tower stair" in note and "0.83 m" in note and "360 J → 180 J" in note,note
+            await controls.back()
+            assert (await state(page))["mode"]=="walk"
+            await page.evaluate("() => {virtualXR.rightOnly(true);virtualXR.tick(3);virtualXR.squeeze('right');virtualXR.tick(3)}")
+            await controls.select("Lantern in hand")
+            assert "180 / 360 J" in (await state(page))["body"]
+            await controls.select("Aim a spell at the lamp")
+            assert "in sight" in (await state(page))["body"]
             await page.evaluate("() => virtualXR.end()")
-            print("WebXR · left squeeze, tracked nod and controller casting spent 180 J on the stair",flush=True)
+            print(f"{mode} · tracked handle moved from {near:.1f} to {far:.1f} m. "
+                  "Right-only grip reopened the saved light after the left controller disconnected.",flush=True)
     finally:
         await ctx.close()
 
@@ -149,7 +172,7 @@ async def run(args):
                     start=profile/"midway";start.mkdir()
                     for slot in ("living_a","living_b"):
                         shutil.copyfile(saves/"field_lamp_unlit.engb",start/(slot+".engb"))
-                    for mode in ("touch","xr"):
+                    for mode in ("touch","xr","xr-local"):
                         await field_trial(browser,args.dist.resolve(),start,mode,order,args.screenshots)
         finally:
             await browser.close()
