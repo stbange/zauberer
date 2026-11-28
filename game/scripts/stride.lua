@@ -74,7 +74,7 @@ function Stride.mark(point,s)
         mesh=mesh or eng.asset.load_mesh("assets/meshes/landing-ring.glb")
         marker=eng.scene.spawn("xr_landing_ring")
         eng.scene.set_mesh(marker,mesh,paint)
-        eng.scene.set_pocket(marker,s.stair and StairArt.pocket() or 0)
+        eng.scene.set_pocket(marker,s.stair and StairArt.pocket() or TowerArt.view_pocket(s))
     end
     -- The parish road's packed snow is 41 mm above the surrounding terrain mesh.
     local lift=s.stair and .12 or (s.outside and s.field.kind=="valley" and .055 or .035)

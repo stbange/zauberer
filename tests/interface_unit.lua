@@ -25,7 +25,9 @@ eng={
     i18n={t=function(k)error("Untranslated label "..k)end}
 }
 TowerArt={scribe=noop,sight_chord=noop,shadow_rule=noop,sight_rule=noop,build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,shutters=noop,wood_stack=noop,guild_seal=noop,
-    ground=function()return -8 end,walkable=function(x,z)return math.abs(x)<30 and math.abs(z)<80 end,
+    ground=function()return -8 end,pocket=function()return 2 end,
+    view_pocket=function(s)return s and s.outside and s.field.kind=="valley" and 2 or 0 end,
+    walkable=function(x,z)return math.abs(x)<30 and math.abs(z)<80 end,
     landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,z=-33},specimen={x=-16,z=-59},priority_board={x=-9,z=-33},moon_staff={x=-2,z=-62},scriptorium={x=22,z=-64}}}
 local function key(k) pressed[k]=true;update(.03);pressed[k]=nil end
 local function finish_time()
@@ -132,12 +134,12 @@ assert(ui.view().place==Words["loc.stair"]);draw()
 local doors=Survey.landmarks(s);assert(#doors==2)
 mode("well_hoist");assert(ui.view().body:find("0.0 m",1,true));ui.choose(-2)
 mode("upper_stair");visible_label("do.stair_room")
-mode("door");ui.choose(1);assert(s.outside and ui.mode=="walk")
+mode("door");ui.choose(1);finish_time();assert(s.outside and ui.mode=="walk")
 mode("walk");ui.yaw=0;ui.ray(0,0,0,-1);immersive=true;assert(ui.choose(-1));immersive=false
-assert(ui.mode=="entrance");ui.choose(-2);ui.camera();assert(last_cam[2]==-8+1.62)
+assert(ui.mode=="entrance");ui.choose(-2);ui.camera();assert(last_cam[2]==-8+1.62 and last_cam[7]==2)
 mode("bridge");mode("custodian");ui.choose(1);ui.choose(2);assert(ui.mode=="register")
 ui.snapshot();ui.choose(-2);ui.choose(3);mode("specimen");ui.choose(1)
-mode("entrance");ui.choose(1);assert(not s.outside and s.trip==1)
+mode("entrance");ui.choose(1);finish_time();assert(not s.outside and s.trip==1)
 mode("chronicle");mode("delegation");ui.choose(1);assert(s.field.seal)
 mode("satchel");ui.choose(1);mode("routes");ui.choose(2);finish_time();assert(s.field.kind=="frontier" and ui.mode=="walk")
 ui.ray(0,0,0,-1);ui.choose(-1);assert(ui.mode=="r_entry");ui.snapshot();ui.choose(-2)

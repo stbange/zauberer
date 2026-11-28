@@ -37,6 +37,7 @@ local function newest(store,restore)
 end
 
 local function install(s)
+    Parish.install(s.world)
     Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s)
     Packs.install(s);Priority.install(s);Scriptorium.install(s);Waypact.install(s);Inkbench.install(s)
 end
@@ -87,8 +88,9 @@ function Campaign.persist(s, store)
     return true
 end
 
-function Campaign.spend(s, seconds)
-    Life.spend(s.life,seconds,s.outside,function()
+function Campaign.spend(s, seconds, outside)
+    if outside==nil then outside=s.outside end
+    Life.spend(s.life,seconds,outside,function()
         local event=Workshop.before(s)
         return s.pulse and math.min(s.pulse.remaining,event or 60) or event
     end,function(dt)
@@ -104,6 +106,7 @@ function Campaign.spend(s, seconds)
 end
 
 local function finish(s,message)
+    if message=="parish_travel" then Parish.finish(s) end
     if message=="slept" then Workshop.end_night(s) end
     if message=="ritual_ok" then
         -- Older pending saves already credited the discovery when the vigil began.
@@ -122,7 +125,7 @@ function Campaign.continue(s,limit)
     local p=s.pending
     if not p then return end
     local seconds=math.min(p.remaining,limit)
-    Campaign.spend(s,seconds);p.remaining=p.remaining-seconds
+    Parish.spend(s,seconds,Campaign.spend);p.remaining=p.remaining-seconds
     if p.remaining<=0 or s.life.dead then finish(s,p.message);s.pending=nil end
 end
 
@@ -157,6 +160,8 @@ function Campaign.act(s, action, value, limit)
         else msg="empty" end
     elseif action=="drink_pot" and not s.outside and not s.stair then
         msg,seconds=Life.drink_pot(b)
+    elseif action=="parish_travel" then
+        msg,seconds=Parish.begin(s,value)
     elseif action=="wait" or action=="sleep" or action=="dusk" or action=="sunrise" then
         local sleeping=action=="sleep" or action=="sunrise"
         if sleeping then Workshop.begin_night(s) end
@@ -257,6 +262,6 @@ function Campaign.act(s, action, value, limit)
     if limit and seconds>limit then
         s.pending={remaining=seconds,total=seconds,message=msg}
         Campaign.continue(s,limit)
-    else Campaign.spend(s,seconds);finish(s,msg) end
+    else Parish.spend(s,seconds,Campaign.spend);finish(s,msg) end
     return msg,seconds
 end

@@ -51,7 +51,8 @@ local function exercise(s)
     local first=l.art=="enchant" and l.word or l.sign;local second=l.art=="enchant" and l.focus or l.bearing
     expect(s,"chord_first",first,"chord_adjusted");expect(s,"chord_second",second,"chord_adjusted")
     local energy=s.life.charge;s.life.charge=0;expect(s,"chord_strike",nil,"no_charge");s.life.charge=energy
-    l.reach_m=1;expect(s,"chord_strike",nil,"chord_out_of_reach");l.reach_m=90
+    local reach=l.reach_m
+    l.reach_m=1;expect(s,"chord_strike",nil,"chord_out_of_reach");l.reach_m=reach
     expect(s,"chord_length",l.reference.length==240 and 320 or 240,"chord_adjusted")
     expect(s,"chord_strike",nil,"chord_muted");c.length=l.reference.length
     local q=s.life.charge;expect(s,"chord_strike",nil,"chord_sent");near(q-s.life.charge,.48)

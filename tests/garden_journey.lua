@@ -39,30 +39,44 @@ local function inscribe(glyph)
     label("loc.workshop");label("loc.fabricate");label("loc.inscribe");label("part."..glyph)
     assert(ui.mode=="fabricate")
 end
-local function tend_crop(s,w)
-    to_sill();label("do.shutters");choose(-2);walk(.95,-.25)
+local function warm_day(s,day)
+    to_sill();if s.life.shutters then label("do.shutters") end
+    choose(-2);walk(.95,-.25)
     to_pantry();label("do.drink");label("do.drink");from_pantry()
     walk(.95,2.65);inspect(0,3.78,"door");label("loc.satchel")
     label("do.pack_food");label("do.pack_food");label("do.unpack");choose(-2)
     to_pantry();label("do.eat_cake");label("do.eat_cake");from_pantry()
-    walk(.95,2.65);inspect(0,3.78,"door");label("do.depart")
-    local m=TowerArt.landmarks;local k=m.custodian
-    walk(-6.6,5.9);walk(-6.6,-12.5);walk(-5,-13.7);walk(-5,-20.3);walk(.1,-24.4)
-    walk(.1,k.z+.8);walk(k.x,k.z+.8);inspect(k.x,k.z,"custodian");label("do.trade")
+    visit_glassmaker();label("do.trade")
     for i=1,math.min(5,Atlas.woodlot(s)) do label("do.woodlot") end
-    choose(-2);walk(.1,k.z+.8);walk(.1,-24.4);walk(-5,-20.3);walk(-5,-13.7);walk(-6.6,-12.5);walk(-6.6,5.9);walk(0,5.9)
-    inspect(m.entrance.x,m.entrance.z,"entrance");choose(1);walk(.95,2.65);to_bench()
-    label("do.charge");choose(-2);walk(.95,-.15);walk(-1.40,-.58);inspect(-3.2,-.7,"hearth")
+    return_from_glassmaker();walk(.95,2.65)
+    if day==1 then to_bench();label("do.charge");label("do.charge");choose(-2) end
+    walk(.95,-.15);walk(-1.40,-.58);inspect(-3.2,-.7,"hearth")
     while s.stock.wood>0 do label("do.wood") end
-    label("do.light");if not s.life.draft then label("do.draft") end
+    if not s.life.draft then label("do.draft") end
+    label("do.light")
     for i=1,9 do label("do.wait") end
     label("do.draft");choose(-2);walk(.95,-.25);to_sill()
-    label("loc.herbarium");label("do.irrigate");label("do.bed_pick");label("do.irrigate")
+end
+local function tend_crop(s,w)
     local left,right=w.beds[1],w.beds[2]
-    for i=1,10 do
-        if left.growth>=CraftCatalog.herbs.silverfrond.threshold then break end
-        label("do.tend_hour");assert(not s.life.dead)
-        if left.moisture<.10 then label("do.irrigate") end
+    for day=1,2 do
+        warm_day(s,day)
+        label("loc.herbarium");label("do.irrigate");label("do.bed_pick");label("do.irrigate")
+        if w.bed~=1 then label("do.bed_pick") end
+        for i=1,10 do
+            if left.growth>=CraftCatalog.herbs.silverfrond.threshold then break end
+            label("do.tend_hour");assert(not s.life.dead)
+            if left.moisture<.10 then label("do.irrigate") end
+        end
+        if left.growth>=CraftCatalog.herbs.silverfrond.threshold or day==2 then break end
+        choose(-2);label("do.shutters");choose(-2)
+        to_pantry();for i=1,3 do label("do.drink") end;from_pantry()
+        visit_glassmaker();label("do.trade");return_from_glassmaker()
+        walk(.95,2.65);walk(.95,-.15);walk(-1.40,-.58);inspect(-3.2,-.7,"hearth")
+        while s.stock.wood>0 do label("do.wood") end
+        if not s.life.draft then label("do.draft") end
+        label("do.light");label("do.draft");choose(-2);walk(.95,-.15)
+        to_bed();label("do.sunrise");assert(not s.life.dead);choose(-2)
     end
     assert(left.growth>=CraftCatalog.herbs.silverfrond.threshold,
         string.format("Growth %.2f/%.2f, root %.1f, clock %.2f, fuel %.2f, moisture %.2f, stress %.2f, wet %.2f",

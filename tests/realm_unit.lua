@@ -103,7 +103,8 @@ for seed=1,count do
         cross(p.threshold.x,p.threshold.z,150,p.entrance.z)
     end
 end
-TowerArt={realm_light=TowerArt.realm_light,landmarks={custodian={x=4,z=-32}},ground=function()return -5.72 end,walkable=function()return true end}
+TowerArt={realm_light=TowerArt.realm_light,landmarks={custodian={x=4,z=-32}},ground=function()return -5.72 end,walkable=function()return true end,
+    view_pocket=function(s)return s.outside and s.field.kind=="valley" and 2 or 0 end}
 local rescued={field={kind='realm',companion=true},world={kin=3},life={},outside=true}
 RealmArt.guide(rescued,150,-188,.016)
 assert(not named('traveller_3') and named('traveller_1'))
@@ -120,7 +121,7 @@ for j=1,24 do rescued.stair.angle=j*math.pi/24;ax,az=Stair.point(rescued.stair.a
 assert(guide.y< -3 and guide.y> -4)
 for j=23,12,-1 do rescued.stair.angle=j*math.pi/24;ax,az=Stair.point(rescued.stair.angle);RealmArt.guide(rescued,ax,az,.12) end
 assert(guide.y> -2.5 and guide.y< -1.8)
-rescued.stair=nil;rescued.outside=true;RealmArt.guide(rescued,4,-32,.1);assert(guide.pocket==0)
+rescued.stair=nil;rescued.outside=true;RealmArt.guide(rescued,4,-32,.1);assert(guide.pocket==2)
 rescued.field.won=true;RealmArt.guide(rescued,4,-32,.1);assert(equal(guide.x,3.05))
 rescued.outside=false;RealmArt.guide(rescued,0,0,.1);assert(equal(guide.x,-1.32) and guide.y==0)
 rescued.field.kind='realm';RealmArt.guide(rescued,0,0,.1);assert(not by_name.returning_traveller)

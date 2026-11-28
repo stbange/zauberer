@@ -63,10 +63,10 @@ function Circle.check(s,law,inscriptions)
 end
 
 function Circle.distance(s)
-    if s.field.kind~="valley" then return s.world.sites[s.field.axis].km*1000 end
+    if s.field.kind~="valley" then return s.world.distance.village+s.world.sites[s.field.axis].km*1000 end
     local x,z,height=s.x,s.z,0
     if s.stair then height=Stair.floor(s.stair.angle)
-    elseif s.outside then height=TowerArt.ground(x,z)
+    elseif s.outside then x,height,z=Parish.from_tower(s.world,x,TowerArt.ground(x,z),z)
     else
         local slate=s.slate or blank
         x,z=Circle.tower_x+slate.x/1000,Circle.tower_z+slate.z/1000

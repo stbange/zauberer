@@ -4,6 +4,7 @@ Scriptorium.lengths={240,320,400,480}
 Scriptorium.levers={1,2,3}
 Scriptorium.mass=.62
 local gravity,weight,density=9.80665,.200,.00025
+local bell_reach_m=4000
 function Scriptorium.pitch(mm,lever) return math.sqrt(weight*gravity*lever/density)/(2*mm/1000) end
 
 function Scriptorium.site(scenery)
@@ -14,10 +15,17 @@ end
 
 function Scriptorium.extend(w)
     if not w.copyhouse then w.copyhouse=Scriptorium.site(w.scenery) end
-    if w.chord_law then return end
+    if w.chord_law then
+        local law=w.laws[w.chord_law]
+        if law.reach_m==90 and not law.reach_mm then
+            law.reach_m=bell_reach_m
+            assert(World.index(w.laws),"Duplicate copying-house bell")
+        end
+        return
+    end
     local draw=World.stream(w.seed,221)
     local reference={length=Scriptorium.lengths[draw(4)],lever=draw(3)}
-    local law={family="resonance",target="copyhouse_bell",targeting="linkage",reach_m=90,onset_s=3,duration_s=4,watts=.12,
+    local law={family="resonance",target="copyhouse_bell",targeting="linkage",reach_m=bell_reach_m,onset_s=3,duration_s=4,watts=.12,
         frequency_hz=math.floor(Scriptorium.pitch(reference.length,reference.lever)*1000+.5)/1000,reference=reference,
         art=draw(2)==1 and "rune" or "enchant",sign=World.glyphs[draw(3)],bearing=draw(4),
         word=World.words[draw(3)],focus=World.patterns[draw(3)]}
@@ -75,7 +83,8 @@ end
 Scriptorium.bench={x=0,y=.72,z=-3.57}
 function Scriptorium.bell_distance(world)
     local b,house=Scriptorium.bench,world.copyhouse
-    return math.sqrt((house.x+.84-b.x)^2+(-6.39-b.y)^2+(house.z+2.16-b.z)^2)
+    local x,y,z=Parish.from_tower(world,house.x+.84,-6.39,house.z+2.16)
+    return math.sqrt((x-b.x)^2+(y-b.y)^2+(z-b.z)^2)
 end
 function Scriptorium.law(s) return s.world.laws[s.world.chord_law] end
 function Scriptorium.weight(s) return s.scriptorium and s.scriptorium.where=="pack" and Scriptorium.mass or 0 end

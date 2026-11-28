@@ -83,10 +83,10 @@ local function follow(s,ui)
         local clear=region and RealmArt.walkable(x,z,.15) or not region and TowerArt.walkable(x,z,s.outside,.15)
         if clear then
             local y=region and RealmArt.ground(x,z) or s.outside and TowerArt.ground(x,z) or 0
-            return x,y,z,0
+            return x,y,z,TowerArt.view_pocket(s)
         end
     end
-    return ui.x,region and RealmArt.ground(ui.x,ui.z) or s.outside and -8 or 0,ui.z,0
+    return ui.x,region and RealmArt.ground(ui.x,ui.z) or s.outside and -8 or 0,ui.z,TowerArt.view_pocket(s)
 end
 
 local function household(s,ui)

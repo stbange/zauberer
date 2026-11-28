@@ -298,9 +298,8 @@ function RealmArt.guide(s,x,z,dt)
     c.scene,c.outside,c.stair=RealmArt.points,s.outside,s.stair~=nil
     local stair_y=s.stair and not f.won and Stair.floor(c.stair_angle)
     local y=stair_y or current and RealmArt.ground(c.x,c.z) or (s.outside and TowerArt.ground(c.x,c.z) or 0)
-    if s.stair and not f.won then eng.scene.set_pocket(c.id,StairArt.pocket())
-    elseif c.in_shaft then eng.scene.set_pocket(c.id,0) end
-    c.in_shaft=s.stair and not f.won
+    local pocket=s.stair and not f.won and StairArt.pocket() or TowerArt.view_pocket(s)
+    if c.pocket~=pocket then eng.scene.set_pocket(c.id,pocket);c.pocket=pocket end
     eng.scene.set_pos(c.id,c.x,y,c.z)
     eng.scene.set_rot_deg(c.id,0,math.deg(math.atan2(x-c.x,z-c.z)),0)
 end

@@ -45,6 +45,10 @@ local sound_for = {glass_breath="magic_resonance",glass_seal="magic_resonance",g
     planted="greenhouse_work",fine_crop="greenhouse_work",realm_entered="threshold_arrival",frontier_return="threshold_arrival"}
 
 local function region(s) return s and s.field and s.field.kind~="valley" end
+local function read_pose(s)
+    ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
+end
+
 local function set_region(s,ascending)
     if region(s) then
         local pts=RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level)
@@ -66,6 +70,8 @@ local function act(name,value)
     local was,old_level=s.field.kind,s.field.level
     local origin=ui.mode
     local message, seconds = Campaign.act(s,name,value,900)
+    local journey=name=="parish_travel" and seconds>0
+    if journey then read_pose(s);ui.footsteps=0 end
     local feedback=message
     if s.life.dead and (message=="ritual_ok" or message=="cast_ok") then
         feedback=nil
@@ -74,8 +80,9 @@ local function act(name,value)
     local moved=s.field.kind~=was or s.field.level~=old_level
     if moved then set_region(s,s.field.kind==was and s.field.level<old_level) end
     if s.pending then
-        s.pending.return_to=moved and "walk" or origin
+        s.pending.return_to=(moved or journey) and "walk" or origin
         menu("working")
+    elseif journey then menu("walk")
     end
     if message=="vow_kept" then menu("victory") end
     ScriptoriumUI.sound(s,message)
@@ -111,21 +118,20 @@ end
 
 local function travel(outside)
     local s = ui.run
-    local stair=s.stair
-    s.stair=nil;s.outside=outside
-    if outside then
-        if not stair or not stair.from_yard then s.trip=s.trip+1 end
-        ui.x,ui.z,ui.yaw = TowerArt.landmarks.entrance.x,TowerArt.landmarks.entrance.z,75
-    else ui.x,ui.z,ui.yaw=0,2.95,0;s.carrying_condenser=false;Atlas.unload_wood(s) end
-    ui.pitch = -3
+    if outside or not s.stair then
+        act("parish_travel",outside and "village" or "tower");return
+    end
+    s.stair=nil;s.outside=false;s.carrying_condenser=false;Atlas.unload_wood(s)
+    ui.x,ui.z,ui.yaw,ui.pitch=0,2.95,0,-3
     s.x,s.z,s.yaw,s.pitch = ui.x,ui.z,ui.yaw,ui.pitch
-    Campaign.spend(s,stair and 4 or 180)
+    Campaign.spend(s,4)
     commit()
     menu(s.life.dead and "death" or "walk")
 end
 
 local function enter_stair(outside)
     local s=ui.run
+    if outside then act("parish_travel","cistern");return end
     ui.x,ui.z,ui.yaw=Stair.enter(s,outside);ui.pitch=-8;ui.footsteps=0
     Campaign.spend(s,4);commit();menu(s.life.dead and "death" or "walk")
 end
@@ -185,7 +191,8 @@ function menus.oath()
             local seed=math.floor(eng.math.range(1,1000000000))
             ui.run=Campaign.birth(seed,ui.vow,ui.price,eng.save)
             ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
-            TowerArt.reveal(ui.run.world.scenery,ui.run.world.copyhouse)
+            local w=ui.run.world
+            TowerArt.reveal(w.scenery,w.copyhouse,w.distance.village)
             notify("vow"); commit(); menu("walk")
         end),link("case","do.reconsider")}
 end
@@ -193,7 +200,8 @@ end
 function menus.window()
     local s=ui.run
     local village=t("place."..s.world.village)
-    return village,Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
+    return village,fmt("parish.outlook",Parish.tower_height, s.world.distance.village/1000).."\n"
+        ..Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
         {button(t("do.observe"),function() Practice.note(s,"observation",tostring(s.world.village)); Campaign.spend(s,60); commit(); notify("observed") end),
          link("armillary"),link("herbarium"),link("chronicle"),link("spell"),action("shutters"),link("monochord")}
 end
@@ -364,8 +372,16 @@ function menus.glyphs()
     return t("loc.glyphs"),fmt("circle.place",ui.socket),opts
 end
 
-function menus.door() return t("loc.door"),t("door.body"),{button(t("do.depart"),function() travel(true) end),link("satchel")} end
-function menus.entrance() return t("loc.entrance"),t("entrance.body"),{button(t("do.return"),function() travel(false) end)} end
+function menus.door()
+    local s=ui.run
+    return t("loc.door"),fmt("door.body",Parish.tower_height,s.world.distance.village/1000,Parish.duration(s,"village")/60),
+        {button(t("do.depart"),function() travel(true) end),link("satchel")}
+end
+function menus.entrance()
+    local s=ui.run
+    return t("loc.entrance"),fmt("entrance.body",s.world.distance.village/1000,Parish.duration(s,"tower")/60),
+        {button(t("do.return"),function() travel(false) end)}
+end
 function menus.bridge() return t("loc.bridge"),t("village.road"),{ui.shelf_link("bridge")} end
 function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather"),link("routes"),link("satchel"),link("circle"),ui.shelf_link("bank"),action("divide_rhizome")} end
 function menus.custodian()
@@ -429,6 +445,10 @@ end
 function menus.help() return t("loc.help"),t("help.body"),{} end
 function menus.working()
     local p=ui.run.pending
+    local journey=ui.run.parish_journey
+    if journey then
+        return t("loc.parish_travel"),fmt("parish.working",journey.metres/1000,(p.total-p.remaining)/60,p.total/60),{}
+    end
     return t("loc.working"),fmt("working.body",math.floor((p.total-p.remaining)/60),math.ceil(p.total/60)),{}
 end
 function menus.death()
@@ -530,10 +550,10 @@ function ui.init()
     LunarArt.build()
     InstrumentArt.build()
     if s and not s.life.dead then
-        TowerArt.reveal(s.world.scenery,s.world.copyhouse)
+        TowerArt.reveal(s.world.scenery,s.world.copyhouse,s.world.distance.village)
         if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level) end
         if s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds,true) end
-        ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
+        read_pose(s)
     end
     menu(s and s.life.dead and "death" or "walk")
     eng.xr.set_mode("first_person")
@@ -563,7 +583,7 @@ function ui.camera()
         ObservatoryArt.look();return
     end
     local floor=Practice.floor_height(s,ui.x,ui.z)
-    eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,s and s.stair and StairArt.pocket() or 0)
+    eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,s and s.stair and StairArt.pocket() or TowerArt.view_pocket(s))
 end
 
 function ui.look(dx,dy)
@@ -632,6 +652,7 @@ function ui.update(dt)
         local p=s.pending
         Campaign.continue(s,900);ui.dirty=true
         if not s.pending then
+            if p.message=="parish_travel" then read_pose(s) end
             if p.message~="ritual_ok" or not s.life.dead then
                 notify(p.message)
                 if p.message=="ritual_ok" and Sounds.magic_resonance then eng.audio.play(Sounds.magic_resonance) end

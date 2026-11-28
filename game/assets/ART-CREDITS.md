@@ -4,6 +4,8 @@ The Zauberer contributors created the models in `meshes/` and the artwork in `te
 
 The bedchamber, furniture, alchemical apparatus, buildings, glassmaker, shrine and valley are standard glTF 2.0 binary meshes. The UV layouts of the opaque models address the game’s external `textures/tower-atlas.png`. The frost shutters, instruments and glass vessels are separate meshes. Each seasoned billet in the parish wood stack uses the original `parish-billet.glb`, with bark and end grain mapped to the same atlas. The valley, cottages, trees and mountain ridge are instanced in the arrangement chosen for the campaign.
 
+The winter overlook, distant parish roofs, high tower silhouette and roadside lodge are original CC BY 4.0 models by the Zauberer contributors. The distant terrain uses the same surface atlas as the walkable parish. [High tower screenshot tour](../../docs/screenshots.md#the-vow-and-the-first-morning)
+
 The Zauberer contributors made the snow-capped glassmakers’ noticeboard and its brass-stamped wax seal. The game posts the separate seal on the register when the guild records a first claimant. Both models use the original tower atlas and are licensed under CC BY 4.0.
 
 The copying house, four individual scholars, snowy footpath, travelling register, monochord and its movable ivory bridge and iron poise are original art by the Zauberer contributors under CC BY 4.0. The building can be entered through its timbered south doorway. The gallery follows the same scholar and borrowed instrument around one parish. [Copying house and monochord](../../docs/copying-house.jpg)

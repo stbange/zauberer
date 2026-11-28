@@ -140,6 +140,8 @@ function Notebook.reading(entry,t)
             t(entry.b_grade),100*entry.b_live,entry.b_ohm/1000,entry.b)
     elseif entry.degree then
         return string.format(t("garden.harvest"),t("herb."..value),t(entry.grade),Herbs.origin(entry.origin,t),entry.degree,entry.dry,entry.frost)
+    elseif entry.kind=="parish_travel" then
+        return string.format(t("parish.journal"),entry.metres/1000,t("parish."..value),entry.minutes)
     elseif entry.kind=="trail_forecast" then
         return string.format(t("road.prediction"),t("frontier."..value),entry.shadow,entry.hour,entry.altitude)
     elseif entry.metres and (entry.kind=="road_home" or entry.kind=="frontier_reached" or entry.kind=="cairn_reached" or entry.kind=="lost_on_road") then

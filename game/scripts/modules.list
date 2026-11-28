@@ -1,5 +1,6 @@
 scripts/codec.lua
 scripts/world.lua
+scripts/parish.lua
 scripts/sky.lua
 scripts/observatory.lua
 scripts/lunar.lua

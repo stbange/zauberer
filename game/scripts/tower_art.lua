@@ -1,5 +1,4 @@
--- MIT. The authored room is independent of the campaign. Its shutters open
--- onto the very same village and footbridge that the player visits on foot.
+-- MIT. The bedchamber and the walkable parish use their own local coordinates.
 TowerArt = {landmarks = {}}
 
 local atlas, fir_sprite, cube, liquid, drift
@@ -7,7 +6,7 @@ local models, shutters, billets = {}, {}, {}
 local flames, flame_frame = {}, 1
 local outdoors, trees, buildings, trunks = {}, {}, {}, {}
 local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface, pot_ice
-local sunlight,solar_minute,insulated
+local sunlight,parish_sun,solar_minute,insulated,parish_space
 local current_seed, last_fire, guild_seal
 local rule,jaw,shadow,rule_minute,rule_mark
 local scholar,register,chord,bridge,poise,last_desk,scribe_smoke
@@ -37,8 +36,18 @@ local function model(name)
     return models[name]
 end
 
+function TowerArt.pocket()
+    parish_space=parish_space or eng.scene.register_pocket("winter_parish")
+    return parish_space
+end
+
+function TowerArt.view_pocket(s)
+    return s and s.outside and s.field.kind=="valley" and TowerArt.pocket() or 0
+end
+
 local function outside(name, mesh, material, x, y, z, yaw, scale)
     local id = entity(name, mesh, material, x, y, z, yaw, scale)
+    eng.scene.set_pocket(id,TowerArt.pocket())
     outdoors[#outdoors + 1] = id
     return id
 end
@@ -87,7 +96,7 @@ function TowerArt.build()
     }, 8, 3, 5, 0.16)
 
     eng.render.set_retro({vertex_snap = 520, dither = true, color_bits = 6,
-        fog_density = 0.0030, fog_height = 11, fog_color = {0.42, 0.51, 0.59}, bloom = 0.10})
+        fog_density = 0.0018, fog_height = 11, fog_color = {0.42, 0.51, 0.59}, bloom = 0.10})
     eng.render.set_sky_fx({reset = true, zenith = {0.16, 0.29, 0.46},
         horizon = {0.76, 0.66, 0.57}, ground = {0.21, 0.26, 0.30},
         sun_dir = {-0.37, -0.24, 0.90}, sun_color = {1.00, 0.78, 0.53},
@@ -95,6 +104,8 @@ function TowerArt.build()
         cloud_scale = 2.7, cloud_color = {0.71, 0.75, 0.78}})
     sunlight=eng.render.add_light({type = "dir", dir = {-0.39, -0.41, 0.82},
         color = {2.60, 2.15, 1.77}, shadow = true})
+    parish_sun=eng.render.add_light({type="dir",pocket=TowerArt.pocket(),dir={-.39,-.41,.82},
+        color={2.60,2.15,1.77},shadow=true})
     daylight = eng.render.add_light({type = "point", pos = {0.05, 2.12, -3.29},
         color = {0.48, 0.73, 1.06}, range = 6.2})
     hearth_light = eng.render.add_light({type = "point", pos = {-3.03, 0.59, -0.70},
@@ -137,15 +148,28 @@ local function building(name, shape, x, z, angle, scale, width, depth)
         d = depth * scale * 0.5, c = math.cos(a), s = math.sin(a)}
 end
 
-function TowerArt.reveal(seed,copyhouse)
+function TowerArt.reveal(seed,copyhouse,distance)
     if current_seed == seed then return TowerArt.landmarks end
     if current_seed then TowerArt.reset() end
     current_seed,insulated=seed,false
     local pick = World.stream(seed, 194)
     alignment(92)
     eng.render.set_light(daylight, {color = {1.18, 1.64, 1.98}})
+    distance=distance or Parish.distance(seed)
+    -- Scale the distant meshes around standing eye height to stay within the camera's depth range.
+    local horizon_scale=1/12
+    local eye_anchor=1.62*(1-horizon_scale)
+    local horizon={tex=atlas,roughness=.92,cast_shadow=false}
+    local panorama=entity("winter_overlook",model("winter-overlook"),horizon,0,eye_anchor,0)
+    outdoors[#outdoors+1]=panorama
+    eng.scene.set_scale(panorama,1,1,distance/3000)
+    local roofs={tex=atlas,color={.78,.71,.61,1},roughness=.90,cast_shadow=false}
+    outdoors[#outdoors+1]=entity("parish_on_the_horizon",model("parish-horizon"),roofs,0,
+        eye_anchor-(Parish.tower_height+Parish.relief)*horizon_scale,-distance*horizon_scale)
     outside("winter_valley", model("winter-valley"), flat, 0, 0, 0)
-    outside("tower_exterior", model("tower-exterior"), flat, 0, 0, 0)
+    outside("parish_road_lodge",model("parish-road-lodge"),flat,0,-8,0)
+    outside("distant_tower",model("high-tower-silhouette"),horizon,0,-8+Parish.relief*horizon_scale,
+        distance*horizon_scale-33,0,horizon_scale)
     outside("mountain_ridge", model("snow-ridge"), flat, pick(14) - 7, 0, -pick(5))
     outside("river_footbridge", model("footbridge"), flat, -5, -8, -16.5)
     local ice = outside("frozen_millstream", cube,
@@ -158,7 +182,7 @@ function TowerArt.reveal(seed,copyhouse)
     outside("glassmaker", model("glassmaker"), flat, gx + 0.88, -8, gz + 2.46, -21)
     outside("glassmakers_priority_register",model("guild-notice"),flat,gx-1.46,-8,gz+2.18)
     if not chimney then
-        chimney = eng.fx.spawn(eng, "smoke", gx + 1.30, -3.47, gz - 0.75, "world",
+        chimney = eng.fx.spawn(eng, "smoke", gx + 1.30, -3.47, gz - 0.75, "winter_parish",
             {rate = 0, dir = {0.29, 1, -0.14}, speed = 0.79, spread = 0.18, life = 2.62,
              size_start = 0.25, size_end = 0.86, color_start = {0.34, 0.37, 0.38, 0.35}})
     end
@@ -193,7 +217,7 @@ function TowerArt.reveal(seed,copyhouse)
     end
     footprints(-.5,-59.8,house.x,-59.8);footprints(house.x,-59.8,house.x,house.z+2.12)
     if not scribe_smoke then
-        scribe_smoke=eng.fx.spawn(eng,"smoke",house.x+1.44,-4.12,house.z-1.30,"world",
+        scribe_smoke=eng.fx.spawn(eng,"smoke",house.x+1.44,-4.12,house.z-1.30,"winter_parish",
             {rate=0,dir={.18,1,.04},speed=.66,life=2.8,spread=.17,size_start=.10,size_end=.38})
     else eng.particles.set_pos(scribe_smoke,house.x+1.44,-4.12,house.z-1.30) end
     local function wall(x,z,w,d)
@@ -267,7 +291,7 @@ function TowerArt.sight_rule(s)
     local _,moon,mark=Lunar.field(s)
     local a=math.rad(moon.az);local dx,dz=-math.sin(a),math.cos(a)
     local tx,tz=p.x+dx*mark/100,p.z+dz*mark/100
-    eng.camera.look_at(tx+dz*.47,p.y+.72,tz-dx*.47,tx,p.y+.041,tz)
+    eng.camera.look_at(tx+dz*.47,p.y+.72,tz-dx*.47,tx,p.y+.041,tz,TowerArt.pocket())
 end
 
 local chord_x,chord_y,chord_z=Scriptorium.bench.x,Scriptorium.bench.y,Scriptorium.bench.z
@@ -395,15 +419,16 @@ function TowerArt.solar(world,seconds,force)
         cloud_color={.043+.667*day,.058+.692*day,.093+.687*day}})
     eng.render.set_retro({fog_color={.032+.388*day+.021*moonlight,.044+.466*day+.033*moonlight,
         .073+.517*day+.050*moonlight}})
+    local light
     if sun.altitude>0 then
         local brightness=.42+2.01*day
-        eng.render.set_light(sunlight,{dir=direction,
-            color={brightness*(1+.21*twilight),brightness*.91,brightness*(1.02-.17*twilight)}})
+        light={dir=direction,color={brightness*(1+.21*twilight),brightness*.91,brightness*(1.02-.17*twilight)}}
     else
         local az,alt=math.rad(moon.az),math.rad(moon.alt)
-        eng.render.set_light(sunlight,{dir={-math.sin(az)*math.cos(alt),-math.sin(alt),math.cos(az)*math.cos(alt)},
-            color={.40*moonlight,.47*moonlight,.63*moonlight}})
+        light={dir={-math.sin(az)*math.cos(alt),-math.sin(alt),math.cos(az)*math.cos(alt)},
+            color={.40*moonlight,.47*moonlight,.63*moonlight}}
     end
+    eng.render.set_light(sunlight,light);eng.render.set_light(parish_sun,light)
     local transmission=insulated and .09 or 1
     eng.render.set_light(daylight,{color={(.055+1.155*day+.18*moonlight)*transmission,
         (.078+1.552*day+.24*moonlight)*transmission,(.13+1.78*day+.32*moonlight)*transmission}})
@@ -449,6 +474,6 @@ function TowerArt.draw()
         eng.render.draw_sprite(-3.44, 0.29, -0.55, 0.42, 0.47, flames[(flame_frame + 2) % 6 + 1], 1, 0.58, 0.39, 0, true)
     end
     for _, tree in ipairs(trees) do
-        eng.render.draw_sprite(tree.x, tree.y, tree.z, tree.w, tree.h, fir_sprite)
+        eng.render.draw_sprite(tree.x,tree.y,tree.z,tree.w,tree.h,fir_sprite,1,1,1,TowerArt.pocket())
     end
 end

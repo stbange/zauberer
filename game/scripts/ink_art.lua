@@ -25,6 +25,9 @@ end
 local function hide(id)
     if items[id] then eng.scene.set_pos(items[id],0,-440,0) end
 end
+local function at_parish(id,...)
+    show(id,...);eng.scene.set_pocket(items[id],TowerArt.pocket())
+end
 local function localpos(x,y,z) return Inkbench.x-z,.92+y,Inkbench.z+x end
 local function ondesk(id,model,x,y,z,sx,sy,sz,tint)
     local wx,wy,wz=localpos(x,y,z)
@@ -64,8 +67,9 @@ local function desk(s)
     if front then ondesk("bath","ink-wet",rx,.039,rz+.024,3.9,1.5,1,r.phase=="washed" and "sample" or "water")
     else hide("bath") end
     local h=s.world.copyhouse
-    if j.where=="bench" then ondesk("deed","ink-deed",.10,.017,.081)
-    elseif j.where=="guild" then show("deed","ink-deed",h.x-.70,-7.088,h.z-.57,0)
+    if j.where=="bench" then
+        ondesk("deed","ink-deed",.10,.017,.081);eng.scene.set_pocket(items.deed,0)
+    elseif j.where=="guild" then at_parish("deed","ink-deed",h.x-.70,-7.088,h.z-.57,0)
     else hide("deed") end
     for i,carving in ipairs(names) do
         if j.where=="bench" and Inkbench.visible(s) and i==s.world.inkcache then
@@ -88,9 +92,9 @@ function InkArt.sync(s)
     previous=key;desk(s)
     for i,carving in ipairs(names) do
         local x,z=Inkbench.marker(s,i);local is_open=j.dug[i]
-        show("stone_"..i,"ink-cairn",x,-8,z)
-        show("cap_"..i,"ink-cap-"..carving,x+(is_open and .38 or 0),is_open and -7.98 or -7.68,z,is_open and 32 or 0)
-        if is_open and w.inkcache==i and j.lens=="cache" then show("cache","ink-cache",x,-7.684,z) end
+        at_parish("stone_"..i,"ink-cairn",x,-8,z)
+        at_parish("cap_"..i,"ink-cap-"..carving,x+(is_open and .38 or 0),is_open and -7.98 or -7.68,z,is_open and 32 or 0)
+        if is_open and w.inkcache==i and j.lens=="cache" then at_parish("cache","ink-cache",x,-7.684,z) end
     end
     if j.lens~="cache" then hide("cache") end
 end

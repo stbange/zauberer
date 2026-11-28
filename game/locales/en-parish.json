@@ -1,0 +1,11 @@
+{
+  "parish.outlook": "This window is %d m above the foot of the tower. The parish is %.2f km along the winter road.",
+  "loc.parish_travel": "The winter road",
+  "parish.working": "%.2f km between the tower and the parish. %.0f of %.0f minutes have passed.",
+  "parish.map": "Tower to parish %.2f km · Bedchamber %d m above tower foot",
+  "parish.journal": "Walked %.2f km to %s in %.1f minutes, including the tower stair.",
+  "parish.village": "the parish",
+  "parish.tower": "the bedchamber",
+  "parish.cistern": "the cistern landing",
+  "msg.parish_travel": "You follow the winter road between the tower and the parish."
+}

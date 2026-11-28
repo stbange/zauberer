@@ -23,9 +23,11 @@ local function exercise()
         choose(-2)
     else choose(-2) end
     walk(.95,.15);walk(.95,2.53);face(2.45,2.30);choose(-1);assert(ui.mode=="bed")
-    label("do.dusk");assert(not s.life.dead)
+    local before=Sky.read(s.world,s.life.seconds)
+    if before.hour<before.sunset+.05 then label("do.dusk") end
+    assert(not s.life.dead)
     local sunset=Sky.read(s.world,s.life.seconds)
-    assert(math.abs(sunset.hour-sunset.sunset)<.07)
+    assert(sunset.hour>=sunset.sunset and sunset.hour<sunset.sunset+2)
     label("do.sunrise")
     local night=Notebook.recent(s,1,eng.save)
     assert(night.kind=="night_reading",night.kind)

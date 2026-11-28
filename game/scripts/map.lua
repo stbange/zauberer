@@ -78,6 +78,9 @@ function Survey.read(s,ui,t)
         return {x=math.max(0,math.min(1,(x-x0)/(x1-x0))),y=math.max(0,math.min(1,(z-z0)/(z1-z0)))}
     end
     local markers,lines,readings={},{},{t("map.player")}
+    if s.field.kind=="valley" then
+        readings[#readings+1]=string.format(t("parish.map"),s.world.distance.village/1000,Parish.tower_height)
+    end
     if s.stair then
         local y=Stair.floor(s.stair.angle)
         readings[#readings+1]=string.format(t("stair.plan"),-y,CraftCatalog.lift.height_m+y)

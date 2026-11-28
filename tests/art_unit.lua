@@ -37,7 +37,10 @@ eng = {
             entities[n] = {name = name}
             return n
         end,
-        register_pocket=function(name) assert(name=="tower_stair");return 1 end,
+        register_pocket=function(name)
+            if name=="tower_stair" then return 1 end
+            assert(name=="winter_parish");return 2
+        end,
         set_pocket=function(n,pocket) entities[n].pocket=pocket end,
         set_pos = function(n,x,y,z) entities[n].x=x; entities[n].y=y; entities[n].z=z end,
         set_scale = function(n,x,y,z) entities[n].scale={x,y,z} end,
@@ -54,7 +57,7 @@ eng = {
         set_light = function(n,data) assert(lights[n]); lights[n].color=data.color;lights[n].dir=data.dir or lights[n].dir end,
         draw_sprite = function(x,y,z,w,h,tex) assert(w>0 and h>0 and tex>0); sprites[#sprites+1]={x,y,z} end
     },
-    camera={look_at=function(...) assert(select('#',...)==6) end},
+    camera={look_at=function(...) assert(select('#',...)==6 or select(7,...)==2) end},
     particles = {
         set_pos = function(n,x,y,z) assert(emitters[n]); emitters[n].pos={x,y,z} end,
         set_rate = function(n,rate) assert(emitters[n]); emitters[n].rate=rate end
@@ -92,6 +95,8 @@ for seed=1,cases do
     local marked=TowerArt.reveal(seed)
     assert(TowerArt.reveal(seed)==marked and alive()>room_count)
     assert(named("west_frosted_shutter").yaw>80 and named("glassmaker"))
+    assert(not named("parish_on_the_horizon").pocket and named("glassmaker").pocket==2)
+    assert(named("distant_tower").pocket==2 and named("parish_on_the_horizon").z<-200)
     assert(not TowerArt.walkable(marked.chapel.x,marked.chapel.z,true))
     assert(not TowerArt.walkable(0,-16.5,true) and not TowerArt.walkable(0,0,true))
     assert(not TowerArt.walkable(-9.4,-12.2,true))

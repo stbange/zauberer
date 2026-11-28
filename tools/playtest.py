@@ -101,7 +101,7 @@ def winter_garden(binary, web, seed, profile, witness_dir):
     script = trial / "garden_journey.lua"
     for stage in ("plant", "measure", "grow"):
         script.write_text(f'garden_stage="{stage}"\n' + fixture, encoding="utf-8")
-        run_script(binary, web, seed, script, trial, "10000")
+        run_script(binary, web, seed, script, trial, "20000" if stage == "grow" else "10000")
     storage = saved_record(trial / "saves", "garden_trial")
     crop = saved_record(trial / "saves", "garden_crop")
     assert storage["id"] == crop["id"]

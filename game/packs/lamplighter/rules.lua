@@ -235,7 +235,7 @@ function lamp.scene(s,ui)
         eng.scene.set_mesh(art.frame,art.mesh,art.paint);art.x=nil;art.flux=nil;art.shut=nil;art.pocket=nil
     end
     local x,y,z=position(s,p,ui)
-    local pocket=p.carried and s.stair and StairArt.pocket() or 0
+    local pocket=p.carried and (s.stair and StairArt.pocket() or TowerArt.view_pocket(s)) or 0
     if art.pocket~=pocket then
         for _,id in ipairs({art.frame,art.lens,art.door}) do eng.scene.set_pocket(id,pocket) end
         eng.render.set_light(art.light,{pocket=pocket});art.pocket=pocket

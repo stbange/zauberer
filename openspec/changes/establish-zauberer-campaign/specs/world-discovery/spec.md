@@ -10,6 +10,13 @@ Expeditions give the mage reasons to leave the tower and bring back evidence, eq
 
 The game SHALL generate a medieval human world centred on the starting tower, with baseline danger increasing with distance. Heaven–Hell, Order–Chaos and Magic–Mundane SHALL be independent influences. All six endpoints SHALL be visitable realms, with their influence visible in the human world.
 
+#### Scenario: Survey the parish from the high bedchamber and walk there
+
+- **WHEN** a mage opens the bedchamber shutters on the first morning
+- **THEN** the room is 104 m above the tower foot and the parish lies between 2.6 and 3.4 km away. The same seeded distance determines its apparent scale, the survey reading and the walk.
+- **AND** choosing to walk to the parish charges time for the sheltered stair and the exposed road. The distance, carried weight and mage's condition determine the duration. The eight-metre cistern windlass works between the upper landings independently of the remaining stairs.
+- **AND** reloading during the journey continues from the last checkpoint. Arrival records the distance and elapsed time in the journal. The village workshops and paths can be explored on foot.
+
 #### Scenario: Reading a route
 
 - **WHEN** two sites are at similar travel distance but have different planar influences

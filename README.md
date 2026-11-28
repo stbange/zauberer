@@ -4,13 +4,15 @@
 
 You wake in the highest room of a cold tower. The hearth is out, the water is cold, and the instrument you need belongs to someone in the valley. Your first act is to choose what you want power for, and what you will give up to obtain it. Then the shutters open on the world that choice helped create.
 
-![Looking out of the mage’s winter tower towards the village](docs/winter-morning.jpg)
+![Looking across the winter valley from the tower bedchamber](docs/screenshots/winter-sunrise.jpg)
 
-[Screenshot tour of the opening, workshop, village and realms](docs/screenshots.md)
+[Screenshot tour of the opening, workshop, village and realms](docs/screenshots.md) · [Magical effects and open design work](docs/magical-effects.md)
 
 ## The first morning
 
 Choose a keepsake, commit to a vow, and make yourself breakfast. The handwritten folio and a copper plate offer different pieces of a working spell. Try it on the vessel at the bench. Move the pewter hood aside and bring the glass into view before you release the spell. To pursue the still’s second distillation, walk down to the village, visit the glassmaker and bring the borrowed instrument back. The still has a barometer, a flask thermometer and a snow-packed condenser. You can heat a batch for thirty seconds, inspect a cut, change receivers and compare the measured yield with an earlier run. The glassmaker’s tracing gives the radius, winding and direction of each ritual glyph. At the slate you can slide its pins, reverse a glyph and lift a chalk strip to see where the current stops. Your journal keeps the order of your trials and their results. The procedures change with every campaign. [The test vessel and its sight hood](docs/spell-sight.jpg)
+
+The bedchamber stands 104 m above the foot of the tower. The parish is 2.6–3.4 km away, depending on the campaign. The shutter survey gives the distance, and the door gives an estimate for the walk and stair climb with your current load. Commit to the journey at the door or parish road lodge. Once you arrive, explore the village lanes and workshops on foot. [The view and survey](docs/screenshots.md#the-vow-and-the-first-morning)
 
 Walk with **WASD** and inspect nearby objects with **E**. Look around with the mouse, or turn with **Q/R** and tilt in 15° steps with **Page Up/Page Down**. Click an option or use the arrow keys and **Enter**. **J** opens the journal, **M** opens the survey map, **F2** opens the controls and **Esc** steps back. On touch devices the thumb pad moves you, dragging across the scene turns your view, and Interact operates the instrument. In WebXR, push the right stick forward and point at the floor to bring up a landing ring. Release the stick to move there, or pull the trigger to cancel. A sideways flick turns 30°. Reading and choosing pause the campaign clock. Walking and committed actions advance the needs of your mage and the work of three rival mages.
 
@@ -48,7 +50,7 @@ Follow the footprints beyond the winter bank to a rival’s copying house. A wit
 
 The copying house also lends a scratched parish deed. Take it to the paper cabinet in the tower. A donor thread holds two colours that travel different distances up a damp strip. Read the paper-maker’s experiments, measure both bands, and see whether the erased clause names a boundary stone you recognise. [The donor strip, old deed and reading glass](docs/parish-deed.jpg)
 
-The tower has forty winding steps between the bedchamber and the well house. The north slit overlooks the parish halfway down. At the foot, dip an oak bucket and try the single and double tackle. The windlass, the workshop pump and a summoned water keeper all draw from the same cistern. Water tipped from the upper landing reaches the kitchen. [The stair, village window and working windlass](docs/well-house.jpg)
+Forty winding steps link the bedchamber and the cistern landing eight metres below it. The north slit overlooks the winter valley. At the cistern, dip an oak bucket and try the single and double tackle. The windlass, the workshop pump and a summoned water keeper all draw from the same cistern. Water tipped from the upper landing reaches the kitchen. Continue down the main shaft from the cistern to reach the winter road. [The upper stair and working windlass](docs/well-house.jpg)
 
 Under the north stair window, three empty dishes mark a traveller’s threshold. The glassmakers keep the waybill that belongs to your world. One parish may name a spirit who will hear an offer. Another may teach a chalk working. Arrange the bell, river stone and linen knot, name the road and read the price before you seal the compact. A keeper you have already hired for the kitchen can only take one job at a time. [The Listener Under Glass, threshold rose and winter road](docs/threshold-compact.jpg)
 

@@ -61,8 +61,9 @@ assert(s.slate.impression==false and Notebook.reading(failed,tr)==paper)
 local oldgeometry=law.geometry;law.geometry=nil
 assert(Notebook.circle_clue(s,function(k)return assert(Words[k])end):find(Words["bearing."..law.facing],1,true))
 law.geometry=oldgeometry
-s.outside=true;s.x=-.5;s.z=-56
-assert(Circle.distance(s)>50 and Circle.distance(s)<70)
+local from_parish=Codec.load(Codec.save(s))
+from_parish.outside=true;from_parish.x=-.5;from_parish.z=-56
+assert(Circle.distance(from_parish)>2000 and Campaign.act(from_parish,"ritual")=="anchor_range")
 local charge=s.life.charge
 assert(Campaign.act(s,"ritual",nil,300)=="ritual_ok" and s.pending and s.life.ritual_seconds==0)
 assert(s.slate.vigil and not s.discoveries.circle and s.notes[#s.notes].kind=="arc_2")
