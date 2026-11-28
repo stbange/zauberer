@@ -179,4 +179,28 @@ assert(named("reeved_pulley").y>-7 and math.abs(named("return_fall").scale[2]-6.
 mage.works.well=0;mage.life.seconds=mage.life.seconds+3600;StairArt.sync(mage,1.1);assert(named("well_surface").y< -90)
 StairArt.sync(nil,2);mage.hoist.height=8;StairArt.sync(mage,2.1);assert(math.abs(bucket.y-.22)<.00001)
 mage.hoist.falls=1;StairArt.sync(mage,2.2);assert(named("reeved_pulley").y< -90)
+local view={x=0,z=-2.75,elapsed=0}
+eng.camera={look_at=function(...) assert(select(7,...)==1) end}
+local p=mage.waypact
+WayArt.sync(nil,view);WayArt.sync(mage,view);assert(not WayArt.landmark(mage))
+mage.stair.angle=math.pi;p.bearing=2;p.sockets={"stone","knot","bell"}
+WayArt.sync(mage,view);local ex,ez=WayArt.seat(1,2);local rock=named("way_counter_stone")
+assert(math.abs(rock.x-ex)<.00001 and math.abs(rock.z-ez)<.00001 and rock.pocket==1)
+p.art="summon";p.answered=true;WayArt.sync(mage,view);WayArt.inspect(mage)
+local g=WayArt.landmark(mage);assert(g[1]=="road_companion" and named("parish_keeper").pocket==1)
+assert(named("answer_in_the_chalk").y> -4)
+for form=1,4 do mage.world.spirit=form;WayArt.sync(mage,view) end
+p.answered=false;WayArt.inspect(mage);p.bond={art="summon"};WayArt.sync(mage,view)
+mage.stair.angle=2.89;WayArt.sync(mage,view);mage.stair.angle=3.05;WayArt.sync(mage,view)
+mage.stair=nil;mage.outside=false;WayArt.sync(mage,view);assert(named("parish_keeper").pocket==0)
+view.x=.13;view.z=-2.5;WayArt.sync(mage,view);assert(WayArt.landmark(mage))
+p.art="ritual";p.bond.art="ritual";mage.works.contract=10
+WayArt.sync(mage,view);local ward,worker=WayArt.landmark(mage)
+assert(ward[1]=="waylight" and worker[1]=="house_keeper" and named("household_keeper"))
+mage.works.term="meal";WayArt.sync(mage,view);assert(named("household_keeper").x<0)
+mage.works.invited=true;WayArt.sync(mage,view);assert(named("household_keeper").z< -2)
+mage.outside=true;view.x=-7;view.z=5;WayArt.sync(mage,view);ward,worker=WayArt.landmark(mage);assert(ward and not worker)
+mage.field.kind="road";WayArt.sync(mage,view);assert(WayArt.landmark(mage))
+p.bond=nil;mage.works.contract=0;mage.works.invited=false;WayArt.sync(mage,view)
+assert(not named("household_keeper") and not named("parish_keeper"))
 eng = saved_engine

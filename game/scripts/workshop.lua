@@ -200,7 +200,9 @@ function Workshop.act(s,action,value)
         return "thermostat_set",12
     elseif action=="cutoff" then w.cutoff=w.cutoff==16 and 8 or w.cutoff+4;return "cutoff_set",8
     elseif action=="read_name" then w.address=true;return record(s,"name_copied"),120
-    elseif action=="address" then w.name=value;return "address_set",0
+    elseif action=="address" then
+        if w.name~=value then w.invited=false end
+        w.name=value;return "address_set",0
     elseif action=="boundary" then
         if w.boundary~=value then w.contract=0;w.invited=false;w.keeper_clock=0 end
         w.boundary=value;return "boundary_set",25
@@ -208,6 +210,9 @@ function Workshop.act(s,action,value)
         if w.term~=value then w.contract=0;w.invited=false;w.keeper_clock=0 end
         w.term=value;return "terms_set",0
     elseif action=="invite" then
+        local state=Waypact.active_spirit(s)
+        if state=="guide" or state=="audience" then return "way_employed",0 end
+        if w.invited then return "already_answered",0 end
         local law=Workshop.law(s,"invite")
         if not w.address or w.name~=s.world.spirit then return "no_answer",45 end
         if w.boundary~=law.sign then return "open_boundary",30 end

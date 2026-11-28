@@ -45,6 +45,7 @@ end
 
 function Stair.landmarks(s)
     local a=s.stair.angle
+    if Waypact.at_altar(s) then return {{"way_altar",Waypact.x,Waypact.z}} end
     if a>.51 and a<Stair.turn-.51 then return {} end
     return {{a<.52 and "upper_stair" or "lower_stair",Stair.x,Stair.z+3.68},
         {"well_hoist",Stair.x,Stair.z+1.55}}

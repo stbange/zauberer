@@ -87,6 +87,7 @@ function Notebook.title(entry,t)
 end
 
 function Notebook.reading(entry,t)
+    if entry.kind:sub(1,4)=="way_" then return WayUI.read(entry,t) end
     local value=entry.value
     if entry.kind=="quotation" then
         local copy={world={laws=entry.excerpt}}

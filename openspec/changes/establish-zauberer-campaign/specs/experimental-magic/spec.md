@@ -81,6 +81,13 @@ Each of these arts SHALL have performable operations, dependencies and observabl
 - **WHEN** a complete summoning circle invites a spirit, and the player accepts its stated upkeep
 - **THEN** the spirit performs the agreed action while the terms hold, and signals its departure when they lapse.
 
+#### Scenario: A keeper’s safe conduct
+
+- **WHEN** the mage copies the parish waybill and seats its three physical counters under the north stair window
+- **THEN** the campaign’s compass setting and closing method determine the response. A summoning calls the named keeper for oats. A chalk ritual reveals the written terms for the same one-intervention effect in a different campaign. An employed keeper cannot answer a second summons, and the mage may decline terms before lodging charge.
+- **WHEN** a sealed traveller takes a dangerous leg on the named road within the 6,000 m and three-hour limits
+- **THEN** the guide or ritual light prevents one terrain strain, the journey consumes its usual provisions and elapsed time, and unused charge returns. Expiry, release, saving during the crossing and a second hazardous trip preserve the recorded use and energy balance.
+
 ### Requirement: Building magical and mechanical apparatus
 
 The player SHALL assemble, inspect, operate and repair mundane and enchanted components through common physical connections. Inputs, outputs, capacity, upkeep and failure SHALL be observable for both.

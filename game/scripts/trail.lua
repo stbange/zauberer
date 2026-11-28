@@ -38,14 +38,16 @@ function Trail.walk(s,axis,returning,stop,cross)
     local water,food=provision(s,portion)
     local danger=Atlas.danger(s,axis)
     if stop or (midpoint and returning) then danger=danger-site.baseline+1+math.floor(site.km/4) end
+    local guarded=false
     if danger>=3 and (not f.coat or Sky.read(s.world,s.life.seconds).altitude < -6) then
-        Life.injure(s.life,"strain",43200)
+        guarded=Waypact.protect(s,axis,site.km*1000*portion,seconds)
+        if not guarded then Life.injure(s.life,"strain",43200) end
     end
     local destination=returning and "valley" or stop and "road" or "frontier"
     local event=returning and "road_home" or stop and "cairn_reached" or "frontier_reached"
     local prediction=f.sun_forecast
     f.passage={axis=axis,event=event,destination=destination,km=site.km*portion,
-        duration=seconds,elapsed=0,water_g=water*1000,food_g=food*1000,started=s.life.seconds}
+        duration=seconds,elapsed=0,water_g=water*1000,food_g=food*1000,started=s.life.seconds,guarded=guarded or nil}
     if midpoint and not returning and prediction and prediction.axis==axis then
         f.passage.forecast=prediction.altitude;f.passage.forecast_time=prediction.time
     end

@@ -75,12 +75,18 @@ void main() {
     vec3 N = normalize(v_norm);
     vec3 V = normalize(u_cam_pos - v_world_pos);
     vec3 albedo = tex.rgb;
-    float metallic = u_mat_mr.x;
+    bool spectral = u_mat_mr.x < -0.5;
+    float metallic = max(0.0, u_mat_mr.x);
     float roughness = u_mat_mr.y;
 
     float sky_fill = clamp(dot(u_sky_zenith, vec3(0.2126, 0.7152, 0.0722)) / 0.31, 0.055, 1.0);
+    vec3 emission = u_emissive;
+    if (spectral) {
+        float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.6);
+        emission *= 0.50 * sqrt(albedo) + rim * (0.28 + albedo);
+    }
     vec3 Lo = eng_env_ibl(N, V, albedo, metallic, roughness, u_sky_zenith, u_sky_horizon,
-                          u_sky_ground, u_ambient * sky_fill) + u_emissive;
+                          u_sky_ground, u_ambient * sky_fill) + emission;
     float sh = sample_shadow(v_shadow_coord);
 
     for (int i = 0; i < 8; i++) {

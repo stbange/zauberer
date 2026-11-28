@@ -5,11 +5,17 @@ end
 local count=assert(tonumber(arg[1] or 96))
 local special={42,1234567,1,2,2147483645,2147483646,1000000000,923711}
 local next_seed=World.stream(194311,19)
-local report={seeds=count,campaigns=0,repaired_candidates=0,archive_sources={},arts={}}
+local report={seeds=count,campaigns=0,repaired_candidates=0,archive_sources={},arts={},compact_arts={}}
 local function validate(seed,vow)
     local w=World.generate(seed,vow,"favour")
     assert(World.index(w.laws),"duplicate law")
     assert(w.vow==vow and w.sites[w.lead].person==w.witness and w.sites[w.lead].faction==w.faction,"missing vow connection")
+    local compact=w.laws[w.waylaw]
+    assert(compact.uses==1 and compact.reach_m==6000 and compact.duration_s==10800 and compact.onset_s==30)
+    local seats={}
+    for _,token in ipairs(compact.order) do assert(not seats[token]);seats[token]=true end
+    assert(seats.bell and seats.stone and seats.knot and compact.facing>=1 and compact.facing<=4)
+    report.compact_arts[compact.art]=(report.compact_arts[compact.art] or 0)+1
     local cast,ritual=w.laws[1],w.laws[3]
     assert(cast.targeting=="sight" and cast.onset_s==0 and cast.duration_s<=10,"cast constraints")
     assert(ritual.targeting=="anchor" and ritual.onset_s>=600 and ritual.duration_s>3600 and ritual.reach_mm>cast.reach_mm,"ritual constraints")
@@ -44,6 +50,7 @@ for i=1,count do
         end
     end
 end
-if count>=8 then assert(report.arts.rune and report.arts.enchant and report.repaired_candidates>0) end
+if count>=8 then assert(report.arts.rune and report.arts.enchant and report.repaired_candidates>0)
+    assert(report.compact_arts.summon and report.compact_arts.ritual) end
 if arg[2] then local f=assert(io.open(arg[2],"w"));f:write(Codec.json(report),"\n");f:close() end
 print(string.format("%d seeds, %d campaigns, %d proposed layouts repaired and checked",count,report.campaigns,report.repaired_candidates))

@@ -28,6 +28,7 @@ local function commit()
 end
 
 local sound_for = {new_flame="light_hearth",poured="pour_water",drunk="pour_water",
+    way_chalked="magic_resonance",way_signed="threshold_arrival",
     hoist_filled="pour_water",hoist_poured="pour_water",hoist_raised="windlass_pawl",hoist_lowered="windlass_brake",
     weighed="glass_set_down",swapped="glass_set_down",borrowed="glass_set_down",
     blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance",
@@ -64,6 +65,9 @@ local function act(name,value)
     end
     if message=="vow_kept" then menu("victory") end
     ScriptoriumUI.sound(s,message)
+    if seconds>0 and (message=="answered" or message=="way_heard") then
+        local voice=Sounds["keeper_"..s.world.spirit];if voice then eng.audio.play(voice) end
+    end
     local sound = sound_for[message]
     if sound and Sounds[sound] then eng.audio.play(Sounds[sound]) end
     if seconds > 0 or name=="handle" or message=="terms_set" or message=="address_set" or message=="bed_picked" or message=="plate_selected" or message=="drawer_selected" then commit() end
@@ -438,6 +442,7 @@ StairUI.attach(menus,ui,t,fmt,action,button,enter_stair,travel)
 Lunar.attach(menus,ui,t,fmt,link,action,button,act)
 Priority.attach(menus,ui,t,fmt,action)
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
+WayUI.attach(menus,ui,t,fmt,link,action,button,menu,act,back_to)
 CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)
 AtlasUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 ArchiveUI.attach(menus,ui,t,fmt,link,action,button,menu)
@@ -512,6 +517,7 @@ end
 
 function ui.camera()
     local s=ui.run
+    if s and s.stair and ui.mode:sub(1,4)=="way_" and not eng.xr.is_active() then WayArt.inspect(s);return end
     if ui.mode=="gauge" and not eng.xr.is_active() then InstrumentArt.read_receiver(s.batch.receiver);return end
     if ui.mode=="moon_sky" and not eng.xr.is_active() then LunarArt.look_sky(s,ui);return end
     if ui.mode=="monochord" and s.scriptorium.where=="bench" and not eng.xr.is_active() then TowerArt.sight_chord();return end
@@ -596,6 +602,7 @@ function ui.update(dt)
         TowerArt.shadow_rule(s);TowerArt.scribe(s)
     elseif s and not s.life.dead and s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds) end
     StairArt.sync(s,ui.elapsed)
+    WayArt.sync(s,ui)
     InstrumentArt.sync(s,ui.elapsed)
     ObservatoryArt.sync(s)
     LunarArt.sync(s,ui)

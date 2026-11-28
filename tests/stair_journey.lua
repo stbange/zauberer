@@ -26,7 +26,7 @@ local function exercise()
         local baseline={water=s.stock.water,trip=s.trip};store("stair_baseline",baseline)
         around(1,12);assert(math.abs(Stair.floor(s.stair.angle)+4)<.06)
         local elapsed=s.life.seconds;choose(-8)
-        local map=ui.view().map;assert(#map.road==41 and #map.markers==0)
+        local map=ui.view().map;assert(#map.road==41 and #map.markers>=1)
         for i=1,30 do tick() end
         assert(elapsed==s.life.seconds);choose(-2);photo("half")
         store("stair_midway",{angle=s.stair.angle,x=ui.x,z=ui.z})

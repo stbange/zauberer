@@ -7,6 +7,7 @@ scripts/scriptorium.lua
 scripts/circle_geometry.lua
 scripts/craft_catalog.lua
 scripts/stair.lua
+scripts/waypact.lua
 scripts/packs.lua
 scripts/trail.lua
 scripts/atlas.lua
@@ -28,6 +29,8 @@ scripts/lunar_art.lua
 scripts/realm_art.lua
 scripts/stair_art.lua
 scripts/stair_ui.lua
+scripts/way_ui.lua
+scripts/way_art.lua
 scripts/workshop_ui.lua
 scripts/observatory_ui.lua
 scripts/scriptorium_ui.lua

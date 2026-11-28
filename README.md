@@ -36,6 +36,8 @@ Follow the footprints beyond the winter bank to a rival’s copying house. A wit
 
 The tower has forty winding steps between the bedchamber and the well house. The north slit overlooks the parish halfway down. At the foot, dip an oak bucket and try the single and double tackle. The windlass, the workshop pump and a summoned water keeper all draw from the same cistern. Water tipped from the upper landing reaches the kitchen. [The stair, village window and working windlass](docs/well-house.jpg)
 
+Under the north stair window, three empty dishes mark a traveller’s threshold. The glassmakers keep the waybill that belongs to your world. One parish may name a spirit who will hear an offer. Another may teach a chalk working. Arrange the bell, river stone and linen knot, name the road and read the price before you seal the compact. A keeper you have already hired for the kitchen can only take one job at a time. [The Listener Under Glass, threshold rose and winter road](docs/threshold-compact.jpg)
+
 ## Beyond the winter bank
 
 The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence. If another mage takes the register first, the keeper can sell a copy or direct you to the matching impression in the field. The 620 g condenser must fit in your satchel on the journey home.

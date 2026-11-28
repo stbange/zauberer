@@ -164,6 +164,33 @@ def copyist_visit(binary, web, seed, profile, witness_dir, images=False):
     print("Copying house · two parishes · same tuned bell · two strikes and one occupied reply per parish", flush=True)
 
 
+def way_compact(binary,web,seed,profile,witness_dir,images=False):
+    results={}
+    text=field_fixture("way_journey.lua")
+    for epoch in (seed,51):
+        trial=profile/f"compact-{epoch}"
+        src=profile/"saves" if epoch==seed else fresh_bench(binary,web,epoch,profile)
+        shutil.copytree(src,trial/"saves")
+        def leg(folder,name,control=False):
+            script=folder/"road-compact.lua"
+            script.write_text(f'way_leg="{name}"\nway_control={str(control).lower()}\nway_images={str(images).lower()}\n'+text,encoding="utf-8")
+            run_script(binary,web,epoch,script,folder,"16000")
+        leg(trial,"paper");leg(trial,"terms")
+        twin=profile/f"compact-{epoch}-released";shutil.copytree(trial/"saves",twin/"saves")
+        pair={}
+        for folder,control in ((trial,False),(twin,True)):
+            leg(folder,"road",control);leg(folder,"finish",control)
+            result=saved_record(folder/"saves","way_result")
+            pair["released" if control else "kept"]=result
+        assert pair["kept"]["metres"]==pair["released"]["metres"]==5200
+        assert not pair["kept"]["wounded"] and pair["released"]["wounded"]
+        results[pair["kept"]["art"]]=pair
+    assert set(results)=={"ritual","summon"}
+    if witness_dir:
+        (witness_dir/"compact.json").write_text(json.dumps(results,indent=2,sort_keys=True)+"\n")
+    print("Threshold compact · two arts, same 5.2 km road · both sealed travellers avoided the matched injury",flush=True)
+
+
 def water_stair(binary, web, seed, profile, witness_dir, images=False):
     trial=profile/"stair"
     shutil.copytree(profile/"saves",trial/"saves")
@@ -359,6 +386,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             lunar_field(binary, web, profile, witness_dir)
             copyist_visit(binary, web, seed, profile, witness_dir)
             water_stair(binary, web, seed, profile, witness_dir)
+            way_compact(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

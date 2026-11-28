@@ -14,7 +14,7 @@ function Survey.bearing(dx,dz)
     return octants[math.floor((math.deg(math.atan2(dx,-dz))+22.5)/45)%8+1]
 end
 
-function Survey.landmarks(s)
+local function fixed_landmarks(s)
     if s and s.stair then return Stair.landmarks(s) end
     if s and s.field.kind~="valley" then
         local p=RealmArt.points
@@ -29,6 +29,16 @@ function Survey.landmarks(s)
         return sites
     end
     return rooms
+end
+
+function Survey.landmarks(s)
+    local fixed=fixed_landmarks(s)
+    local guide,keeper=WayArt.landmark(s)
+    if not guide and not keeper then return fixed end
+    local result={unpack(fixed)}
+    if guide then result[#result+1]=guide end
+    if keeper then result[#result+1]=keeper end
+    return result
 end
 
 function Survey.read(s,ui,t)
