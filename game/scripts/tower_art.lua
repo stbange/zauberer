@@ -6,7 +6,7 @@ local atlas, fir_sprite, cube, liquid, drift
 local models, shutters, billets = {}, {}, {}
 local flames, flame_frame = {}, 1
 local outdoors, trees, buildings, trunks = {}, {}, {}, {}
-local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface
+local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface, pot_ice
 local sunlight,solar_minute,insulated
 local current_seed, last_fire, guild_seal
 local rule,jaw,shadow,rule_minute,rule_mark
@@ -17,6 +17,7 @@ local flat = {roughness = 0.86, cast_shadow = true}
 local glass = {color = {0.68, 0.86, 0.86, 0.34}, roughness = 0.11, cast_shadow = false}
 local metal = {metallic = 0.62, roughness = 0.32, cast_shadow = true}
 local water = {color = {0.23, 0.44, 0.49, 0.79}, roughness = 0.15, cast_shadow = false}
+local ice = {color = {.77,.86,.89,1}, roughness = .68, cast_shadow = false}
 
 local function entity(name, model, material, x, y, z, yaw, scale)
     local id = eng.scene.spawn(name)
@@ -397,7 +398,7 @@ function TowerArt.solar(world,seconds,force)
         (.078+1.552*day+.24*moonlight)*transmission,(.13+1.78*day+.32*moonlight)*transmission}})
 end
 
-function TowerArt.update(lit, time, water_fraction)
+function TowerArt.update(lit, time, water_fraction, ice_share)
     if last_fire ~= lit then
         eng.particles.set_rate(flame, lit and 27 or 0)
         eng.particles.set_rate(smoke, lit and 8 or 0)
@@ -416,9 +417,18 @@ function TowerArt.update(lit, time, water_fraction)
         eng.scene.set_pos(pot_surface, -3.48, height, -0.73)
         local radius = 0.13 + 0.064*level
         eng.scene.set_scale(pot_surface, radius, 0.010, radius)
+        if (ice_share or 0)>0 then
+            if not pot_ice then pot_ice=entity("hearth_ice",liquid,ice,-3.48,height+.009,-.73) end
+            local ice_radius=radius*math.sqrt(ice_share)
+            eng.scene.set_scale(pot_ice,ice_radius,.013,ice_radius)
+            eng.scene.set_pos(pot_ice,-3.48,height+.009,-.73)
+        end
     elseif pot_surface then
         eng.scene.despawn(pot_surface)
         pot_surface = nil
+    end
+    if pot_ice and (level==0 or (ice_share or 0)<=0) then
+        eng.scene.despawn(pot_ice);pot_ice=nil
     end
 end
 

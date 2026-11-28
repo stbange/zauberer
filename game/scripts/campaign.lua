@@ -145,7 +145,7 @@ function Campaign.act(s, action, value, limit)
             msg,seconds="poured",12
         else msg="empty" end
     elseif action == "snow" then
-        if b.pot.mass < 1 then b.pot.mass=b.pot.mass+0.25; msg,seconds="snow_added",35 end
+        if b.pot.mass < 1 then Life.add_snow(b.pot,.25,b.outdoor);msg,seconds="snow_added",35 end
     elseif action == "grain" then
         if not b.oats and Practice.take(stock,"grain",1) then b.oats=true; msg,seconds="grain_added",15 end
     elseif action == "eat" then
@@ -155,6 +155,8 @@ function Campaign.act(s, action, value, limit)
     elseif action == "drink" then
         if Practice.take(stock,"water",0.2) then Life.drink(b,.2); msg,seconds="drunk",30
         else msg="empty" end
+    elseif action=="drink_pot" and not s.outside and not s.stair then
+        msg,seconds=Life.drink_pot(b)
     elseif action=="wait" or action=="sleep" or action=="dusk" or action=="sunrise" then
         local sleeping=action=="sleep" or action=="sunrise"
         if sleeping then Workshop.begin_night(s) end

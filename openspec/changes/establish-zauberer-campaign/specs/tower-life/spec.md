@@ -20,6 +20,12 @@ The tower SHALL start cold, with an unlit hearth, a bed, a cooking vessel, water
 - **WHEN** the fire exhausts its fuel with the room warmer than outdoors
 - **THEN** the flame subsides, the room cools over time and the player can gather supplies and relight it.
 
+#### Scenario: Thawing a handful of snow in the ritual warmth
+
+- **WHEN** the last wood has burned away and the hearth working keeps the chamber above freezing
+- **THEN** snow in the kitchen pot gains heat from the room. The mixture stays at 0 °C while liquid and ice coexist. Ice retreats from the surface as the shelf readings show more liquid.
+- **AND** a 100 mL cup can take its portion from plain, cool liquid once enough has melted. An unsuccessful dip leaves the pot and clock untouched. A successful dip takes the liquid and its heat, leaves the ice and crock in place, and supplies the mage with a drink. The state of thaw survives a save and restart.
+
 #### Scenario: Fetching water from the well house
 
 - **WHEN** the mage walks down the tower stair and saves on a tread

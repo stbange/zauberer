@@ -440,6 +440,15 @@ def hearth_night(binary, web, seed, profile, witness_dir):
     assert warm["minimum_deci_c"] >= 80 and cold["morning_deci_c"] < 0
     assert warm["heat_kj"] == warm["charge_kj"] > cold["heat_kj"] > 0
     assert warm["morning_research_seconds"] == 120 and cold["morning_research_seconds"] == 0
+    kitchen = profile / "thaw"
+    shutil.copytree(profile / "saves", kitchen / "saves")
+    script = kitchen / "hearth_snow.lua"
+    for stage in ("first", "resumed"):
+        script.write_text(f'snow_stage="{stage}"\n' + field_fixture("hearth_snow.lua"), encoding="utf-8")
+        run_script(binary, web, seed, script, kitchen, "9000")
+    first, resumed = (saved_record(kitchen / "saves", "snow_" + key) for key in ("first", "resumed"))
+    assert first["after"] == resumed["before"]
+    results["snow"] = [first["before"], first["after"], resumed["after"], resumed["cup"]]
     if witness_dir:
         (witness_dir / f"hearth-{seed}.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
     print(f"Winter night · {warm['rest_minutes']} min · tower at sunrise {warm['morning_deci_c']/10:.1f} °C.", flush=True)

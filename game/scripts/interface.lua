@@ -208,8 +208,10 @@ end
 function menus.pantry()
     local s,b=ui.run,ui.run.life
     local body=fmt("pantry.body",Life.temperature(b.pot),b.pot.mass,s.stock.water,t(b.cooked and "cooked" or b.oats and "simmer" or "plain"))
+    local liquid=Life.liquid(b.pot)
+    body=body.."\n"..fmt("pantry.phase",1000*liquid,1000*(b.pot.mass-liquid))
     body=body.."\n"..fmt("pantry.cakes",(s.stock.oatcake_kg or 0)*1000)
-    return t("loc.pantry"),body,{action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink"),action("lift_pot"),action("eat_cake"),link("serving")}
+    return t("loc.pantry"),body,{action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink"),action("lift_pot"),action("eat_cake"),link("serving"),action("drink_pot")}
 end
 
 function menus.bed()
@@ -665,7 +667,9 @@ function ui.update(dt)
     elseif eng.input.pressed("previous") then ui.choose(-5)
     elseif eng.input.pressed("confirm") then ui.choose(-7) end
     ui.camera()
-    TowerArt.update(s and s.life.lit or false,ui.elapsed,s and math.min(1,s.life.pot.mass) or 0.25)
+    local pot=s and s.life.pot
+    local ice_share=pot and pot.mass>0 and 1-Life.liquid(pot)/pot.mass or 0
+    TowerArt.update(s and s.life.lit or false,ui.elapsed,pot and pot.mass or .25,ice_share)
     if s and not s.life.dead and not region(s) then
         TowerArt.shutters(s.life.shutters);TowerArt.solar(s.world,s.life.seconds)
         TowerArt.wood_stack(Atlas.woodlot(s));TowerArt.guild_seal(s.priority.first)

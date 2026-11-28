@@ -157,6 +157,10 @@ TowerArt.update(true,1,.7)
 local water=named("hearth_water")
 local wet_radius=water.scale[1]
 assert(wet_radius>.16)
+TowerArt.update(true,1,.7,.25)
+local ice=named("hearth_ice");assert(math.abs(ice.scale[1]-.5*wet_radius)<1e-8 and ice.y>water.y)
+TowerArt.update(true,1,.7,1);assert(ice.scale[1]==wet_radius)
+TowerArt.update(true,1,.7,0);assert(not named("hearth_ice"))
 TowerArt.draw()
 assert(#sprites==62 and sprites[3][2]==-8)
 for _,emitter in pairs(emitters) do

@@ -1,14 +1,22 @@
 -- MIT. Energy is measured in J, mass in kg, temperatures in degrees Celsius.
 Life = {}
 local specific_heat, latent_fusion, latent_vapour = 4180, 334000, 2256000
+local ice_heat, room_capacity, pot_conductance = 2100, 120000, 1.2
 local function clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
 
 function Life.water(kg, degrees)
-    return {mass=kg, energy=kg * (latent_fusion + specific_heat * degrees), escaped=0}
+    local enthalpy=degrees<0 and ice_heat*degrees or latent_fusion+specific_heat*degrees
+    return {mass=kg, energy=kg*enthalpy, escaped=0}
+end
+
+function Life.add_snow(pot,kg,degrees)
+    pot.mass=pot.mass+kg
+    pot.energy=pot.energy+kg*ice_heat*math.min(0,degrees)
 end
 
 function Life.temperature(pot)
     if pot.mass <= 0 then return 0 end
+    if pot.energy<0 then return pot.energy/(pot.mass*ice_heat) end
     return clamp((pot.energy / pot.mass - latent_fusion) / specific_heat, 0, 100)
 end
 
@@ -18,7 +26,7 @@ end
 
 function Life.heat(pot, joules)
     if pot.mass <= 0 then return end
-    pot.energy = math.max(0, pot.energy + joules)
+    pot.energy = pot.energy + joules
     local boiling = latent_fusion + 100 * specific_heat
     local lost = clamp((pot.energy - pot.mass * boiling) / latent_vapour, 0, pot.mass)
     pot.escaped = pot.escaped + lost
@@ -67,6 +75,20 @@ function Life.drink(body,mass)
     body.hydration=math.min(1,body.hydration+mass*1.1)
 end
 
+function Life.drink_pot(body)
+    local pot=body.pot
+    if body.oats or body.cooked then return "pot_is_meal",0 end
+    local cup=.1
+    if Life.liquid(pot)+1e-12<cup then return "pot_short",0 end
+    local temperature=Life.temperature(pot)
+    if temperature>60 then return "pot_steams",0 end
+    -- A dipped cup takes liquid and its enthalpy. The floating ice stays in the pot.
+    pot.mass=math.max(0,pot.mass-cup)
+    pot.energy=pot.mass>0 and math.max(0,pot.energy-cup*(latent_fusion+specific_heat*temperature)) or 0
+    Life.drink(body,cup)
+    return "pot_drunk",30
+end
+
 function Life.ladle(body)
     if not body.cooked or body.pot.mass<.12 then return false end
     local fraction=(body.pot.mass-.12)/body.pot.mass
@@ -87,6 +109,27 @@ local function burn_rate(body)
     return (body.draft and 0.00034 or 0.00011)*(1+0.25*(body.airflow or 0))
 end
 
+local function exchange_pot(body,dt)
+    local pot=body.pot
+    if pot.mass<=0 then return end
+    -- q = G dt (T_room_final - T_pot_final). The room gives up exactly q.
+    -- Eliminating its final temperature gives this effective heat capacity in J/K.
+    local coupling=1/(1/(pot_conductance*dt)+1/room_capacity)
+    local available=pot.energy+coupling*body.room
+    local melted=pot.mass*latent_fusion
+    local temperature=0
+    if available<0 then
+        temperature=available/(pot.mass*ice_heat+coupling)
+    elseif available>melted then
+        temperature=math.min(100,(available-melted)/(pot.mass*specific_heat+coupling))
+    end
+    local q=coupling*(body.room-temperature)
+    local to_vapour=pot.mass*(latent_fusion+100*specific_heat+latent_vapour)-pot.energy
+    q=math.min(q,to_vapour)
+    Life.heat(pot,q)
+    body.room=body.room-q/room_capacity
+end
+
 local function interval(body, dt, burning, outside, magical)
     if dt <= 0 then return end
     local rate = burn_rate(body)
@@ -98,12 +141,10 @@ local function interval(body, dt, burning, outside, magical)
     local conductance=Life.conductance(body)
     local admitted=magic_power
     local equilibrium=body.outdoor+(power*.82+admitted)/conductance
-    body.room=equilibrium+(body.room-equilibrium)*math.exp(-conductance*dt/120000)
+    body.room=equilibrium+(body.room-equilibrium)*math.exp(-conductance*dt/room_capacity)
     body.hearth_j=(body.hearth_j or 0)+admitted*dt
-    local before = Life.temperature(body.pot)
-    local incoming = power * 0.18
-    local loss = math.max(0, before - body.room) * 1.2
-    Life.heat(body.pot, (incoming - loss) * dt)
+    Life.heat(body.pot,power*.18*dt)
+    exchange_pot(body,dt)
     if body.oats and Life.temperature(body.pot) >= 80 then
         body.cooking = body.cooking + dt
         if body.cooking >= 45 then body.cooked = true end

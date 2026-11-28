@@ -1,4 +1,10 @@
 {
+  "pantry.phase": "Liquid %.0f g · Ice %.0f g",
+  "do.drink_pot": "Dip and drink a 100 mL cup from the pot",
+  "msg.pot_is_meal": "The pot holds oats. The drinking cup hangs beside it.",
+  "msg.pot_short": "The water falls short of the cup’s 100 mL mark.",
+  "msg.pot_steams": "Steam rises from the cup. You leave the water in the pot to cool.",
+  "msg.pot_drunk": "You dip to the 100 mL mark and drink the water.",
   "loc.armillary": "Armillary and shadow staff",
   "loc.herbarium": "Window herbarium",
   "loc.workshop": "Artificer’s instruments",

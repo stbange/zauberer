@@ -16,10 +16,41 @@ local outside=Sky.air(s.world,0)
 assert(outside<0 and Sky.air(s.world,8*3600)>outside and Sky.air(s.world,180*86400)>outside+15)
 local base=s.world.elevation;s.world.elevation=base+500;near(Sky.air(s.world,0),outside-3.25);s.world.elevation=base
 for _,closed in ipairs({false,true}) do
-    local air=Life.start();air.shutters=closed;air.room=20
+    local air=Life.start();air.shutters=closed;air.room=20;air.pot=Life.water(0,0)
     local ua=closed and 9 or 38;near(Life.conductance(air),ua)
     Life.spend(air,3600,false);near(air.room,-9+29*math.exp(-ua*3600/120000))
 end
+-- The room starts in equilibrium with outdoors, so its only net exchange on
+-- this single step is with the pot. Escaped steam carries its full enthalpy.
+local function thermal_step(room,pot)
+    local body=Life.start();body.room=room;body.outdoor=room;body.pot=pot
+    local initial=pot.energy
+    Life.spend(body,60,false)
+    near(pot.energy-initial+pot.escaped*(334000+418000+2256000)+(body.room-room)*120000,0,1e-6)
+    return Life.temperature(pot),Life.liquid(pot)
+end
+local ice=Life.water(.25,-10)
+local handful=Life.water(0,0);Life.add_snow(handful,.25,-10);near(handful.energy,ice.energy)
+Life.add_snow(handful,.25,2);near(handful.mass,.5);near(handful.energy,ice.energy)
+local temp,water=thermal_step(20,ice)
+assert(temp>-10 and temp<0 and water==0)
+Life.heat(ice,-ice.energy)
+temp,water=thermal_step(20,ice);assert(temp==0 and water>.004 and water<.005)
+temp,water=thermal_step(-20,Life.water(.25,0));assert(temp==0 and water<.25)
+temp,water=thermal_step(20,Life.water(.25,4));assert(temp>4 and temp<20 and water==.25)
+temp,water=thermal_step(-20,Life.water(.0001,4));assert(temp<0 and water==0)
+local steam=Life.water(.0001,100);thermal_step(110,steam);near(steam.mass,0);near(steam.escaped,.0001)
+local kitchen=fresh();local pot=kitchen.life.pot
+kitchen.outside=true;assert(Campaign.act(kitchen,"drink_pot")=="not_ready");kitchen.outside=false
+kitchen.stair={};assert(Campaign.act(kitchen,"drink_pot")=="not_ready");kitchen.stair=nil
+kitchen.life.oats=true;assert(Campaign.act(kitchen,"drink_pot")=="pot_is_meal");kitchen.life.oats=false
+pot.energy=0;assert(Campaign.act(kitchen,"drink_pot")=="pot_short")
+pot.energy=.25*(334000+100*4180);assert(Campaign.act(kitchen,"drink_pot")=="pot_steams")
+pot.energy=.15*334000;local hydration=kitchen.life.hydration
+local message,cost=Life.drink_pot(kitchen.life);assert(message=="pot_drunk" and cost==30)
+near(kitchen.life.hydration,hydration+.11);near(pot.mass,.15);near(pot.energy,.05*334000)
+kitchen.life.pot=Life.water(.1,20);assert(Campaign.act(kitchen,"drink_pot")=="pot_drunk")
+near(kitchen.life.pot.mass,0);near(kitchen.life.pot.energy,0)
 local source=Life.start();source.charge=525;source.ritual_watts=250;source.ritual_seconds=5
 Life.spend(source,7,false);near(source.charge,0);near(source.ritual_seconds,0);near(source.hearth_j,525)
 source.charge=2000;source.ritual_seconds=3;source.bypass=true;Life.spend(source,4,false)
