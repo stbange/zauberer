@@ -12,6 +12,7 @@ import tempfile
 
 from playwright.async_api import async_playwright
 from browser_monochord import field_fixture, run_script
+from browser_terrain import prepare_bank
 from playtest import saved_record
 from test_casting import restore_checkpoint
 from test_immersive import serve_package, state
@@ -91,11 +92,14 @@ async def trial(browser, dist, profile, start, floor, site):
         assert abs(start["x"]-moved["x"])<.001,(start,moved)
         if site=="stair":
             assert .8<horizontal<1.7 and drop>.35,(start,moved)
+        elif site=="frontier":
+            assert drop<-.035 and abs(horizontal-drop-1.5)<.002,(start,moved)
         else:
             assert abs(horizontal-1.5)<.002 and abs(drop)<.001,(start,moved)
         metres=math.hypot(horizontal,drop)
         cost=moved["seconds"]-start["seconds"]
-        assert abs(cost-metres*(4 if site=="yard" else 1))<.01,(start,moved)
+        rate=4 if site in ("yard","frontier") else 1
+        assert abs(cost-metres*rate)<(.0005 if site=="frontier" else .01),(start,moved)
         if site=="tower":
             # The floor is clear beyond the keepsake case. The path to it passes through the wood.
             await page.evaluate("""() => {
@@ -126,9 +130,10 @@ async def run(args):
                 "--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
             try:
                 results=[]
-                for site in ("tower","yard","stair"):
+                for site in ("tower","yard","stair","frontier"):
                     profile=root/site
-                    shutil.copytree(args.save,profile/"saves")
+                    origin=prepare_bank(args.dist,root) if site=="frontier" else args.save
+                    shutil.copytree(origin,profile/"saves")
                     start=exercise_wasm(args.dist,profile,site)
                     for floor in ((True,False) if site=="tower" else (True,)):
                         result=await trial(browser,args.dist,profile,start,floor,site)

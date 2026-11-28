@@ -53,7 +53,7 @@ An instrumented reload in Chromium recorded one forced WebGL context loss as the
 
 ### Point-to-floor movement
 
-The WebXR test held the controller forward with a stationary head, captured both eye buffers, cancelled the aim, and compared the three frames. At a simulated seated eye height of 1.22 m the tower ring changed 178 left-eye pixels and 181 right-eye pixels. On the winter road the landing would have fallen beneath the packed snow, which stands 41 mm above the valley base. The marker now clears that surface. A 1.50 m step took 1.50 campaign seconds inside and 6.00 seconds outdoors. The test reopens each saved position in a fresh application. [Stereo views of the yard and spiral](headset-steps.jpg)
+The WebXR test held the controller forward with a stationary head, captured both eye buffers, cancelled the aim, and compared the three frames. At a simulated seated eye height of 1.22 m the tower ring changed 178 left-eye pixels and 181 right-eye pixels. On the winter road the landing would have fallen beneath the packed snow, which stands 41 mm above the valley base. The marker now clears that surface. A 1.50 m step took 1.50 campaign seconds inside and 6.00 seconds outdoors. The test reopens each saved position in a fresh application. On the road to Heaven, a step that rose 59 mm covered 1.442 m along the ground and took 5.768 s. The same sloping path now advances the clock equally for walking and headset travel. [Stereo views of the yard and spiral](headset-steps.jpg)
 
 ## Reproduce
 

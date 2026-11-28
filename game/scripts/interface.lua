@@ -575,7 +575,7 @@ end
 local function account_move(s,ox,oz,previous_y,settle)
     if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
     s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
-    local dy=s.stair and (Stair.floor(s.stair.angle)-previous_y) or 0
+    local dy=Practice.floor_height(s,ui.x,ui.z)-previous_y
     ui.footsteps=ui.footsteps+math.sqrt((ui.x-ox)^2+(ui.z-oz)^2+dy*dy)
     if ui.footsteps>=1 or (settle and ui.footsteps>0) then
         Campaign.spend(s,ui.footsteps*(s.outside and 4 or 1))
@@ -602,7 +602,7 @@ function ui.blink(phase,x,y,z,dx,dy,dz)
     for i=1,target.steps do
         local ox,oz=ui.x,ui.z
         local a=s.stair and s.stair.angle
-        local previous_y=a and Stair.floor(a) or 0
+        local previous_y=Practice.floor_height(s,ox,oz)
         ui.x=start_x+(target.x-start_x)*i/target.steps
         ui.z=start_z+(target.z-start_z)*i/target.steps
         if a then s.stair.angle=Stair.step(a,ui.x,ui.z,.18) end
@@ -635,7 +635,7 @@ function ui.update(dt)
             local yaw,pitch,dx,dz=eng.camera.fps_steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
             ui.yaw,ui.pitch=yaw,pitch
             local ox,oz=ui.x,ui.z
-            local previous_y=s and s.stair and Stair.floor(s.stair.angle) or 0
+            local previous_y=Practice.floor_height(s,ox,oz)
             local function clear(x,z)
                 local allowed,a=Stride.clear(s,x,z,s and s.stair and s.stair.angle)
                 if a then s.stair.angle=a end

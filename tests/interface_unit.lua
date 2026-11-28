@@ -179,6 +179,17 @@ blink(1);blink(2,2);assert(ui.z==2 and not ui.blink_target)
 blink(1);ui.choose(-3);assert(not ui.blink_target);blink(2);assert(ui.z==2);ui.choose(-2)
 blink(1);blink(2);assert(math.abs(s.z-1)<1e-6 and math.abs(s.life.seconds-start-1)<1e-6)
 s.outside=true;start=s.life.seconds;blink(1);blink(2);assert(math.abs(s.life.seconds-start-4)<1e-6)
+-- A path rising 0.3 m for every 0.4 m on the map measures 0.5 m underfoot.
+local flat=RealmArt.ground
+RealmArt.ground=function(x,z)return -8-.75*z end
+s.field.kind="realm";s.field.axis="heaven"
+local start_z=s.z;start=s.life.seconds
+blink(1);blink(2)
+local distance=1.25*(start_z-s.z)
+assert(distance>.5 and math.abs(s.life.seconds-start-4*distance)<1e-6,"headset travel charged the plan distance on a grade")
+delta_x,delta_z=0,1.2;start=s.life.seconds
+update(.05);assert(math.abs(s.life.seconds-start-6)<1e-6,"walking charged the plan distance on a grade")
+delta_z=0;RealmArt.ground=flat;s.field.kind="valley";s.field.axis=""
 s.stair={angle=1};ui.x,ui.z=Stair.point(1);s.x,s.z=ui.x,ui.z
 local tx,tz=Stair.point(1.35)
 local vx,vz=tx-s.x,tz-s.z;local vy=Stair.floor(1.35)-Stair.floor(1)-1.2

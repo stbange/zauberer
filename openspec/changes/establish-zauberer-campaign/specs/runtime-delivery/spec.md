@@ -44,7 +44,7 @@ Windows, Linux and macOS SHALL run a native first-person 3D game. Emscripten web
 #### Scenario: Pointing to a reachable floor in a headset
 
 - **WHEN** a mage pushes the right stick forward and points at a reachable part of the floor
-- **THEN** both eyes see the landing ring. Reading the destination spends no campaign time. Releasing the centred stick moves the mage and charges the walking distance at the local rate. The same collision clearance and stair winding apply to continuous walking and teleport movement.
+- **THEN** both eyes see the landing ring. Reading the destination spends no campaign time. Releasing the centred stick moves the mage and charges the walking distance at the local rate. Both walking and teleport movement measure distance along the floor, including changes of elevation. Both use the same collision clearance and stair winding.
 - **AND** a wall, blocked crossing, open interaction panel, lost controller or cancelled aim prevents the move. Leaving immersive mode clears the ring and preserves the committed position.
 
 #### Scenario: Entering and leaving a headset session

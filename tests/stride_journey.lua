@@ -1,7 +1,12 @@
 -- SPDX-License-Identifier: MIT
--- Walk from the bench to the aisle, winter yard or middle of the spiral.
+-- Reach the tower aisle, winter yard, spiral stair or a frontier grade using normal controls.
 local function exercise()
-    if stride_stage~="read" then
+    if stride_stage=="frontier" then
+        local bank=TowerArt.landmarks.specimen
+        inspect(bank.x,bank.z,"specimen");label("loc.routes");choose(1)
+        assert(ui.run.field.kind=="frontier" and ui.run.field.axis=="heaven")
+        walk(150,ui.z);walk(150,-173.8)
+    elseif stride_stage~="read" then
         while ui.mode~="walk" do choose(-2) end
         walk(.95,0);walk(.95,2.55)
         if stride_stage=="yard" then
@@ -10,6 +15,8 @@ local function exercise()
             inspect(0,3.78,"door");label("do.stair_down")
             for i=1,6 do walk(Stair.point(i*Stair.turn/24)) end
         end
+    end
+    if stride_stage~="read" then
         ui.look(ui.yaw,ui.pitch);tick()
         choose(-3);label("do.save")
     end
