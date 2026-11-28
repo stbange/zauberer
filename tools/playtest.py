@@ -32,19 +32,44 @@ def run_script(binary, web, seed, script, profile, frames):
         raise RuntimeError(f"Seed {seed}, {script.name}\n{result.stdout[-8000:]}")
 
 
+def field_fixture(name):
+    controls = (ROOT / "tests/journey_controls.lua").read_text(encoding="utf-8")
+    return controls + "\n" + (ROOT / "tests" / name).read_text(encoding="utf-8")
+
+
+def saved_record(saves, name):
+    data = (saves / f"{name}.engb").read_bytes()
+    size, = struct.unpack_from("<I", data, 8)
+    assert size == len(data) - 12, f"Incomplete {name} record"
+    return json.loads(data[12:])
+
+
+def hand_care(binary, web, seed, profile, witness_dir):
+    trial = profile / "hand_care"
+    shutil.copytree(profile / "saves", trial / "saves")
+    fixture = field_fixture("care_journey.lua")
+    for stage in ("scald", "recover"):
+        script = trial / "hand_care.lua"
+        script.write_text(f'care_stage="{stage}"\n' + fixture, encoding="utf-8")
+        run_script(binary, web, seed, script, trial, "4500")
+    result = saved_record(trial / "saves", "care_trial")
+    assert result["recovery_hours"] > 24
+    assert (result["bare_g"], result["linen_g"], result["clamped_g"]) == (180, 190, 200)
+    if witness_dir:
+        (witness_dir / f"care-{seed}.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    print(f"Scald persisted after sleep and restart · {result['recovery_hours']} h left · 180/190/200 g recovered.", flush=True)
+
+
 def hearth_night(binary, web, seed, profile, witness_dir):
     results = {}
-    fixture = (ROOT / "tests/hearth_night.lua").read_text(encoding="utf-8")
+    fixture = field_fixture("hearth_night.lua")
     for plan in ("supplied", "bare"):
         trial = profile / plan
         shutil.copytree(profile / "saves", trial / "saves")
         script = trial / "hearth_night.lua"
         script.write_text(f'heating_plan="{plan}"\n' + fixture, encoding="utf-8")
         run_script(binary, web, seed, script, trial, "9000")
-        data = (trial / "saves/night_trial.engb").read_bytes()
-        size, = struct.unpack_from("<I", data, 8)
-        assert size == len(data) - 12
-        results[plan] = json.loads(data[12:])
+        results[plan] = saved_record(trial / "saves", "night_trial")
 
     warm, cold = results["supplied"], results["bare"]
     assert warm["id"] == cold["id"] and warm["alive"] and not cold["alive"]
@@ -76,16 +101,14 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             prefix = 'test_rescue_leg="home"\n' + prefix
         scenario.write_text(prefix + content + "\n" + (ROOT / "tests/campaign_witness.lua").read_text(encoding="utf-8"), encoding="utf-8")
         run_script(binary,web,seed,scenario,profile,frames)
-        data = (saves / "campaign_witness.engb").read_bytes()
-        length, = struct.unpack_from("<I", data, 8)
-        assert length == len(data) - 12, "Incomplete campaign record"
-        facts = json.loads(data[12:])
+        facts = saved_record(saves, "campaign_witness")
         assert facts["alive"] and facts["home"] and facts["won"] == (mode in VOWS)
         if witness_dir:
             witness_dir.mkdir(parents=True, exist_ok=True)
             (witness_dir / f"{mode}-{seed}.json").write_text(json.dumps(facts, indent=2, sort_keys=True) + "\n")
         if mode == "expedition" and seed == 42:
             hearth_night(binary, web, seed, profile, witness_dir)
+            hand_care(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

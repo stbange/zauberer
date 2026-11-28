@@ -155,6 +155,8 @@ function Campaign.act(s, action, value, limit)
     elseif action == "cast" then msg,seconds=Practice.cast(s,Practice.target(s))
     elseif action == "cover" then s.covered=not s.covered; msg,seconds=s.covered and "covered" or "uncovered",3
     elseif action == "prime" then msg,seconds=Practice.prime(s)
+    elseif action == "clamp" then
+        s.lab.clamped=not s.lab.clamped;msg,seconds=s.lab.clamped and "clamp_fitted" or "clamp_free",35
     elseif action == "connect" then
         if s.tools.condenser then
             s.connected=not s.connected;s.carrying_condenser=false;msg,seconds=s.connected and "connected" or "disconnected",12
@@ -219,7 +221,7 @@ function Campaign.act(s, action, value, limit)
             b.charge=b.charge-q; Life.heat(s.kettle,q); s.tools.anchor=true; msg,seconds="anchor_made",law.duration_s
         end
     elseif action == "injure" then
-        b.injury=172800; msg,seconds="wrist",60
+        Life.injure(b,"scald",172800); msg,seconds="wrist",60
     else
         msg,seconds=Packs.act(s,action,value)
         if not msg then msg,seconds=Atlas.act(s,action,value) end

@@ -5,7 +5,7 @@ local aims={rescue={"hell"},rule={"order","mundane"},research={"magic","chaos"},
 
 function Archive.stores()
     return {wood=4,tinder=3,water=.75,grain=3,frostsalt=3,emberseed=3,
-        frostsalt_fine=2,emberseed_fine=2,binder=2,chalk=3,distillate=0}
+        frostsalt_fine=2,emberseed_fine=2,binder=2,chalk=3,distillate=0,linen=2}
 end
 
 function Archive.propose(w)

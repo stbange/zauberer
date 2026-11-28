@@ -12,7 +12,7 @@ Choose a keepsake, commit to a vow, and make yourself breakfast. The handwritten
 
 You can move with **WASD**, turn with the mouse or **Q/R**, and inspect a nearby object with **E**. Click an option or use the arrow keys and **Enter**. **J** opens the journal, **M** opens the survey map, **F2** opens the controls and **Esc** steps back. Touch devices show a thumb pad and an inspect button. Reading and choosing pause the campaign clock. Walking and committed actions advance the needs of your mage and the work of three rival mages.
 
-Campaigns save on the device. Cold, thirst and hunger can kill the mage. Death ends the campaign. From the tower window you can read the altitude of the sun, observe the moon or tend a specimen bed. The glassmaker’s pattern book describes the specimen press, the bellows and the lifting wheel. A summoning can keep an apparatus working while its terms hold.
+Campaigns save on the device. Cold, thirst and hunger can kill the mage. A scalded hand can still cost you material at the still the next day. Clean linen helps steady it, and the brass vise can hold the flask while you pour. Death ends the campaign. From the tower window you can read the altitude of the sun, observe the moon or tend a specimen bed. The glassmaker’s pattern book describes the specimen press, the bellows and the lifting wheel. A summoning can keep an apparatus working while its terms hold.
 
 After proving a hearth ritual, you can use its tracing on the regulator. Set the cutoff, wind its chalk arms, bring firewood over the bridge and latch the insulated shutters before bed. The bedside record shows how long the room stayed warm, what the anchor drew and the temperature at sunrise.
 

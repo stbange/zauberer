@@ -98,7 +98,7 @@ eq(Campaign.act(s,"borrow"),"borrowed");eq(Campaign.act(s,"collect"),"disconnect
 eq(Campaign.act(s,"connect"),"connected");eq(Campaign.act(s,"connect"),"disconnected");Campaign.act(s,"connect")
 s.life.lit=false;eq(Campaign.act(s,"collect"),"no_fire");s.life.lit=true
 eq(Campaign.act(s,"collect"),"not_ready");eq(Campaign.act(s,"prime"),"empty")
-s.stock.water=2;eq(Campaign.act(s,"prime"),"poured");eq(Campaign.act(s,"prime"),"flask_full")
+eq(Campaign.act(s,"clamp"),"clamp_fitted");s.stock.water=2;eq(Campaign.act(s,"prime"),"poured");eq(Campaign.act(s,"prime"),"flask_full")
 eq(Campaign.act(s,"shake"),"not_ready");eq(Campaign.act(s,"mix",1),"empty_receiver")
 eq(Campaign.act(s,"redistil"),"not_ready")
 for _,m in ipairs(l.order)do eq(Campaign.act(s,"sample",{material=m,high=true}),"weighed") end
@@ -149,6 +149,7 @@ dofile("tests/circle_unit.lua")
 dofile("tests/lab_unit.lua")
 dofile("tests/workshop_unit.lua")
 dofile("tests/thermal_unit.lua")
+dofile("tests/care_unit.lua")
 dofile("tests/checkpoint_unit.lua")
 dofile("tests/atlas_unit.lua")
 dofile("tests/archive_unit.lua")

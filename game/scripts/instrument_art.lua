@@ -179,6 +179,13 @@ function InstrumentArt.sync(s, elapsed)
     if s and s.covered then
         place("test_lid","liquid-column",pewter,vessel.x,vessel.y+.11,vessel.z,0,.054,.055,.054)
     else remove("test_lid") end
+    local closed=s and s.lab and s.lab.clamped
+    for _,side in ipairs({-1,1}) do
+        local x,z=2.774+side*.030,-2.435-side*.082
+        local bearing=side==1 and 0 or 180
+        place("vise_post_"..side,"flask-vise-post",hardware,x,1.119,z,bearing)
+        place("vise_jaw_"..side,"flask-vise-jaw",hardware,x,1.123,z,bearing+(closed and 0 or 46))
+    end
     local batch = s and s.batch
     local stage = batch and batch.stage or 0
     local receiver = batch and batch.receiver == 2 and 2 or 1

@@ -4,6 +4,7 @@ local function bed() return {seeded=false,moisture=0,growth=0,stress=0} end
 
 function Workshop.install(s)
     CraftCatalog.extend(s.world)
+    if s.stock.linen==nil then s.stock.linen=2 end
     if s.works then
         s.works.heat_source=s.works.heat_source or "wood"
         s.works.primed=s.works.primed or 0;s.works.delay=s.works.delay or 0
@@ -238,8 +239,12 @@ function Workshop.act(s,action,value)
         w.invited=false;w.contract=3600;w.attendance=true;s.discoveries.summon=true
         return record(s,"pact_signed"),30
     elseif action=="dismiss" then w.invited=false;w.contract=0;return "dismissed",3
+    elseif action=="dress" then
+        local msg,seconds=Life.dress(b,s.stock)
+        if seconds>0 then Practice.note(s,msg,b.wound or "strain") end
+        return msg,seconds
     elseif action=="lift_pot" then
-        if Life.temperature(b.pot)>60 then b.injury=math.max(b.injury,172800);return record(s,"wrist"),60 end
+        if Life.temperature(b.pot)>60 then Life.injure(b,"scald",172800);return record(s,"wrist"),60 end
         return "pot_safe",8
     end
     return "not_ready",0

@@ -58,7 +58,7 @@ function Atlas.load(s)
 end
 
 function Atlas.capacity(s)
-    if s.life.injury>0 then return (s.life.support or 0)>0 and 2.7 or 2.2 end
+    if s.life.injury>0 then return Life.supported(s.life) and 2.7 or 2.2 end
     return 3
 end
 
@@ -122,14 +122,14 @@ function Atlas.trip(s,axis,returning)
         (not returning and f.kind~="valley") then return "route_closed",0 end
     local site=s.world.sites[axis]
     local load=Atlas.load(s)
-    local seconds=math.floor(site.km*1000*(1-site.influence[2]*.08)/((s.life.injury>0 and .85 or 1.35)/(1+load*.045)))
+    local seconds=math.floor(site.km*1000*(1-site.influence[2]*.08)/(Life.trail_speed(s.life)/(1+load*.045)))
     if s.manuscript.maps[axis] then seconds=math.floor(seconds*.90) end
     if not returning and f.packed_water<.2 then return "need_pack",0 end
     if f.packed_water>=.2 then f.packed_water=f.packed_water-.2;s.life.hydration=math.min(1,s.life.hydration+.16) end
     if f.packed_food>0 then f.packed_food=f.packed_food-1;s.life.nutrition=math.min(1,s.life.nutrition+.18) end
     local danger=Atlas.danger(s,axis)
     local sky=Sky.read(s.world,s.life.seconds)
-    if danger>=3 and (not f.coat or sky.altitude<-6) then s.life.injury=math.max(s.life.injury,43200) end
+    if danger>=3 and (not f.coat or sky.altitude<-6) then Life.injure(s.life,"strain",43200) end
     f.route_cost=f.route_cost+seconds
     if returning then cross(s,"valley")
     else cross(s,"frontier",axis);f.visited[axis]=true end

@@ -81,9 +81,21 @@ function Practice.prime(s)
     local b = s.batch
     if b.stage ~= 0 or b.water > 0 then return "flask_full", 0 end
     if not Practice.take(s.stock, "water", 0.2) then return "empty", 0 end
-    b.temp=(b.mass*1500*b.temp+.2*4180*4)/(b.mass*1500+.2*4180)
-    b.water, b.mass = 0.2, b.mass + 0.2
-    return "poured", 12
+    local lost=0
+    if s.life.injury>0 and not s.lab.clamped then
+        lost=s.life.wound=="scald" and .020 or .010
+        if Life.supported(s.life) then lost=lost/2 end
+    end
+    local retained=.2-lost
+    b.temp=(b.mass*1500*b.temp+retained*4180*4)/(b.mass*1500+retained*4180)
+    b.water,b.mass=retained,b.mass+retained
+    if lost>0 then
+        b.spill=b.spill+lost;b.hand_spill=lost
+        local note=Practice.note(s,"unsteady_pour",s.life.wound or "strain")
+        note.lost_g=lost*1000;note.retained_g=retained*1000
+        return "unsteady_pour",18
+    end
+    return "poured",12
 end
 
 function Practice.collect(s,limit_s)

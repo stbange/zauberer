@@ -33,6 +33,30 @@ function Life.start()
         ritual_seconds=0, charge=0, rival_seconds=0}
 end
 
+function Life.injure(body,kind,seconds)
+    if body.injury<seconds then
+        body.injury=seconds;body.wound=kind;body.support=0
+    end
+end
+
+function Life.supported(body)
+    return body.injury>0 and (body.support or 0)>0
+end
+
+function Life.trail_speed(body)
+    if body.injury<=0 then return 1.35 end
+    return Life.supported(body) and 1.12 or .85
+end
+
+function Life.dress(body,stock)
+    if body.injury<=0 then return "unhurt",0 end
+    if Life.supported(body) then return "dressing_sound",0 end
+    if (stock.linen or 0)<1 or stock.water<.1 then return "dressing_short",0 end
+    stock.linen=stock.linen-1;stock.water=stock.water-.1
+    body.support=21600
+    return "dressed",180
+end
+
 function Life.conductance(body) return body.shutters and 9 or 38 end
 
 function Life.serve(body)
@@ -78,6 +102,8 @@ local function interval(body, dt, burning, outside, magical)
     if body.injury > 0 and ambient > 6 and body.hydration > 0 then
         body.injury = math.max(0, body.injury - dt)
     end
+    if (body.support or 0)>0 then body.support=math.max(0,body.support-dt) end
+    if body.injury==0 then body.wound=nil;body.support=nil end
     body.seconds = body.seconds + dt
     body.rival_seconds = body.rival_seconds + dt
     if body.hydration <= 0 or body.nutrition <= 0 or body.exposure >= 1 then body.dead = true end

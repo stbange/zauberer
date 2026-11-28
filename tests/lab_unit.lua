@@ -27,9 +27,9 @@ equal(v,0);equal(c,0);assert(h>20 and h<boil);near(thermal.batch.energy-before,6
 near(thermal.life.fuel,0);assert(Lab.flame(thermal)=="flame_set");equal(thermal.lab.setting,3)
 Lab.flame(thermal);Lab.flame(thermal);equal(thermal.lab.setting,2)
 
-local function assemble(s,high,reverse)
+local function assemble(s,high,reverse,pour)
     local order=s.world.laws[2].order
-    equal(Campaign.act(s,"prime"),"poured")
+    equal(Campaign.act(s,"prime"),pour or "poured")
     for i=1,2 do
         local key=order[reverse and 3-i or i]
         equal(Campaign.act(s,"sample",{material=key,high=high}),"weighed")
@@ -58,6 +58,10 @@ assemble(low,false,false);assemble(reverse,true,true)
 equal(Campaign.act(low,"redistil"),"clouded");equal(Campaign.act(reverse,"redistil"),"clouded")
 assert(a.batch.yield>low.batch.yield and a.batch.yield>reverse.batch.yield)
 -- Reproduction is independent of whether the original source has been found.
+local wounded=run();Life.injure(wounded.life,"strain",43200);assemble(wounded,true,false,"unsteady_pour")
+equal(Campaign.act(wounded,"redistil"),"blue_ring");assert(wounded.batch.yield<a.batch.yield)
+local batch=wounded.batch
+near(batch.yield+batch.spill+batch.residue+batch.collected[1]+batch.collected[2],batch.mass+batch.hand_spill+.005)
 local old=a.batch;Campaign.act(a,"clean");a.life.lit=true;a.life.fuel=2;Campaign.act(a,"ice_jacket")
 assemble(a,true,false);equal(Campaign.act(a,"redistil"),"blue_ring")
 equal(a.experiments[2].tag,"confirmation");equal(#a.experiments,2)

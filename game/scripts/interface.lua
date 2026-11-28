@@ -184,8 +184,10 @@ end
 
 function menus.bed()
     local b=ui.run.life
-    return t("loc.bed"),fmt("bed.body",b.hydration*100,b.nutrition*100,b.exposure*100,
-        math.ceil(b.injury/3600)),{action("sleep"),action("wait"),link("folio"),action("dusk"),action("sunrise")}
+    local body=fmt("bed.body",b.hydration*100,b.nutrition*100,b.exposure*100,math.ceil(b.injury/3600))
+    body=body.."\n"..fmt("care.read",t("wound."..(b.injury>0 and (b.wound or "strain") or "none")),
+        (b.support or 0)/3600,ui.run.stock.linen,ui.run.stock.water*1000)
+    return t("loc.bed"),body,{action("sleep"),action("wait"),link("folio"),action("dusk"),action("sunrise"),action("dress")}
 end
 
 function menus.bench()
@@ -270,6 +272,7 @@ function menus.thermal()
     local pressure,boil=Lab.atmosphere(s.world.elevation)
     local readings={fmt("thermal.read",pressure,boil,b.second_temp or b.temp,b.energy/1000,b.wood*1000,
         Life.temperature(jacket),(jacket.mass-Life.liquid(jacket))*1000,b.spill*1000,t("lamp."..s.lab.setting))}
+    append(readings,fmt("clamp.read",t(s.lab.clamped and "fitted" or "loose"),(b.hand_spill or 0)*1000))
     if s.loan_record then
         local loan=s.loan_record
         append(readings,fmt("archive.loan_record",t("person."..loan.owner),loan.year,1+math.floor(loan.issued/86400),t("loan."..loan.condition)))
@@ -278,7 +281,7 @@ function menus.thermal()
         local origin=lot.origin:find(".",1,true) and lot.origin or "lot."..lot.origin
         append(readings,fmt("lot.read",part(lot.material),t(lot.grade),lot.grams,t(origin)))
     end
-    return t("loc.thermal"),table.concat(readings,"\n"),{action("lamp"),action("ice_jacket"),action("decant"),action("heat_measure"),action("pack_condenser")}
+    return t("loc.thermal"),table.concat(readings,"\n"),{action("lamp"),action("ice_jacket"),action("decant"),action("heat_measure"),action("pack_condenser"),action("clamp")}
 end
 
 function menus.samples()
@@ -499,7 +502,7 @@ function ui.update(dt)
         if ui.mode=="walk" then
             local turn=(eng.input.down("look_left") and 1 or 0)-(eng.input.down("look_right") and 1 or 0)
             ui.yaw=ui.yaw+turn*dt*75
-            local speed=(s and s.life.injury>0) and 1.8 or 2.7
+            local speed=s and Life.trail_speed(s.life)*2 or 2.7
             local yaw,pitch,dx,dz=eng.camera.fps_steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
             ui.yaw,ui.pitch=yaw,pitch
             local outside=s and s.outside or false
