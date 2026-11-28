@@ -419,7 +419,7 @@ function flatSize() {
     const density=window.devicePixelRatio || 1;
     return [Math.max(1,Math.round(height*aspect/density)),Math.max(1,Math.round(height/density))];
 }
-let resizeFrame=0, surfaceWidth=0, surfaceHeight=0;
+let resizeTask=0, surfaceWidth=0, surfaceHeight=0;
 function sizeSurface() {
     const view=window.visualViewport, root=document.documentElement;
     const unzoomed=view && Math.abs(view.scale-1)<.01;
@@ -433,9 +433,10 @@ function sizeSurface() {
 }
 function fitFlatView() {
     sizeSurface();
-    if(resizeFrame || !ready || window.ZaubererXR.immersive?.())return;
-    resizeFrame=requestAnimationFrame(()=>{
-        resizeFrame=0;
+    if(resizeTask || !ready || window.ZaubererXR.immersive?.())return;
+    // A mobile rotation can suspend painting until SDL receives the new backing size.
+    resizeTask=setTimeout(()=>{
+        resizeTask=0;
         if(window.ZaubererXR.immersive?.())return;
         sizeSurface();
         const [width,height]=flatSize();
@@ -443,7 +444,7 @@ function fitFlatView() {
         if(canvas.width!==Math.round(width*density) || canvas.height!==Math.round(height*density)){
             Module._za_flat_size(width,height);
         }
-    });
+    },0);
 }
 sizeSurface();
 window.addEventListener("resize",fitFlatView);

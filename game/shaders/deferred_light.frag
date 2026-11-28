@@ -65,7 +65,8 @@ void main() {
             if (ltype < 1.5 && atten > 0.0 && dot(u_light_color_cone[i].rgb, vec3(1.0)) > 0.0)
                 atten *= tower_light_visibility(world_pos, N, u_light_pos_type[i].xyz, u_light_dir_range[i].xyz);
         }
-        Lo += eng_pbr_eval(N, V, L, albedo, metallic, roughness, u_light_color_cone[i].rgb * atten);
+        if (atten > 0.0)
+            Lo += eng_pbr_eval(N, V, L, albedo, metallic, roughness, u_light_color_cone[i].rgb * atten);
     }
 
     float fog_f = eng_fog_factor(u_cam_pos, world_pos, u_fog.w, u_fog_height);

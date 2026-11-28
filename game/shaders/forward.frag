@@ -117,7 +117,8 @@ void main() {
         if (dot(N, L) > 0.0) {
             if (ltype >= 0.5 && ltype < 1.5)
                 atten *= tower_light_visibility(v_world_pos, N, u_light_pos_type[i].xyz, u_light_dir_range[i].xyz);
-            Lo += eng_pbr_eval(N, V, L, albedo, metallic, roughness, radiance * atten);
+            if (atten > 0.0)
+                Lo += eng_pbr_eval(N, V, L, albedo, metallic, roughness, radiance * atten);
         }
     }
 

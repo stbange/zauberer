@@ -61,7 +61,7 @@ async def fitted_raster(page):
         const w=g.drawingBufferWidth,h=g.drawingBufferHeight,b=c.getBoundingClientRect();
         return Math.abs((w/h)/(innerWidth/innerHeight)-1)<.012 && w*h<=265000 && h<=423
             && b.width===innerWidth && b.height===innerHeight;
-    }""", timeout=10000)
+    }""", polling=100, timeout=10000)
 
 
 async def exercise(browser, url, profile, viewport, screenshot_dir):
