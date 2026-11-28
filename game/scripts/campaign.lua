@@ -27,7 +27,7 @@ function Campaign.resume(store)
     local head=newest(store)
     local s=head and Codec.load(head.bytes)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
-    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s) end
+    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s) end
     return s
 end
 
@@ -40,15 +40,14 @@ function Campaign.birth(seed, vow, price, store)
     end
     local s = {version=1, id=tostring(seed) .. "_" .. (rev+1), rev=rev,
         world=World.generate(seed, vow, price), life=Life.start(),
-        stock={wood=4, tinder=3, water=0.75, grain=3, frostsalt=3, emberseed=3,
-            frostsalt_fine=2, emberseed_fine=2, binder=2, chalk=3, distillate=0},
+        stock=Archive.stores(),
         tools={condenser=false, anchor=false}, notes={}, discoveries={}, spell={},
         circle={"","",""}, facing=1, batch=Practice.new_batch(),
         outside=false, x=0.15, z=2.0, yaw=0, pitch=-4, trip=0, covered=false,
         kettle=Life.water(0.25, 20), rival_claim=false, loans=0}
     s.life.charge = 4320000 + 6000
     Workshop.install(s)
-    Atlas.install(s);Circle.install(s);Lab.install(s)
+    Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s)
     return s
 end
 
@@ -135,7 +134,7 @@ function Campaign.act(s, action, value, limit)
     elseif action == "prime" then msg,seconds=Practice.prime(s)
     elseif action == "connect" then
         if s.tools.condenser then
-            s.connected=not s.connected; msg,seconds=s.connected and "connected" or "disconnected",12
+            s.connected=not s.connected;s.carrying_condenser=false;msg,seconds=s.connected and "connected" or "disconnected",12
         else msg="missing_tool" end
     elseif action == "sample" then msg,seconds=Practice.add_sample(s,value.material,value.high)
     elseif action == "collect" then msg,seconds=Practice.collect(s)
@@ -147,14 +146,36 @@ function Campaign.act(s, action, value, limit)
     elseif action == "lamp" then msg,seconds=Lab.flame(s)
     elseif action == "ice_jacket" then msg,seconds=Lab.ice(s)
     elseif action == "decant" then msg,seconds=Lab.waste(s)
-    elseif action == "quote" then msg,seconds=Notebook.copy(s,value)
+    elseif action == "quote" then
+        if value=="register" and Archive.owner(s) then msg="loan_trail" else msg,seconds=Notebook.copy(s,value) end
+    elseif action == "rubbing" or action=="clerk_copy" then msg,seconds=Archive.recover(s,value,action=="clerk_copy")
+    elseif action == "copy_chart" then msg,seconds=Archive.chart(s,value.source,value.axis)
     elseif action == "heat_measure" then
         if s.batch.stage==3 then msg,seconds=Practice.redistil(s,30) else msg,seconds=Practice.collect(s,30) end
     elseif action == "ritual" then msg,seconds=Practice.ritual(s)
     elseif action == "place_glyph" then s.circle[value.socket]=value.glyph;msg,seconds="scribed",15
     elseif action:sub(1,6)=="slate_" then msg,seconds=Circle.edit(s,action,value)
     elseif action == "borrow" then
-        if not s.tools.condenser then s.tools.condenser=true; s.loans=s.loans+1; msg,seconds="borrowed",s.rival_claim and 2700 or 600 end
+        if (value or "keeper")~=s.world.archive.condenser then msg="tool_elsewhere"
+        elseif not s.tools.condenser and Atlas.load(s)+.62>3 then msg="pack_full"
+        elseif not s.tools.condenser then
+            s.tools.condenser=true;s.carrying_condenser=true;s.loans=s.loans+1
+            s.loan_record={owner=s.world.witness,condition="sound",year=s.world.year,issued=math.floor(s.life.seconds)}
+            msg,seconds="borrowed",s.rival_claim and 2700 or 600
+        end
+    elseif action=="pack_condenser" then
+        if not s.tools.condenser then msg="missing_tool"
+        elseif s.connected or (s.batch.stage>0 and s.batch.stage<4) then msg="still_occupied"
+        elseif not s.carrying_condenser and Atlas.load(s)+.62>3 then msg="pack_full"
+        else s.carrying_condenser=not s.carrying_condenser;msg,seconds="glass_moved",30 end
+    elseif action == "return_loan" then
+        if s.tools.condenser and s.batch.stage>0 and s.batch.stage<4 then msg="still_occupied"
+        elseif s.tools.condenser and not s.carrying_condenser then msg="need_glass"
+        elseif s.tools.condenser then
+            s.tools.condenser=false;s.connected=false;s.carrying_condenser=false
+            if s.loan_record then s.loan_record.condition="returned" end
+            Practice.note(s,"tool_returned");msg,seconds="tool_returned",90
+        end
     elseif action == "trade" then
         if (s.last_trade or 0)<s.trip then
             s.last_trade=s.trip; stock.wood=stock.wood+2; stock.water=stock.water+0.75

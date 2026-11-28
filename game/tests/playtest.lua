@@ -52,7 +52,19 @@ end
 local function compare_batches(s)
     stage="compare controlled distillations"
     local proper=s.batch.yield
-    back();walk(-1.35,-.25);inspect(-3.2,-.7,"hearth");labelled("do.wood");labelled("do.wood");labelled("do.light");back()
+    back()
+    if s.stock.binder<2 then
+        local m=TowerArt.landmarks
+        walk(.95,0);walk(.95,2.65);inspect(0,3.78,"door");labelled("loc.satchel");labelled("do.coat");back()
+        inspect(0,3.78,"door");labelled("do.depart")
+        walk(-6.6,5.9);walk(-6.6,-12.5);walk(-5,-13.7);walk(-5,-20.3);walk(.1,-24.4)
+        walk(.1,m.custodian.z+.8);walk(-.5,-40);walk(-.5,-56);walk(m.specimen.x,m.specimen.z)
+        inspect(m.specimen.x,m.specimen.z,"specimen");labelled("do.gather");back()
+        walk(-.5,-56);walk(-.5,-40);walk(.1,m.custodian.z+.8);walk(.1,-24.4)
+        walk(-5,-20.3);walk(-5,-13.7);walk(-6.6,-12.5);walk(-6.6,5.9);walk(0,5.9)
+        inspect(m.entrance.x,m.entrance.z,"entrance");choice(1);walk(-1.3,2.7)
+    end
+    walk(-1.35,-.25);inspect(-3.2,-.7,"hearth");labelled("do.wood");labelled("do.wood");labelled("do.light");back()
     walk(1.92,-.35);inspect(3.04,-1.3,"bench")
     labelled("loc.workshop");labelled("loc.tools");labelled("do.wheel");labelled("do.wheel");back();back()
     labelled("loc.alchemy")
@@ -66,7 +78,7 @@ local function compare_batches(s)
         end
         choice(2);choice(4);choice(5);choice(4);choice(5+law.fraction)
         for i=1,law.turns do choice(8) end
-        labelled("loc.thermal");labelled("do.heat_measure");assert(s.batch.stage==3 and s.batch.target_yield)
+        labelled("loc.thermal");labelled("do.heat_measure");assert(s.batch.stage==3 and s.batch.target_yield,ui.notice)
         back();choice(9);assert(ui.notice==Words["msg.clouded"] and s.batch.yield<proper,ui.notice)
         if trial==1 then assert(s.batch.grade==0) else assert(s.batch.order[1]~=law.order[1]) end
     end
@@ -144,6 +156,28 @@ local function expedition(s,axis)
     stage="return to the bank";assert(not s.life.dead,stage)
 end
 
+local function follow_loan(s,m)
+    stage="follow the rival's manuscript"
+    labelled("loc.delegation")
+    for hour=1,3 do labelled("do.watch") end
+    back();labelled("loc.register")
+    local trail=ui.view().body
+    assert(trail:find(Words["rival."..s.manuscript.owner],1,true) and Archive.owner(s))
+    if test_rival=="fee" then
+        local binder=s.stock.binder;labelled("do.clerk_copy")
+        assert(s.manuscript.fee==1 and s.stock.binder==binder-1);back()
+    else
+        assert(trail:find(Words["loc.bridge"],1,true),trail)
+        back();back();walk(.1,m.custodian.z+.8);walk(.1,-24.4);walk(-5,-20.3);walk(-5,-16.5)
+        inspect(m.bridge.x,m.bridge.z,"bridge");labelled("loc.shelf");labelled("do.rubbing")
+        assert(s.manuscript.source=="bridge" and s.manuscript.fee==0)
+        back();back()
+        walk(-5,-20.3);walk(.1,-24.4);walk(.1,m.custodian.z+.8);walk(m.custodian.x,m.custodian.z+.8)
+        inspect(m.custodian.x,m.custodian.z,"custodian")
+    end
+    assert(not Archive.owner(s) and s.manuscript.rubbing)
+end
+
 local function fulfil(s)
     stage="return to the village council"
     local m=TowerArt.landmarks
@@ -202,7 +236,9 @@ local function journey()
     local m=TowerArt.landmarks
     walk(-6.6,5.9);walk(-6.6,-12.5);walk(-5,-13.7);walk(-5,-20.3);walk(.1,-24.4)
     walk(.1,m.custodian.z+.8);walk(m.custodian.x,m.custodian.z+.8)
-    inspect(m.custodian.x,m.custodian.z,"custodian");choice(1);assert(s.tools.condenser);choice(2)
+    inspect(m.custodian.x,m.custodian.z,"custodian")
+    if test_rival then follow_loan(s,m) end
+    choice(1);assert(s.tools.condenser);choice(2)
     local register=ui.view().body
     labelled("do.quote");assert(s.copied.register)
     local l=s.world.laws[2]

@@ -38,6 +38,8 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
         scenario = profile / "campaign_qualification.lua"
         content = (ROOT / "game/tests/playtest.lua").read_text(encoding='utf-8')
         prefix = 'test_vow="' + mode + '"\n' if mode in VOWS else ""
+        if mode == "expedition" and seed in (42,1234567):
+            prefix = 'test_rival="' + ("rubbing" if seed == 42 else "fee") + '"\n'
         if mode == "bench":
             prefix = "test_stop_at_bench=true\n"
         scenario.write_text(prefix + content + "\n" + (ROOT / "tests/campaign_witness.lua").read_text(encoding="utf-8"), encoding="utf-8")

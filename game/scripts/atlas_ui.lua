@@ -13,7 +13,8 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     end
     function m.satchel()
         local s=ui.run;local f=s.field
-        return t("loc.satchel"),fmt("pack.body",f.packed_water,f.packed_food,t(f.coat and "coat.on" or "coat.off"),Atlas.load(s)),
+        local load=fmt("pack.body",f.packed_water,f.packed_food,t(f.coat and "coat.on" or "coat.off"),Atlas.load(s))
+        return t("loc.satchel"),s.carrying_condenser and load.."\n"..t("pack.glass") or load,
             {action("pack_water"),action("pack_food"),action("coat"),action("unpack"),link("map")}
     end
     function m.routes()
@@ -30,7 +31,7 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         local s=ui.run
         local lines={fmt("chronicle.header",s.world.year,t("frontier."..s.world.lead),s.field.samples),lead(s)}
         for _,r in ipairs(s.opponents) do
-            lines[#lines+1]=fmt("rival.read",t("rival."..r.id),t("rival.phase."..r.phase),t("frontier."..r.site),r.supplies,r.debt,r.claims)
+            lines[#lines+1]=fmt("rival.read",t("rival."..r.id),t("rival.phase."..r.phase),t("frontier."..r.site),r.supplies,r.debt,r.claims).."\n"..fmt("archive.rival_goal",t("vow."..r.goal..".name"),r.research or 0)
         end
         return t("loc.chronicle"),table.concat(lines,"\n\n"),{}
     end
@@ -45,7 +46,8 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         local opts={action("field_note","do.inspect_sky")}
         if f.kind=="realm" then opts[#opts+1]=action("take_proof") end
         if f.kind=="frontier" then opts[#opts+1]=action("field_crop") end
-        opts[#opts+1]=link("circle")
+        opts[#opts+1]=link("circle");opts[#opts+1]=ui.shelf_link(f.kind.."."..f.axis)
+        if f.kind=="frontier" then prose=prose.."\n"..fmt("archive.direction",Archive.source_label(s.world.archive.charters[f.axis],t)) end
         return t((f.kind=="realm" and "realm." or "frontier.")..f.axis),prose,opts
     end
     function m.r_gate()

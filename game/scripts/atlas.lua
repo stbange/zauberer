@@ -4,6 +4,7 @@ Atlas.axes={"heaven","hell","order","chaos","magic","mundane"}
 Atlas.terms={"mercy","toll","measure","drift","resonance","weight"}
 local kinds={heaven=1,hell=2,order=3,chaos=4,magic=5,mundane=6}
 local focus={rescue="hell",rule="order",research="magic",defend="heaven"}
+local interests={rescue={"hell","heaven"},rule={"order","mundane"},research={"magic","chaos"},defend={"heaven","hell"}}
 
 function Atlas.generate(world)
     if world.sites then return end
@@ -42,7 +43,7 @@ function Atlas.install(s)
 end
 
 function Atlas.site(s) return s.world.sites[s.field.axis] end
-function Atlas.load(s) return s.field.packed_water+s.field.packed_food*.16+(s.field.coat and .8 or 0) end
+function Atlas.load(s) return s.field.packed_water+s.field.packed_food*.16+(s.field.coat and .8 or 0)+(s.carrying_condenser and .62 or 0) end
 
 function Atlas.advance(s,dt)
     local f=s.field
@@ -50,10 +51,10 @@ function Atlas.advance(s,dt)
     for i,r in ipairs(s.opponents) do
         while s.life.seconds>=r.next do
             r.leg=r.leg+1;r.phase=r.leg%4
-            if r.phase==1 then r.claims=r.claims+1; r.debt=r.debt+1
+            if r.phase==1 then r.claims=r.claims+1;r.debt=r.debt+1;Archive.claim(s,r.id,r.next)
             elseif r.phase==2 then r.supplies=math.max(0,r.supplies-1)
-            elseif r.phase==3 then r.site=Atlas.axes[(r.id+r.leg)%6+1]
-            else r.supplies=r.supplies+2;r.debt=math.max(0,r.debt-1) end
+            elseif r.phase==3 then r.site=interests[r.goal][math.floor(r.leg/4)%2+1]
+            else r.supplies=r.supplies+2;r.debt=math.max(0,r.debt-1);r.research=(r.research or 0)+1 end
             r.next=r.next+(i+2)*3600
         end
     end
@@ -96,6 +97,7 @@ function Atlas.trip(s,axis,returning)
     local site=s.world.sites[axis]
     local load=Atlas.load(s)
     local seconds=math.floor(site.km*1000*(1-site.influence[2]*.08)/((s.life.injury>0 and .85 or 1.35)/(1+load*.045)))
+    if s.manuscript.maps[axis] then seconds=math.floor(seconds*.90) end
     if not returning and f.packed_water<.2 then return "need_pack",0 end
     if f.packed_water>=.2 then f.packed_water=f.packed_water-.2;s.life.hydration=math.min(1,s.life.hydration+.16) end
     if f.packed_food>0 then f.packed_food=f.packed_food-1;s.life.nutrition=math.min(1,s.life.nutrition+.18) end
@@ -130,7 +132,7 @@ function Atlas.enter(s)
 end
 
 function Atlas.leave(s)
-    if s.field.kind~="realm" then return "route_closed",0 end
+    if s.field.kind~="realm" or not s.world.archive.returns[s.field.axis] then return "route_closed",0 end
     local axis=s.field.axis;cross(s,"frontier",axis);log(s,"frontier_return",axis)
     return "frontier_return",150
 end

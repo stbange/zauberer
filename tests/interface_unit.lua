@@ -41,6 +41,19 @@ assert(ui.mode=="price");ui.choose(1);assert(ui.mode=="oath");ui.choose(2);asser
 ui.choose(1);ui.choose(1);assert(calls==0);ui.choose(1);local s=assert(ui.run);assert(calls==1)
 assert(not s.outside and s.world.vow=="rescue");local birth_rev=s.rev
 mode("case");ui.choose(1);assert(ui.mode=="journal");ui.choose(-2)
+local function visible_label(key)
+    for i,label in ipairs(ui.view().options) do if label==Words[key] then assert(ui.choose(i));return end end
+    error("Absent option "..key)
+end
+local placement=s.world.archive
+local shelf=placement.charters.order;local backup=placement.backup
+placement.charters.order="bridge";placement.backup="bridge"
+mode("bridge");ui.choose(1);assert(ui.mode=="shelf");visible_label("charter.copy.order");visible_label("do.rubbing")
+visible_label("loc.register");assert(ui.view().body:find(Words["part."..s.world.laws[2].order[1]],1,true))
+ui.choose(-2);assert(ui.mode=="shelf");ui.choose(-2);assert(ui.mode=="bridge")
+s.manuscript.rubbing=false;s.manuscript.owner=s.opponents[1].id;mode("custodian");ui.choose(2)
+assert(ui.view().body:find(Words["rival."..s.manuscript.owner],1,true));visible_label("do.clerk_copy")
+finish_time();ui.choose(-2);s.manuscript.owner=0;placement.charters.order=shelf;placement.backup=backup
 key("read_map");assert(ui.mode=="map");local map=ui.view().map
 assert(#map.markers==8 and #map.road==0 and map.player.x>0 and map.north=="N");ui.choose(-2)
 assert(Survey.bearing(0,-1)=="n" and Survey.bearing(1,1)=="se" and Survey.bearing(-1,0)=="w")

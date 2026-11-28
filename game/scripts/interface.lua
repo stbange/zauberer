@@ -10,6 +10,7 @@ local function menu(id)
     elseif ui.run and ui.run.pending then id="working" end
     if id=="circle" and ui.mode~="glyphs" and ui.mode~="slate" and ui.mode~="working" then ui.circle_origin=ui.mode end
     if id=="spell" and ui.mode~="parts" and ui.mode~="reorder" and ui.mode~="working" then ui.spell_origin=ui.mode end
+    if id=="register" and ui.mode~="working" then ui.register_origin=ui.mode end
     ui.mode, ui.focus, ui.page = id, 1, 1
     eng.input.set_mouse_lock(id == "walk")
 end
@@ -88,7 +89,7 @@ local function travel(outside)
     if outside then
         s.trip = s.trip + 1
         ui.x,ui.z,ui.yaw = TowerArt.landmarks.entrance.x,TowerArt.landmarks.entrance.z,75
-    else ui.x,ui.z,ui.yaw = 0,2.95,0 end
+    else ui.x,ui.z,ui.yaw=0,2.95,0;s.carrying_condenser=false end
     ui.pitch = -3
     s.x,s.z,s.yaw,s.pitch = ui.x,ui.z,ui.yaw,ui.pitch
     Campaign.spend(s,180)
@@ -257,11 +258,15 @@ function menus.thermal()
     local pressure,boil=Lab.atmosphere(s.world.elevation)
     local readings={fmt("thermal.read",pressure,boil,b.second_temp or b.temp,b.energy/1000,b.wood*1000,
         Life.temperature(jacket),(jacket.mass-Life.liquid(jacket))*1000,b.spill*1000,t("lamp."..s.lab.setting))}
+    if s.loan_record then
+        local loan=s.loan_record
+        append(readings,fmt("archive.loan_record",t("person."..loan.owner),loan.year,1+math.floor(loan.issued/86400),t("loan."..loan.condition)))
+    end
     for _,lot in ipairs(b.lots) do
         local origin=lot.origin:find(".",1,true) and lot.origin or "lot."..lot.origin
         append(readings,fmt("lot.read",part(lot.material),t(lot.grade),lot.grams,t(origin)))
     end
-    return t("loc.thermal"),table.concat(readings,"\n"),{action("lamp"),action("ice_jacket"),action("decant"),action("heat_measure")}
+    return t("loc.thermal"),table.concat(readings,"\n"),{action("lamp"),action("ice_jacket"),action("decant"),action("heat_measure"),action("pack_condenser")}
 end
 
 function menus.samples()
@@ -301,16 +306,24 @@ end
 
 function menus.door() return t("loc.door"),t("door.body"),{button(t("do.depart"),function() travel(true) end),link("satchel")} end
 function menus.entrance() return t("loc.entrance"),t("entrance.body"),{button(t("do.return"),function() travel(false) end)} end
-function menus.bridge() return t("loc.bridge"),t("village.road"),{} end
-function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather"),link("routes"),link("satchel"),link("circle")} end
+function menus.bridge() return t("loc.bridge"),t("village.road"),{ui.shelf_link("bridge")} end
+function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather"),link("routes"),link("satchel"),link("circle"),ui.shelf_link("bank")} end
 function menus.custodian()
     local s=ui.run
-    return t("person."..s.world.witness),t("village.keeper").."\n"..t("village.ledger"),
-        {action("borrow"),link("register"),action("trade"),link("patternbook"),link("delegation"),link("chronicle")}
+    local body=t("village.keeper").."\n"..t("village.ledger").."\n"..fmt("archive.where_tool",Archive.source_label(s.world.archive.condenser,t))
+    return t("person."..s.world.witness),body,{action("borrow"),link("register"),action("trade"),link("patternbook"),
+        link("delegation"),link("chronicle"),ui.shelf_link("keeper"),action("return_loan")}
 end
 
 function menus.register()
-    return t("loc.register"),Notebook.still_clue(ui.run,t).."\n\n"..Notebook.circle_clue(ui.run,t),{action("quote","do.quote","register")}
+    local s=ui.run
+    if Archive.owner(s) then
+        return t("loc.register"),fmt("archive.loan",t("rival."..s.manuscript.owner),Archive.source_label(s.world.archive.backup,t)),
+            {action("clerk_copy","do.clerk_copy","keeper")}
+    end
+    local text=Notebook.still_clue(s,t).."\n\n"..Notebook.circle_clue(s,t)
+    if s.manuscript.rubbing then text=text.."\n"..fmt("archive.fee",s.manuscript.fee,s.manuscript.relationship) end
+    return t("loc.register"),text,{action("quote","do.quote","register")}
 end
 
 function menus.journal()
@@ -371,12 +384,14 @@ local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="be
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
 CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)
 AtlasUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
+ArchiveUI.attach(menus,ui,t,fmt,link,action,button,menu)
 
 function ui.choose(index)
     if ui.run and ui.run.pending then return false end
     if index==-2 then
         if ui.mode=="death" then return false end
-        local parent=(ui.mode=="circle" and ui.circle_origin) or (ui.mode=="spell" and ui.spell_origin) or back_to[ui.mode]
+        local parent=(ui.mode=="circle" and ui.circle_origin) or (ui.mode=="spell" and ui.spell_origin)
+            or (ui.mode=="shelf" and ui.shelf_parent) or (ui.mode=="register" and ui.register_origin) or back_to[ui.mode]
         menu(parent or "walk"); return true
     end
     if index==-3 and ui.run and not ui.run.life.dead then menu("journal"); return true end

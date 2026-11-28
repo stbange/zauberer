@@ -15,6 +15,6 @@ function playtest_verify()
         discoveries=s.discoveries,home=not s.outside,won=s.field.won,
         evidence=s.field.evidence,companions=s.field.companion,council=s.field.council,
         reproduced=s.field.reproduced,wards=s.field.wards,loans=s.loans,
-        opponents=quantized(s.opponents),kettle_deci_c=math.floor(Life.temperature(s.kettle)*10+.5)}
+        opponents=quantized(s.opponents),manuscript=s.manuscript,kettle_deci_c=math.floor(Life.temperature(s.kettle)*10+.5)}
     assert(eng.save.write("campaign_witness",Codec.json(facts)))
 end

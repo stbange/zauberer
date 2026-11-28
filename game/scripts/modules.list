@@ -4,6 +4,7 @@ scripts/sky.lua
 scripts/circle_geometry.lua
 scripts/craft_catalog.lua
 scripts/atlas.lua
+scripts/archive.lua
 scripts/life.lua
 scripts/lab.lua
 scripts/practice.lua
@@ -16,5 +17,6 @@ scripts/realm_art.lua
 scripts/workshop_ui.lua
 scripts/circle_ui.lua
 scripts/atlas_ui.lua
+scripts/archive_ui.lua
 scripts/map.lua
 scripts/interface.lua

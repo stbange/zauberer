@@ -68,6 +68,6 @@ function World.generate(seed, vow, price)
         witness=history(8), faction=history(8), rival=history(4), scenery=history(1000000),
         laws=laws, distance={village=42, bank=76}, axes={heaven=0, order=0, magic=0}}
     CraftCatalog.extend(world)
-    Atlas.generate(world)
+    Atlas.generate(world);Archive.generate(world)
     return world
 end

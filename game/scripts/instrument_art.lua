@@ -182,7 +182,7 @@ function InstrumentArt.sync(s, elapsed)
     local batch = s and s.batch
     local stage = batch and batch.stage or 0
     local receiver = batch and batch.receiver == 2 and 2 or 1
-    local owns = s and s.tools and s.tools.condenser
+    local owns = s and s.tools and s.tools.condenser and not s.carrying_condenser
     local connected = owns and s.connected
     local lit = s and s.life and s.life.lit or false
     local works = s and s.works

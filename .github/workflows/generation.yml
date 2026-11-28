@@ -1,0 +1,19 @@
+name: Qualify 1,000 campaign seeds
+on:
+  schedule:
+    - cron: '21 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generation:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y lua5.1
+      - run: lua5.1 tests/generation.lua 1000 generation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campaign-generation
+          path: generation.json

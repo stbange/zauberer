@@ -16,7 +16,7 @@ Campaigns save on the device. Cold, thirst and hunger can kill the mage. Death e
 
 ## Beyond the winter bank
 
-The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence.
+The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence. If another mage takes the register first, the keeper can sell a copy or direct you to the matching impression in the field. The 620 g condenser must fit in your satchel on the journey home.
 
 ![Engine views of the bell court of Heaven, the forge gallery of Hell, the clock of Order, the drowned waterfront of Chaos, the observatory of Magic and the mill lane of Mundane](docs/realms.jpg)
 
