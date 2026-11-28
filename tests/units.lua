@@ -4,7 +4,7 @@ Words = assert(loadfile(catalog_path))()
 local hits = {}
 if report_path then
     debug.sethook(function(_,line)
-        local path=debug.getinfo(2,"S").source:match("^@(game/scripts/[^/]+%.lua)$")
+        local path=debug.getinfo(2,"S").source:match("^@(game/scripts/.+%.lua)$")
         if path then
             hits[path]=hits[path] or {}
             hits[path][line]=true
@@ -45,6 +45,9 @@ for seed=1,160 do
 end
 assert(arts.enchant and arts.rune)
 local base=World.generate(42,"rescue","comfort")
+local other_vow=World.generate(42,"rule","comfort")
+assert(other_vow.scenery~=base.scenery and other_vow.vow~=base.vow)
+eq(Codec.save(other_vow.laws),Codec.save(base.laws))
 local duplicate,collision=World.index({base.laws[1],base.laws[1]})
 eq(duplicate,nil);eq(collision,World.signature(base.laws[1]))
 assert(not pcall(World.generate,42,"invalid","comfort"))
@@ -138,7 +141,9 @@ for _,n in ipairs(s.notes) do assert(type(Notebook.reading(n,tr))=="string") end
 assert(Notebook.cast_clue(s,tr,false)~=Notebook.cast_clue(s,tr,true))
 assert(Notebook.still_clue(s,tr));assert(Notebook.circle_clue(s,tr));assert(Notebook.history(s,tr))
 
+dofile("tests/workshop_unit.lua")
 dofile("tests/art_unit.lua")
+dofile("tests/instrument_unit.lua")
 dofile("tests/interface_unit.lua")
 if report_path then
     debug.sethook()

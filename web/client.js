@@ -140,9 +140,11 @@ async function mountProfile() {
     const persist = populate => new Promise((resolve,reject)=>sync(populate,err=>err?reject(err):resolve()));
     // Coalesce requests and serialize IDBFS transactions. A terminal record is
     // also persisted synchronously so an immediate closed tab cannot resurrect it.
-    const graveKey="zauberer.ended";
+    const graveKey="zauberer.ended", recoveryKey="zauberer.checkpoint";
     fs.mkdirTree("/profile/saves");
     const markers=JSON.parse(localStorage.getItem(graveKey)||"{}");
+    const recovery=localStorage.getItem(recoveryKey);
+    if(recovery)fs.writeFile("/profile/saves/living_recovery.engb",Uint8Array.from(atob(recovery),c=>c.charCodeAt(0)));
     for (const [name,bytes] of Object.entries(markers))
         if(/^ended_[0-9_]+\.engb$/.test(name)) fs.writeFile("/profile/saves/"+name,Uint8Array.from(bytes));
     fs.syncfs=(populate,callback)=>{
@@ -159,6 +161,20 @@ async function mountProfile() {
         flushChain=flushChain.then(()=>persist(Boolean(populate)));
         flushChain.then(()=>callback?.(null),err=>{report(word("web.storage"));callback?.(err)});
     };
+    const checkpoint=()=>{
+        if(!ready || failure || !Module._za_checkpoint())return;
+        const screen=JSON.parse(Module.UTF8ToString(Module._za_snapshot()));
+        if(!screen.revision)return;
+        const slot=screen.revision%2===0?"living_b":"living_a";
+        try {
+            const data=fs.readFile("/profile/saves/"+slot+".engb");
+            let text="";
+            for(let i=0;i<data.length;i+=8192)text+=String.fromCharCode(...data.subarray(i,i+8192));
+            localStorage.setItem(recoveryKey,btoa(text));
+        } catch(error){report(word("web.storage"))}
+    };
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")checkpoint()});
+    window.addEventListener("pagehide",checkpoint);
 }
 async function boot() {
     try {
@@ -175,10 +191,10 @@ async function boot() {
             canvas.width=w;canvas.height=h;
             Module.callMain(["--repo-root","/","--game","/game","--profile","/profile","--width",String(w),"--height",String(h)]);
             ready=true;refresh();
-            if(!current)throw new Error("The game runtime did not reach its first frame.");
+            if(!current)throw new Error(word("web.start_failed"));
             byId("loading").hidden=true;canvas.focus();
             setInterval(refresh,110);
-            window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,command,held});
+            window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,command,held,word});
             await new Promise(resolve=>window.addEventListener("pagehide",resolve,{once:true}));
         });
     } catch(error){console.error(error);report(error.message)}

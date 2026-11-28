@@ -64,7 +64,9 @@ function World.generate(seed, vow, price)
         sign=World.glyphs[magic(3)]}
     local laws = {spell, distill, ritual, preservation}
     assert(World.index(laws))
-    return {version=1, seed=seed, vow=vow, price=price, village=history(8),
+    local world={version=2, seed=seed, vow=vow, price=price, village=history(8),
         witness=history(8), faction=history(8), rival=history(4), scenery=history(1000000),
         laws=laws, distance={village=42, bank=76}, axes={heaven=0, order=0, magic=0}}
+    CraftCatalog.extend(world)
+    return world
 end

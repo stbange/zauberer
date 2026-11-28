@@ -1,85 +1,102 @@
 /* MIT. Feed native stereo views into the same engine runtime used on the flat screen. */
 window.ZaubererXR = {
-    async init({module:m,canvas,button,getState,command,held}) {
+    async init({module:m,canvas,button,getState,command,held,word}) {
         if(!navigator.xr || !(await navigator.xr.isSessionSupported("immersive-vr").catch(()=>false))) return;
         button.hidden=false;
-        let session=null;
+        let session=null,starting=false;
         button.onclick=async()=>{
-            if(session){await session.end();return}
+            if(starting)return;
+            if(session){await session.end().catch(()=>{});return}
             const gl=canvas.getContext("webgl2");
             if(!gl)return;
-            const next=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","dom-overlay"],domOverlay:{root:document.getElementById("overlay")}});
-            session=next;
-            await gl.makeXRCompatible();
-            const layer=new XRWebGLLayer(session,gl);
-            session.updateRenderState({baseLayer:layer});
-            let floor=true;
-            const space=await session.requestReferenceSpace("local-floor").catch(()=>{floor=false;return session.requestReferenceSpace("local")});
-            const fbo=m.GL.getNewId(m.GL.framebuffers);
-            m.GL.framebuffers[fbo]=layer.framebuffer;
-            const pointers=[7,64,8,24].map(count=>m._malloc(count*4));
-            const [head,eyes,ports,hands]=pointers;
-            const ui=!session.domOverlayState && makePanel(gl);
-            let last=0,arm=true;
-            document.getElementById("overlay").addEventListener("beforexrselect",e=>{
-                if(e.target.closest?.("button,dialog"))e.preventDefault();
-            },{signal:(next._abort=new AbortController()).signal});
-            const onSelect=e=>{
-                if(next.domOverlayState && getState()?.panel)return;
-                if(ui && getState()?.panel) {if(ui.hit!==null)command(ui.hit)}
-                else command(-1);
-            };
-            next.addEventListener("select",onSelect);
-            next.addEventListener("end",()=>{
-                next._abort.abort();
-                session=null;m._eng_web_end_xr();m.GL.framebuffers[fbo]=null;
+            starting=true;
+            let next=null,fbo=null,ui=null,cleaned=false;
+            const pointers=[],events=new AbortController();
+            function cleanup(){
+                if(cleaned)return;
+                cleaned=true;events.abort();
+                if(session===next)session=null;
+                if(fbo!==null){m._eng_web_end_xr();m.GL.framebuffers[fbo]=null}
                 pointers.forEach(p=>m._free(p));ui?.destroy();
                 ["up","down","left","right"].forEach(x=>held(x,false));
-                canvas.focus();
-            },{once:true});
-            function frame(now,xrFrame){
-                if(!session)return;
-                session.requestAnimationFrame(frame);
-                const pose=xrFrame.getViewerPose(space);
-                if(!pose || pose.views.length<2)return;
-                const pos=pose.transform.position,rot=pose.transform.orientation;
-                m.HEAPF32.set([pos.x,pos.y+(floor?0:1.62),pos.z,rot.x,rot.y,rot.z,rot.w],head>>2);
-                const views=[];
-                pose.views.slice(0,2).forEach((v,i)=>{
-                    const viewport=layer.getViewport(v);
-                    const view=new Float32Array(v.transform.inverse.matrix);
-                    if(!floor){view[12]-=view[4]*1.62;view[13]-=view[5]*1.62;view[14]-=view[6]*1.62}
-                    m.HEAPF32.set(view,(eyes>>2)+i*32);
-                    m.HEAPF32.set(v.projectionMatrix,(eyes>>2)+i*32+16);
-                    m.HEAP32.set([viewport.x,viewport.y,viewport.width,viewport.height],(ports>>2)+i*4);
-                    views.push({v,viewport});
-                });
-                const raw=new Float32Array(24);
-                let ray=null;
-                for(const input of session.inputSources){
-                    const i=input.handedness==="left"?0:1;
-                    const pp=xrFrame.getPose(input.gripSpace||input.targetRaySpace,space),gp=input.gamepad;
-                    if(!pp)continue;
-                    const p=pp.transform.position,o=pp.transform.orientation;
-                    const ax=gp?.axes||[],x=ax[2]??ax[0]??0,y=ax[3]??ax[1]??0;
-                    raw.set([p.x,p.y+(floor?0:1.62),p.z,o.x,o.y,o.z,o.w,gp?.buttons[0]?.value||0,gp?.buttons[1]?.value||0,x,y,1],i*12);
-                    if(i===1)ray=xrFrame.getPose(input.targetRaySpace,space)?.transform;
-                    if(i===0 && !getState()?.panel){
-                        held("left",x<-.35);held("right",x>.35);held("up",y<-.35);held("down",y>.35);
-                    }else if(i===1){
-                        if(Math.abs(x)>.7 && arm){m._za_look(Math.sign(x)*30,0);arm=false}
-                        if(Math.abs(x)<.3)arm=true;
-                    }
-                }
-                m.HEAPF32.set(raw,hands>>2);
-                if(ray) m._za_ray(ray.matrix[12],ray.matrix[14],-ray.matrix[8],-ray.matrix[10]);
-                m._za_xr_size(layer.framebufferWidth,layer.framebufferHeight);
-                m._za_xr_step(last?Math.min(.05,(now-last)/1000):1/90);
-                last=now;
-                m._eng_web_submit_xr_frame(fbo,head,eyes,ports,hands);
-                if(ui)ui.draw(getState(),pose,views,ray,layer.framebuffer);
+                button.textContent=word("web.xr");canvas.focus();
             }
-            session.requestAnimationFrame(frame);
+            try {
+                next=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","dom-overlay"],domOverlay:{root:document.getElementById("overlay")}});
+                session=next;
+                next.addEventListener("end",cleanup,{once:true});
+                await gl.makeXRCompatible();
+                if(cleaned)return;
+                const layer=new XRWebGLLayer(session,gl);
+                session.updateRenderState({baseLayer:layer});
+                let floor=true;
+                const space=await session.requestReferenceSpace("local-floor").catch(()=>{floor=false;return session.requestReferenceSpace("local")});
+                if(cleaned)return;
+                fbo=m.GL.getNewId(m.GL.framebuffers);
+                m.GL.framebuffers[fbo]=layer.framebuffer;
+                for(const count of [7,64,8,24])pointers.push(m._malloc(count*4));
+                const [head,eyes,ports,hands]=pointers;
+                ui=session.domOverlayState ? null : makePanel(gl);
+                button.textContent=word("web.leave");
+                let last=0,arm=true;
+                document.getElementById("overlay").addEventListener("beforexrselect",e=>{
+                    if(e.target.closest?.("button,dialog"))e.preventDefault();
+                },{signal:events.signal});
+                const onSelect=e=>{
+                    if(next.domOverlayState && getState()?.panel)return;
+                    if(ui && getState()?.panel) {if(ui.hit!==null)command(ui.hit)}
+                    else command(-1);
+                };
+                next.addEventListener("select",onSelect);
+                function frame(now,xrFrame){
+                    if(!session)return;
+                    session.requestAnimationFrame(frame);
+                    const pose=xrFrame.getViewerPose(space);
+                    if(!pose || pose.views.length<2)return;
+                    const pos=pose.transform.position,rot=pose.transform.orientation;
+                    m.HEAPF32.set([pos.x,pos.y+(floor?0:1.62),pos.z,rot.x,rot.y,rot.z,rot.w],head>>2);
+                    const views=[];
+                    pose.views.slice(0,2).forEach((v,i)=>{
+                        const viewport=layer.getViewport(v);
+                        const view=new Float32Array(v.transform.inverse.matrix);
+                        if(!floor){view[12]-=view[4]*1.62;view[13]-=view[5]*1.62;view[14]-=view[6]*1.62}
+                        m.HEAPF32.set(view,(eyes>>2)+i*32);
+                        m.HEAPF32.set(v.projectionMatrix,(eyes>>2)+i*32+16);
+                        m.HEAP32.set([viewport.x,viewport.y,viewport.width,viewport.height],(ports>>2)+i*4);
+                        views.push({v,viewport});
+                    });
+                    const raw=new Float32Array(24);
+                    let ray=null,movingHand=false;
+                    for(const input of session.inputSources){
+                        const i=input.handedness==="left"?0:1;
+                        const pp=xrFrame.getPose(input.gripSpace||input.targetRaySpace,space),gp=input.gamepad;
+                        if(!pp)continue;
+                        const p=pp.transform.position,o=pp.transform.orientation;
+                        const ax=gp?.axes||[],x=ax[2]??ax[0]??0,y=ax[3]??ax[1]??0;
+                        raw.set([p.x,p.y+(floor?0:1.62),p.z,o.x,o.y,o.z,o.w,gp?.buttons[0]?.value||0,gp?.buttons[1]?.value||0,x,y,1],i*12);
+                        if(i===1)ray=xrFrame.getPose(input.targetRaySpace,space)?.transform;
+                        if(i===0 && !getState()?.panel){
+                            movingHand=true;
+                            held("left",x<-.35);held("right",x>.35);held("up",y<-.35);held("down",y>.35);
+                        }else if(i===1){
+                            if(Math.abs(x)>.7 && arm){m._za_look(Math.sign(x)*30,0);arm=false}
+                            if(Math.abs(x)<.3)arm=true;
+                        }
+                    }
+                    if(!movingHand)["left","right","up","down"].forEach(direction=>held(direction,false));
+                    m.HEAPF32.set(raw,hands>>2);
+                    if(ray) m._za_ray(ray.matrix[12],ray.matrix[14],-ray.matrix[8],-ray.matrix[10]);
+                    m._za_xr_size(layer.framebufferWidth,layer.framebufferHeight);
+                    m._za_xr_step(last?Math.min(.05,(now-last)/1000):1/90);
+                    last=now;
+                    m._eng_web_submit_xr_frame(fbo,head,eyes,ports,hands);
+                    if(ui)ui.draw(getState(),pose,views,ray,layer.framebuffer);
+                }
+                session.requestAnimationFrame(frame);
+            } catch(error) {
+                if(next)await next.end().catch(()=>{});
+                cleanup();document.getElementById("notice").textContent=word("web.xr_failed");
+            } finally {starting=false}
         };
     }
 };

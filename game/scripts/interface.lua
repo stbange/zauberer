@@ -6,6 +6,7 @@ local function fmt(key, ...) return string.format(t(key), ...) end
 local function part(key) return t("part." .. key) end
 local function notify(key) ui.notice = t("msg." .. key) end
 local function menu(id)
+    if ui.run and ui.run.life.dead then id="death" end
     ui.mode, ui.focus, ui.page = id, 1, 1
     eng.input.set_mouse_lock(id == "walk")
 end
@@ -14,6 +15,7 @@ local function commit()
     if not ui.run then return true end
     local ok, why = Campaign.persist(ui.run, eng.save)
     if not ok then notify(why) end
+    if ok then ui.dirty=false;ui.distance_since_save=0 end
     return ok
 end
 
@@ -26,7 +28,7 @@ local function act(name,value)
     notify(message)
     local sound = sound_for[message]
     if sound and Sounds[sound] then eng.audio.play(Sounds[sound]) end
-    if seconds > 0 then commit() end
+    if seconds > 0 or message=="terms_set" or message=="address_set" or message=="bed_picked" then commit() end
     if s.life.dead then menu("death") end
 end
 
@@ -139,21 +141,22 @@ function menus.window()
     local s=ui.run
     local village=t("place."..s.world.village)
     return village,Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
-        {button(t("do.observe"),function() Practice.note(s,"observation",village); Campaign.spend(s,60); commit(); notify("observed") end)}
+        {button(t("do.observe"),function() Practice.note(s,"observation",tostring(s.world.village)); Campaign.spend(s,60); commit(); notify("observed") end),
+         link("armillary"),link("herbarium")}
 end
 
 function menus.hearth()
     local b=ui.run.life
     return t("loc.hearth"),fmt("hearth.body",b.fuel,ui.run.stock.wood,
         t(b.lit and "flame" or "embers"),t(b.draft and "open" or "closed")),
-        {action("wood"),action("light"),action("draft"),action("wait")}
+        {action("wood"),action("light"),action("draft"),action("wait"),link("tools"),link("controller")}
 end
 
 function menus.pantry()
     local s,b=ui.run,ui.run.life
     return t("loc.pantry"),fmt("pantry.body",Life.temperature(b.pot),b.pot.mass,s.stock.water,
         t(b.cooked and "cooked" or b.oats and "simmer" or "plain")),
-        {action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink")}
+        {action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink"),action("lift_pot")}
 end
 
 function menus.bed()
@@ -165,7 +168,7 @@ end
 function menus.bench()
     local s=ui.run
     return t("loc.bench"),fmt("bench.body",Life.temperature(s.kettle),s.life.charge/1000),
-        {link("spell"),link("alchemy"),link("circle"),link("plate"),link("folio"),action("cover"),action("charge"),action("use_distillate")}
+        {link("spell"),link("alchemy"),link("circle"),link("plate"),link("folio"),action("cover"),action("charge"),action("use_distillate"),link("workshop")}
 end
 
 function menus.folio()
@@ -251,7 +254,7 @@ function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("g
 function menus.custodian()
     local s=ui.run
     return t("person."..s.world.witness),t("village.keeper").."\n"..t("village.ledger"),
-        {action("borrow"),link("register"),action("trade")}
+        {action("borrow"),link("register"),action("trade"),link("patternbook")}
 end
 
 function menus.register()
@@ -260,16 +263,19 @@ end
 
 function menus.journal()
     local s=ui.run
-    local entries={t("vow."..s.world.vow..".promise"), Notebook.history(s,t)}
-    for i=#s.notes,1,-1 do
-        local entry=s.notes[i]
-        append(entries,fmt("note.line",math.floor(entry.seconds/86400)+1,t("msg."..entry.kind),Notebook.reading(entry,t)))
-    end
+    local count=Notebook.count(s)+2
     local per_page=3
-    local last=math.max(1,math.ceil(#entries/per_page))
+    local last=math.max(1,math.ceil(count/per_page))
     ui.page=math.min(last,ui.page)
     local lines={}
-    for i=(ui.page-1)*per_page+1,math.min(ui.page*per_page,#entries) do append(lines,entries[i]) end
+    for i=(ui.page-1)*per_page+1,math.min(ui.page*per_page,count) do
+        if i==1 then append(lines,t("vow."..s.world.vow..".promise"))
+        elseif i==2 then append(lines,Notebook.history(s,t))
+        else
+            local entry=Notebook.recent(s,i-2,eng.save)
+            append(lines,entry and fmt("note.line",math.floor(entry.seconds/86400)+1,t("msg."..entry.kind),Notebook.reading(entry,t)) or t("note.damaged"))
+        end
+    end
     local opts={}
     if ui.page<last then append(opts,button(t("do.nextpage"),function() ui.page=ui.page+1 end)) end
     if ui.page>1 then append(opts,button(t("do.prevpage"),function() ui.page=ui.page-1 end)) end
@@ -280,6 +286,7 @@ end
 function menus.help() return t("loc.help"),t("help.body"),{} end
 function menus.death()
     return t("death.title"),t("death.body"),{button(t("do.rebegin"),function()
+        if not commit() then return end
         ui.run=nil; ui.vow=nil; ui.price=nil
         ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
         TowerArt.reset(); ui.notice=""; menu("walk")
@@ -287,7 +294,11 @@ function menus.death()
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
-    samples="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian"}
+    samples="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
+    armillary="window",herbarium="window",workshop="bench",fabricate="workshop",inscribe="fabricate",
+    tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian"}
+
+WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
 
 function ui.choose(index)
     if index==-2 then
@@ -322,10 +333,11 @@ end
 
 function ui.init()
     ui.run=Campaign.resume(eng.save)
-    ui.notice=""; ui.elapsed=0; ui.footsteps=0; ui.wind=0; ui.crackle=0
+    ui.notice=""; ui.elapsed=0; ui.footsteps=0; ui.wind=0; ui.crackle=0;ui.dirty=false;ui.distance_since_save=0
     local s=ui.run
     ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
     TowerArt.build()
+    InstrumentArt.build()
     if s and not s.life.dead then
         TowerArt.reveal(s.world.scenery)
         ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
@@ -345,6 +357,10 @@ function ui.look(dx,dy)
     if ui.mode~="walk" then return end
     ui.yaw=ui.yaw-dx
     ui.pitch=math.max(-80,math.min(80,ui.pitch-dy))
+end
+
+function ui.flush()
+    return not ui.dirty or commit()
 end
 
 function ui.ray(x,z,dx,dz)
@@ -372,11 +388,13 @@ function ui.update(dt)
             if TowerArt.walkable(ui.x+dx,ui.z,outside,0.18) then ui.x=ui.x+dx end
             if TowerArt.walkable(ui.x,ui.z+dz,outside,0.18) then ui.z=ui.z+dz end
             if s then
+                if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
                 s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
                 ui.footsteps=ui.footsteps+math.sqrt((ui.x-ox)^2+(ui.z-oz)^2)
                 if ui.footsteps>=1 then
-                    Campaign.spend(s,ui.footsteps*(outside and 4 or 1)); ui.footsteps=0
+                    Campaign.spend(s,ui.footsteps*(outside and 4 or 1));ui.distance_since_save=ui.distance_since_save+ui.footsteps; ui.footsteps=0
                     if s.life.dead then commit(); menu("death") end
+                    if ui.distance_since_save>=20 then commit() end
                 end
             end
         end
@@ -385,6 +403,7 @@ function ui.update(dt)
     elseif eng.input.pressed("confirm") then ui.choose(-7) end
     ui.camera()
     TowerArt.update(s and s.life.lit or false,ui.elapsed,s and math.min(1,s.life.pot.mass) or 0.25)
+    InstrumentArt.sync(s,ui.elapsed)
     ui.wind=ui.wind-dt
     if ui.wind<=0 then eng.audio.play(Sounds.winter_wind); ui.wind=8 end
     if s and s.life.lit then

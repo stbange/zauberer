@@ -1,5 +1,6 @@
 -- Exercise the game UI as an engine client with deterministic physical inputs.
 local ui=Interface
+InstrumentArt={build=function()end,sync=function()end}
 local saved,pressed,down={}, {}, {}
 local delta_x,delta_z,immersive=0,0,false
 local last_cam,played
@@ -21,16 +22,25 @@ local function mode(id)
     ui.mode=id;ui.focus=1;ui.page=1
     assert(ui.snapshot():find('"mode":"'..id..'"',1,true))
 end
-init();draw();assert(not ui.run and last_cam[2]==1.62);assert(not ui.choose(8))
+local original_generate,calls=World.generate,0
+World.generate=function(...) calls=calls+1; return original_generate(...) end
+init();draw();assert(not ui.run and last_cam[2]==1.62 and calls==0);assert(not ui.choose(8))
 assert(ui.choose(-6));assert(ui.choose(-5));key("read_help");assert(ui.mode=="help");key("back")
 ui.x=3;ui.z=-2;ui.choose(-1);assert(ui.mode=="walk");ui.x=.15;ui.z=2
 key("interact");assert(ui.mode=="case");key("next");key("previous");key("confirm")
 assert(ui.mode=="price");ui.choose(1);assert(ui.mode=="oath");ui.choose(2);assert(ui.mode=="case")
-ui.choose(1);ui.choose(1);ui.choose(1);local s=assert(ui.run)
+ui.choose(1);ui.choose(1);assert(calls==0);ui.choose(1);local s=assert(ui.run);assert(calls==1)
 assert(not s.outside and s.world.vow=="rescue");local birth_rev=s.rev
 mode("case");ui.choose(1);assert(ui.mode=="journal");ui.choose(-2)
 for _,id in ipairs({"window","hearth","pantry","bed","bench","folio","plate","spell","alchemy","samples","circle","door","help"}) do mode(id) end
 mode("window");ui.choose(1);assert(#s.notes>0 and s.rev>birth_rev)
+ui.choose(2);assert(ui.mode=="armillary");ui.snapshot();ui.choose(1);assert(s.notes[#s.notes].kind=="sky_read")
+ui.choose(-2);ui.choose(3);ui.snapshot();ui.choose(1);ui.choose(2);ui.choose(3);ui.choose(4);ui.choose(5)
+mode("workshop");ui.choose(1);ui.snapshot();ui.choose(2);ui.choose(3);ui.snapshot();ui.choose(1)
+assert(s.works.glyph==World.glyphs[1]);ui.choose(-2);ui.choose(2);ui.snapshot();ui.choose(1);ui.choose(2)
+ui.choose(-2);ui.choose(4);ui.snapshot();ui.choose(1);ui.snapshot();ui.choose(2);ui.choose(2);ui.snapshot();ui.choose(3)
+ui.choose(4);assert(s.works.term=="meal");ui.choose(-2);ui.choose(5);ui.snapshot();ui.choose(2)
+mode("patternbook");ui.choose(1);assert(s.works.address)
 mode("hearth");ui.choose(1);ui.choose(2);assert(s.life.lit);update(.016);assert(played==2)
 mode("pantry");ui.choose(1)
 mode("bench");ui.choose(1);local elapsed=s.life.seconds
@@ -61,3 +71,4 @@ s.life.hydration=.000001;s.life.injury=10;mode("bed");ui.choose(1)
 assert(s.life.dead and ui.mode=="death");ui.snapshot();assert(not ui.choose(-2));ui.choose(1);assert(ui.run==nil)
 init();assert(ui.mode=="death");ui.choose(1);mode("walk");key("fire");ui.choose(2);ui.choose(1);ui.choose(1)
 s=ui.run;s.life.hydration=.000001;delta_x=1.1;delta_z=0;update(.05);assert(s.life.dead)
+World.generate=original_generate

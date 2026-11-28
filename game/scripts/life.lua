@@ -33,9 +33,20 @@ function Life.start()
         ritual_seconds=0, charge=0, rival_seconds=0}
 end
 
+function Life.serve(body)
+    local fraction=(body.pot.mass-.12)/body.pot.mass
+    body.pot.mass=body.pot.mass-.12; body.pot.energy=body.pot.energy*fraction
+    body.oats=false;body.cooked=false;body.cooking=0;body.meal=true
+    body.nutrition=math.min(1,body.nutrition+.25)
+end
+
+local function burn_rate(body)
+    return (body.draft and 0.00034 or 0.00011)*(1+0.25*(body.airflow or 0))
+end
+
 local function interval(body, dt, burning, outside, magical)
     if dt <= 0 then return end
-    local rate = body.draft and 0.00034 or 0.00011
+    local rate = burn_rate(body)
     local power = burning and (rate * 16000000 * 0.32) or 0
     local magic_power = magical and 200 or 0
     body.fuel = math.max(0, body.fuel - (burning and rate * dt or 0))
@@ -66,15 +77,17 @@ local function interval(body, dt, burning, outside, magical)
     if body.hydration <= 0 or body.nutrition <= 0 or body.exposure >= 1 then body.dead = true end
 end
 
-function Life.spend(body, seconds, outside)
+function Life.spend(body, seconds, outside, before, after)
     local remaining = math.max(0, seconds)
     while remaining > 0.00001 and not body.dead do
+        if before then before() end
         local burning = body.lit and body.fuel > 0.000001
         local magical = body.ritual_seconds > 0.0001 and body.charge >= 0.1
         local dt = math.min(remaining, 60)
-        if burning then dt = math.min(dt, body.fuel / (body.draft and 0.00034 or 0.00011)) end
+        if burning then dt = math.min(dt, body.fuel / burn_rate(body)) end
         if magical then dt = math.min(dt, body.ritual_seconds, body.charge / 200) end
         interval(body, dt, burning, outside, magical)
+        if after then after(dt) end
         if body.fuel <= 0.000001 then body.lit = false end
         remaining = remaining - dt
     end

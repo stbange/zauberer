@@ -31,8 +31,15 @@ end
 
 local function checksum(s)
     local a, b = 1, 0
-    for i = 1, #s do
-        a = (a + s:byte(i)) % 65521
+    local i = 1
+    while i+7 <= #s do
+        local p,q,r,t,u,v,w,x = s:byte(i,i+7)
+        b = (b+8*a+8*p+7*q+6*r+5*t+4*u+3*v+2*w+x)%65521
+        a = (a+p+q+r+t+u+v+w+x)%65521
+        i = i+8
+    end
+    for j = i, #s do
+        a = (a + s:byte(j)) % 65521
         b = (b + a) % 65521
     end
     return string.format("%08x", b * 65536 + a)

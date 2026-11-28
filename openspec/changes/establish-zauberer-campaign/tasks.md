@@ -15,18 +15,18 @@ The first public build covers one morning in the tower. The next major checkpoin
 
 ## 1. M0 · Establish the runtime and evidence
 
-- [ ] 1.1 Add the `stbange/engine` main-tracking Git submodule at `engine/` on the game's `main`. Record the exact upstream SHA used. A fresh recursive clone must configure successfully. The revision inspected for this plan is `9778deff69148bd411b95c536c92f76e056e194d`.
+- [x] 1.1 Add the `stbange/engine` main-tracking Git submodule at `engine/` on the game's `main`. Record the exact upstream SHA used. A fresh recursive clone must configure successfully. The revision inspected for this plan is `9778deff69148bd411b95c536c92f76e056e194d`.
 - [x] 1.2 Create the CMake C11 host linked to `engine::core` and a minimal external `game/game.json`, scene, Lua entry and credited sample asset. Run from an unrelated working directory and verify the game locates its folders beside the executable.
-- [ ] 1.3 Prove external module loading using the engine VFS and sandbox execution, with an ordered manifest available to both native and WASM. Edit the second Lua module, texture and sound in an unpacked distribution and verify the change after restart with an identical executable or WASM checksum.
+- [x] 1.3 Prove external module loading using the engine VFS and sandbox execution, with an ordered manifest available to both native and WASM. Edit the second Lua module, texture and sound in an unpacked distribution and verify the change after restart with an identical executable or WASM checksum.
 - [ ] 1.4 Bind pick up, place, inspect, adjust, pour and confirm to a common action representation. Replay a short sequence in the headless host, windowed native host and a touch viewport. Compare target IDs, amounts and order.
-- [ ] 1.5 Establish CTest and the C coverage baseline using gcov/lcov or LLVM equivalents. Run Lua 5.1 unit tests with executable-line collection across all game modules. Inventory every first-party executable C and Lua source, count untouched executable lines as misses and fail for missing files, empty groups or either group below 95%. Demonstrate failure with an uncovered fixture and retain per-file reports.
+- [x] 1.5 Establish CTest and the C coverage baseline using gcov/lcov or LLVM equivalents. Run Lua 5.1 unit tests with executable-line collection across all game modules. Inventory every first-party executable C and Lua source, count untouched executable lines as misses and fail for missing files, empty groups or either group below 95%. Demonstrate failure with an uncovered fixture and retain per-file reports.
 - [ ] 1.6 Add CI on `main` for strict OpenSpec validation, Windows/Linux/macOS CMake builds and tests, an Emscripten WebGL2 build, headless gameplay, and touch/XR input checks. Verify the engine's own tests and coverage separately at the chosen pin. Stage web output beneath a local `/zauberer/` subpath and check that each referenced file loads.
 - [x] 1.7 Establish original code and art credits in packaging. Verify a test package contains the MIT code license, the CC BY 4.0 art notice, creator/source/license/change information for the sample and the upstream notices it redistributes.
 
 ## 2. M1 · The Winter Morning and first public build
 
-- [ ] 2.1 Author the fixed, frosted bedchamber and keepsakes. Implement the choice, revision and acceptance of a motive. Instrument the generator and assert zero campaign-generation calls before confirmation, including after a changed answer, and one generation after confirmation.
-- [ ] 2.2 Generate the initial history fragment, relevant person, faction, landmark and village view from the accepted vow and seed. Compare two vow fixtures using the same base seed, then reproduce one fixture in a fresh process. The village seen from the high window must be the one on that campaign's map.
+- [x] 2.1 Author the fixed, frosted bedchamber and keepsakes. Implement the choice, revision and acceptance of a motive. Instrument the generator and assert zero campaign-generation calls before confirmation, including after a changed answer, and one generation after confirmation.
+- [x] 2.2 Generate the initial history fragment, relevant person, faction, landmark and village view from the accepted vow and seed. Compare two vow fixtures using the same base seed, then reproduce one fixture in a fresh process. The village seen from the high window must be the one on that campaign's map.
 - [ ] 2.3 Build the first-person tower from scaled meshes, voxel snow and terrain, sprites, directional winter light and shadows, an emissive hearth with local light, smoke, liquid levels and distance fog. Save daytime, firelit and extinguished visual reference captures. Check legibility of the window view and nearest vessel mark.
 - [x] 2.4 Model fuel, drafts, room and pot temperature, water phase, cooking, hunger and thirst. Test the reference kettle, depletion, cooling and the actual breakfast interactions. Ensure finite supplies and elapsed time survive leaving and returning to the room.
 - [x] 2.5 Implement the first effect family with exact parameter keys and one generated procedure per key. Supply one in-room discoverable experiment. On contrasting seeded fixtures, compare discovered ingredients or steps and assert that each exact effect has one valid procedure. Check the recorded physical result and supply consumed.
@@ -55,8 +55,8 @@ The first public build covers one morning in the tower. The next major checkpoin
 ## 5. M4 · Grow the other arts and household automation
 
 - [ ] 5.1 Add fictional herb species, seasonal growth, preservation and grade. Compare matched beds and storage conditions. Carry the measured grade into an alchemy or enchanting test.
-- [ ] 5.2 Implement rune inscription, exchangeable substrates, charging, triggers, wear and repair. Build a hand lever and runic drive for one set of bellows. Verify equal airflow at equal stroke rate and the expected loss of output if a linkage breaks.
-- [ ] 5.3 Add summoning with an address learned in the world, boundary, invitation, agreement, duration and upkeep. Test a compatible agreement, a changed rune and lapse of the pact. Verify that the being's actions obey the recorded terms.
+- [x] 5.2 Implement rune inscription, exchangeable substrates, charging, triggers, wear and repair. Build a hand lever and runic drive for one set of bellows. Verify equal airflow at equal stroke rate and the expected loss of output if a linkage breaks.
+- [x] 5.3 Add summoning with an address learned in the world, boundary, invitation, agreement, duration and upkeep. Test a compatible agreement, a changed rune and lapse of the pact. Verify that the being's actions obey the recorded terms.
 - [ ] 5.4 Add mechanical and enchanted devices for water, cooking and direct sustenance. Compare manual and automated delivery to the same quantity and body-state records. Empty a supply and verify the mage can resume manual work.
 - [ ] 5.5 Expose one new material, procedure and apparatus part as a documented example in editable folders. Install it in native and web packages, validate uniqueness and reproduce its result without changing C or WASM. Give every new asset an attribution entry.
 
@@ -90,3 +90,9 @@ Run strict OpenSpec validation alongside the CTest and Lua unit suites. Calculat
 Use the engine spatial doctor with `--headless --doctor --fuzz-seeds` for geometry and camera checks. Use a Zauberer headless run with `tests/playtest.lua`, a fixed seed and a frame limit for player journeys. Test quantised simulation outcomes and instrument tolerances across architectures. Keep render captures, browser-console output and real-device observations as separate evidence. The trace from any failed case should identify its engine revision, game revision, campaign seed, vow and input sequence.
 
 Inspect performance, content production time and playtest results at M3, when the complete research loop exists. Those measurements give the first defensible basis for scheduling the wider campaign.
+
+## Implementation evidence
+
+A fresh recursive clone of the first playable build passed the Windows, Linux, macOS and web jobs. The independent loose-file qualification changed a measured cast from 1,000 J to 2,600 J, replaced the tower atlas and replaced the recorded wind output with the native executable and WebAssembly checksums intact. Deliberately uncovered code drove C coverage to 81.99% and Lua to 88.66%, and both unit gates rejected it. [First cross-platform workflow](https://github.com/stbange/zauberer/actions/runs/46089372473)
+
+The headset fixture drives two real WebGL eye images from the C renderer. It exercises standing and seated reference spaces, a DOM overlay and the in-world reading surface, controller selection, head movement, session exit and retries after a denied request or adapter failure. Physical headset and touch-device sign-off remains open.

@@ -5,3 +5,5 @@ The Zauberer contributors created the models in `meshes/` and the artwork in `te
 The bedchamber, furniture, alchemical apparatus, buildings, glassmaker, shrine and valley are standard glTF 2.0 binary meshes. The UV layouts of the opaque models address the game’s external `textures/tower-atlas.png`. The frost shutters, instruments and glass vessels are separate meshes. The valley, cottages, trees and mountain ridge are instanced in the arrangement chosen for the campaign.
 
 Each original sound has its own credit and source entry. [Sound credits](audio/CREDITS.md)
+
+The working slate, condenser, receivers and bellows have their own material and texture credits. [Workshop art](workbench/CREDITS.md)

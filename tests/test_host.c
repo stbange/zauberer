@@ -49,11 +49,13 @@ static int test_runtime(const char *root, const char *repo) {
     cfg.width=640; cfg.height=360;
     eng_runtime_t *rt=eng_runtime_create(&cfg);
     CHECK(rt != NULL);
-    CHECK(!za_choose(1) && !*za_snapshot());
+    CHECK(!za_choose(1) && !*za_snapshot() && !za_checkpoint());
     za_mute(1); za_ray(0,0,0,1); za_look(0,0); za_xr_size(0,-4); za_xr_step(0);
     CHECK(!za_boot(rt,error,sizeof(error)));
     snprintf(dir,sizeof(dir),"%s/locales",root); CHECK(SDL_CreateDirectory(dir));
     snprintf(dir,sizeof(dir),"%s/scripts",root); CHECK(SDL_CreateDirectory(dir));
+    CHECK(write_file(root,"locales/catalogs.list","locales/en.json\nlocales/en-lore.json\n"));
+    CHECK(!za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"locales/en.json","[1]") && !za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"locales/en.json","{\"bad\":1}") && !za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"locales/en.json","{\"hello\":\"Tower\\n\\\"shelf\\\"\"}"));
@@ -69,7 +71,7 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(za_profile_open(root));
     CHECK(za_boot(rt,error,sizeof(error)));
     CHECK(eng_runtime_exec_lua(rt,"escaped","return Words.hello",reply,sizeof(reply)) && !strcmp(reply,"Tower\n\"shelf\""));
-    CHECK(za_choose(1) && !za_choose(2) && !za_choose(-9) && !za_choose(49));
+    CHECK(za_choose(1) && !za_choose(2) && !za_choose(-9) && !za_choose(49) && za_checkpoint());
     za_look(NAN,0); za_look(4,8); za_ray(0,0,NAN,1); za_ray(2,3,4,5);
     CHECK(eng_runtime_exec_lua(rt,"look and ray","return tostring(seen+pointed)",reply,sizeof(reply)) && !strcmp(reply,"26"));
     za_mute(0); za_mute(1); za_xr_step(.02f); za_xr_step(NAN); za_xr_size(640,360);

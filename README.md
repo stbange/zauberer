@@ -12,7 +12,7 @@ Choose a keepsake, commit to a vow, and make yourself breakfast. The handwritten
 
 You can move with **WASD**, turn with the mouse or **Q/R**, and inspect a nearby object with **E**. Click an option or use the arrow keys and **Enter**. **J** opens the journal, **F2** opens the controls and **Esc** steps back. Touch devices show a thumb pad and an inspect button. Reading and choosing pause the campaign clock. Walking and committed actions advance the needs of your mage and the work of your rival.
 
-Campaigns save in the local device profile. Cold, thirst and hunger can kill the mage. Death ends that campaign. The current build covers the tower, its village, the first casting, alchemy and a hearth ritual. The six realms and personal vow endings are in the [implementation plan](openspec/changes/establish-zauberer-campaign/tasks.md).
+Campaigns save in the local device profile. Cold, thirst and hunger can kill the mage. Death ends that campaign. The current build covers the tower, its village, casting, alchemy, a hearth ritual, summoning and a working herbarium. From the window you can read solar altitude and the moon. The glassmaker’s workshop papers describe signs for the specimen press, bellows and lifting wheel. The six realms and personal vow endings are in the [implementation plan](openspec/changes/establish-zauberer-campaign/tasks.md).
 
 ## Build and run
 

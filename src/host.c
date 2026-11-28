@@ -53,11 +53,24 @@ static bool load_language(eng_runtime_t *rt, const char *path, char *error, size
     return ok;
 }
 
-static bool load_modules(eng_runtime_t *rt, char *error, size_t cap) {
+static bool load_script(eng_runtime_t *rt, const char *path, char *error, size_t cap) {
+    char *source = eng_vfs_read_all(eng_runtime_vfs(rt), path, NULL);
+    if (!source) {
+        snprintf(error, cap, "Missing game module %.200s", path);
+        return false;
+    }
+    bool ok = eng_runtime_exec_lua(rt, path, source, error, cap);
+    free(source);
+    return ok;
+}
+
+typedef bool (*resource_loader)(eng_runtime_t *, const char *, char *, size_t);
+
+static bool load_manifest(eng_runtime_t *rt, const char *path, resource_loader load, char *error, size_t cap) {
     eng_vfs_t *vfs = eng_runtime_vfs(rt);
-    char *manifest = eng_vfs_read_all(vfs, "scripts/modules.list", NULL);
+    char *manifest = eng_vfs_read_all(vfs, path, NULL);
     if (!manifest) {
-        snprintf(error, cap, "Missing scripts/modules.list");
+        snprintf(error, cap, "Missing %.200s", path);
         return false;
     }
     bool ok = true;
@@ -67,16 +80,7 @@ static bool load_modules(eng_runtime_t *rt, char *error, size_t cap) {
         char *next = line + length;
         while (*next == '\r' || *next == '\n') next++;
         line[length] = '\0';
-        if (length && line[0] != '#') {
-            char *source = eng_vfs_read_all(vfs, line, NULL);
-            if (!source) {
-                snprintf(error, cap, "Missing game module %.200s", line);
-                ok = false;
-            } else {
-                ok = eng_runtime_exec_lua(rt, line, source, error, cap);
-                free(source);
-            }
-        }
+        if (length && line[0] != '#') ok = load(rt, line, error, cap);
         line = next;
     }
     free(manifest);
@@ -88,9 +92,8 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
         snprintf(error, cap, "Could not mount the campaign profile");
         return false;
     }
-    if (!load_language(rt, "locales/en.json", error, cap) ||
-        !load_language(rt, "locales/en-lore.json", error, cap) ||
-        !load_modules(rt, error, cap)) return false;
+    if (!load_manifest(rt, "locales/catalogs.list", load_language, error, cap) ||
+        !load_manifest(rt, "scripts/modules.list", load_script, error, cap)) return false;
     static const struct { const char *name; SDL_Scancode key; } bindings[] = {
         {"journal", SDL_SCANCODE_J}, {"back", SDL_SCANCODE_ESCAPE},
         {"next", SDL_SCANCODE_DOWN}, {"previous", SDL_SCANCODE_UP},
@@ -118,8 +121,15 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
 }
 
 void za_shutdown(eng_runtime_t *rt) {
-    if (active_runtime == rt) active_runtime = NULL;
+    if (active_runtime == rt) { za_checkpoint(); active_runtime = NULL; }
     eng_runtime_destroy(rt);
+}
+
+int za_checkpoint(void) {
+    char result[128];
+    if (!active_runtime) return 0;
+    return eng_runtime_exec_lua(active_runtime,"close checkpoint",
+        "return tostring(not Interface.flush or Interface.flush())",result,sizeof(result)) && strcmp(result,"true")==0;
 }
 
 bool za_render(eng_runtime_t *rt, char *error, size_t cap) {

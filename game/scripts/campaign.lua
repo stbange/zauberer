@@ -1,23 +1,40 @@
 -- MIT. Checkpoints contain values only. A separate campaign death record always wins.
 Campaign = {}
 
+-- Cache the revision of each *exact byte string*. Re-read the slots on every
+-- commit so another writer or a torn sector is still observed immediately.
+local heads={}
 local function newest(store)
-    local a, b = Codec.load(store.read("living_a")), Codec.load(store.read("living_b"))
-    if type(a) ~= "table" or type(a.rev) ~= "number" or not a.world then a = nil end
-    if type(b) ~= "table" or type(b.rev) ~= "number" or not b.world then b = nil end
-    if b and (not a or b.rev > a.rev) then return b end
-    return a
+    local best
+    for _,key in ipairs({"living_a","living_b","living_recovery"}) do
+        local bytes=store.read(key)
+        local head=heads[key]
+        if not head or head.bytes~=bytes then
+            local state=Codec.load(bytes)
+            head={bytes=bytes,rev=-1}
+            if type(state)=="table" and type(state.rev)=="number" and type(state.id)=="string" and
+                type(state.world)=="table" and type(state.life)=="table" and type(state.stock)=="table" then
+                head.rev,head.seed=state.rev,state.world.seed
+            end
+            heads[key]=head
+        end
+        if head.rev>=0 and (not best or head.rev>best.rev) then best=head end
+    end
+    return best
 end
 
 function Campaign.resume(store)
-    local s = newest(store)
+    local head=newest(store)
+    local s=head and Codec.load(head.bytes)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
+    if s and not s.life.dead then Workshop.install(s) end
     return s
 end
 
 function Campaign.birth(seed, vow, price, store)
     local previous = newest(store)
     local rev = previous and previous.rev or 0
+    if previous and seed==previous.seed then seed=seed%1000000000+1 end
     local s = {version=1, id=tostring(seed) .. "_" .. (rev+1), rev=rev,
         world=World.generate(seed, vow, price), life=Life.start(),
         stock={wood=4, tinder=3, water=0.75, grain=3, frostsalt=3, emberseed=3,
@@ -27,6 +44,7 @@ function Campaign.birth(seed, vow, price, store)
         outside=false, x=0.15, z=2.0, yaw=0, pitch=-4, trip=0, covered=false,
         kettle=Life.water(0.25, 20), rival_claim=false, loans=0}
     s.life.charge = 4320000 + 6000
+    Workshop.install(s)
     return s
 end
 
@@ -37,6 +55,7 @@ function Campaign.persist(s, store)
     if s.life.dead then
         if not store.write(death_key, "ended") then return false, "save_error" end
     elseif store.read(death_key) then return false, "ended" end
+    if not Notebook.bind(s,store) then return false,"save_error" end
     local rev = s.rev
     s.rev = rev + 1
     local bytes = Codec.save(s)
@@ -45,6 +64,7 @@ function Campaign.persist(s, store)
         s.rev = rev
         return false, "save_error"
     end
+    heads[slot]={bytes=bytes,rev=s.rev,seed=s.world.seed}
     return true
 end
 
@@ -55,7 +75,8 @@ function Campaign.spend(s, seconds)
         s.pulse.remaining = s.pulse.remaining - dt
         if s.pulse.remaining <= 0 then s.pulse = nil end
     end
-    Life.spend(s.life, seconds, s.outside)
+    Life.spend(s.life, seconds, s.outside, function() Workshop.before(s) end,
+        function(dt) Workshop.elapse(s,dt) end)
     if s.life.rival_seconds >= 10800 and not s.rival_claim then
         s.rival_claim = true
         Practice.note(s, "rival_claim")
@@ -85,10 +106,7 @@ function Campaign.act(s, action, value)
         if not b.oats and Practice.take(stock,"grain",1) then b.oats=true; msg,seconds="grain_added",15 end
     elseif action == "eat" then
         if b.cooked and b.pot.mass >= 0.12 then
-            local fraction = (b.pot.mass-0.12)/b.pot.mass
-            b.pot.mass=b.pot.mass-0.12; b.pot.energy=b.pot.energy*fraction
-            b.oats=false; b.cooked=false; b.cooking=0; b.meal=true
-            b.nutrition=math.min(1,b.nutrition+0.25); msg,seconds="eaten",180
+            Life.serve(b); msg,seconds="eaten",180
         end
     elseif action == "drink" then
         if Practice.take(stock,"water",0.2) then b.hydration=math.min(1,b.hydration+0.22); msg,seconds="drunk",30
@@ -122,6 +140,7 @@ function Campaign.act(s, action, value)
         if s.trip > (s.last_harvest or 0) then
             stock.emberseed_fine=stock.emberseed_fine+1; stock.frostsalt_fine=stock.frostsalt_fine+1
             stock.binder=stock.binder+1; s.last_harvest=s.trip; msg,seconds="gathered",900
+            s.works.specimen=s.works.specimen+1; s.works.age=0
         end
     elseif action == "charge" then
         if Practice.take(stock,"wood",1) then b.charge=b.charge+810000; msg,seconds="charged",180 end
@@ -132,6 +151,7 @@ function Campaign.act(s, action, value)
         end
     elseif action == "injure" then
         b.injury=172800; msg,seconds="wrist",60
+    else msg,seconds=Workshop.act(s,action,value)
     end
     Campaign.spend(s,seconds)
     if msg == "ritual_ok" then b.ritual_seconds=s.world.laws[3].duration_s end

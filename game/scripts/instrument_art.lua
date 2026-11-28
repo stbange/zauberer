@@ -1,0 +1,218 @@
+-- SPDX-License-Identifier: MIT
+-- The slate, glassware and fittings are authored in metres. The campaign owns
+-- their contents. This module only reads them to position the working parts.
+InstrumentArt = {}
+
+local root = "assets/workbench/"
+local meshes, objects, chalk = {}, {}, {}
+local paint, hardware, glass, flame_paint, stroke, previous, last_lit, last_stroke, last_cut, drip_at
+local circuit = {color={0.042,0.38,0.30,1}, emissive={0.014,0.82,0.56}, roughness=0.29, cast_shadow=false}
+local glyphs = {source=true, gate=true, ["return"]=true}
+local cx, cz, dial_size = 1.77, -2.62, 1.36
+local seat_z = {-1.90, -1.52}
+local fluid = {
+    water = {color={0.10,0.38,0.41,0.92}, roughness=0.16, emissive={0.006,0.027,0.033}, cast_shadow=false},
+    liquor = {color={0.53,0.22,0.037,0.96}, roughness=0.18, emissive={0.052,0.014,0.001}, cast_shadow=false},
+    heads = {color={0.13,0.45,0.47,0.94}, roughness=0.13, emissive={0.013,0.060,0.088}, cast_shadow=false},
+    tails = {color={0.42,0.33,0.12,0.94}, roughness=0.16, emissive={0.044,0.024,0.003}, cast_shadow=false},
+    mixed = {color={0.41,0.22,0.34,0.94}, roughness=0.14, emissive={0.045,0.009,0.036}, cast_shadow=false},
+    residue = {color={0.24,0.16,0.08,0.97}, roughness=0.31, emissive={0.01,0.004,0}, cast_shadow=false},
+    clear = {color={0.07,0.35,0.65,0.95}, roughness=0.12, emissive={0.009,0.091,0.21}, cast_shadow=false}
+}
+
+local function mesh(name)
+    if not meshes[name] then
+        meshes[name] = eng.asset.load_mesh(root .. name .. ".glb")
+        assert(meshes[name] > 0, "Missing apparatus model " .. name)
+    end
+    return meshes[name]
+end
+
+local function texture(name)
+    local id = eng.asset.load_texture(root .. name .. ".png", true)
+    assert(id > 0, "Missing apparatus texture " .. name)
+    return id
+end
+
+-- Keep records while a visible part exists. Ordinary idle frames submit no
+-- new transforms. An empty flask has no water entity or degenerate scale.
+local function place(key, shape, material, x, y, z, yaw, sx, sy, sz, pitch)
+    local p = objects[key]
+    if not p then
+        p = {id=eng.scene.spawn("apparatus_" .. key)}
+        objects[key] = p
+    end
+    if p.material ~= material or p.shape ~= shape then
+        eng.scene.set_mesh(p.id, mesh(shape), material)
+        p.shape, p.material = shape, material
+    end
+    if p.x ~= x or p.y ~= y or p.z ~= z then
+        eng.scene.set_pos(p.id, x, y, z)
+        p.x, p.y, p.z = x, y, z
+    end
+    yaw, pitch = yaw or 0, pitch or 0
+    if p.yaw ~= yaw or p.pitch ~= pitch then
+        eng.scene.set_rot_deg(p.id, pitch, yaw, 0)
+        p.yaw, p.pitch = yaw, pitch
+    end
+    sx, sy, sz = sx or 1, sy or 1, sz or 1
+    if p.sx ~= sx or p.sy ~= sy or p.sz ~= sz then
+        eng.scene.set_scale(p.id, sx, sy, sz)
+        p.sx, p.sy, p.sz = sx, sy, sz
+    end
+end
+
+local function remove(key)
+    if objects[key] then
+        eng.scene.despawn(objects[key].id)
+        objects[key] = nil
+    end
+end
+
+function InstrumentArt.build()
+    if paint then return end
+    local atlas = texture("surface-atlas")
+    paint = {tex=atlas, roughness=0.77, cast_shadow=true}
+    hardware = {tex=atlas, metallic=0.58, roughness=0.40, cast_shadow=true}
+    glass = {color={0.66,0.84,0.82,0.19}, roughness=0.11, cast_shadow=false}
+    flame_paint = {color={0.97,0.47,0.06,1}, emissive={1.75,0.51,0.033}, cast_shadow=false}
+    for _, sign in ipairs({"circle-chalk", "glyph-source", "glyph-gate", "glyph-return"}) do
+        local tex = texture(sign)
+        chalk[sign] = {
+            {tex=tex, color={1,1,1,1}, roughness=0.95, emissive={0,0,0}, cast_shadow=false},
+            {tex=tex, color={0.20,0.72,0.68,1}, roughness=0.88,
+             emissive={0.018,0.60,0.46}, cast_shadow=false}
+        }
+    end
+    place("bench", "bench-fittings", paint, 0, 0, 0)
+    place("glass", "vessels", glass, 0, 0, 0)
+    place("slate", "slate-dial", paint, cx, 0.003, cz)
+    place("bellows_stool", "bellows-stool", paint, -3.34, 0, 0.14, 28)
+    place("bellows_foot", "bellows-foot", paint, -3.34, 0.216, 0.14, 28)
+    InstrumentArt.sync(nil, 0)
+end
+
+-- The bore has near-vertical sides over the working range, so the height
+-- follows V = pi*r*r*h. One kilogram of this dilute liquid occupies 0.001 m³.
+local function contents(key, x, y, z, radius, capacity_height, mass, material)
+    if mass and mass > 0 then
+        local depth = math.min(capacity_height, mass * 0.001 / (math.pi * radius * radius))
+        -- The rounded base can hold a meniscus shallower than the engine's
+        -- transform warning threshold. This mesh is one tenth metre tall.
+        place(key, "liquid-column", material, x, y, z, 0, radius, math.max(0.005, depth*10), radius)
+    else
+        remove(key)
+    end
+end
+
+local function circle(s)
+    local bearing = ((s and s.facing or 1) - 1) % 4
+    local live = s and s.life and (s.life.ritual_seconds or 0) > 0
+    local style = live and 2 or 1
+    place("chalk", "chalk-plane", chalk["circle-chalk"][style], cx, 0.037, cz, -bearing*90, dial_size, 1, dial_size)
+    for i = 1, 3 do
+        local sign = s and s.circle and s.circle[i]
+        local key = "glyph_" .. i
+        if glyphs[sign] then
+            local angle = bearing*90 + (i-1)*120
+            local r = dial_size*0.5*0.59
+            local x = cx + r*math.sin(math.rad(angle))
+            local z = cz - r*math.cos(math.rad(angle))
+            place(key, "chalk-plane", chalk["glyph-"..sign][style], x, 0.041, z, -angle, 0.211, 1, 0.211)
+        else
+            remove(key)
+        end
+    end
+    if s and s.tools and s.tools.anchor then
+        place("anchor", "anchor", hardware, cx, 0.032, cz, -bearing*90)
+    else
+        remove("anchor")
+    end
+    if live then
+        place("live_circuit", "live-circuit", circuit, cx, 0.032, cz, -bearing*90)
+    else
+        remove("live_circuit")
+    end
+end
+
+local function vessels(batch, stage)
+    local collected = batch and batch.collected or {}
+    local mass = batch and batch.mass or 0
+    local material = batch and (batch.water or 0) >= mass and fluid.water or fluid.liquor
+    if stage == 3 then
+        mass, material = batch.mixed or 0, fluid.mixed
+    elseif stage > 0 then
+        mass = batch.residue or math.max(0, mass - (collected[1] or 0) - (collected[2] or 0))
+        material = fluid.residue
+    end
+    contents("charge", 2.774, 1.008, -2.435, 0.043, 0.101, mass, material)
+    for i = 1, 2 do
+        local cut = batch and batch.cuts and batch.cuts[i]
+        contents("cut_"..i, 2.735, 1.026, seat_z[i], 0.0265, 0.127, collected[i], cut==2 and fluid.tails or fluid.heads)
+    end
+    local blue = stage==4 and (batch.yield or 0) > (batch.mixed or 0)*0.5
+    contents("product", 2.736, 0.997, -0.836, 0.028, 0.099, stage==4 and batch.yield or 0, blue and fluid.clear or fluid.mixed)
+end
+
+function InstrumentArt.sync(s, elapsed)
+    elapsed = elapsed or 0
+    local batch = s and s.batch
+    local stage = batch and batch.stage or 0
+    local receiver = batch and batch.receiver == 2 and 2 or 1
+    local owns = s and s.tools and s.tools.condenser
+    local connected = owns and s.connected
+    local lit = s and s.life and s.life.lit or false
+    local works = s and s.works
+    local hand = works and (works.stroke_seconds or 0) or 0
+    local driven = works and works.linkage and (works.drive_seconds or 0)>0 and (works.cell or 0)>=8
+    if s ~= previous then
+        stroke, last_cut, drip_at = nil, nil, nil
+    elseif (works and works.linkage and hand > (last_stroke or 0)) or (not works and lit and not last_lit) then
+        stroke = elapsed
+    end
+    previous, last_lit, last_stroke = s, lit, hand
+    if stroke and (elapsed-stroke >= 1.15 or (works and not works.linkage)) then stroke = nil end
+    local compression = 1
+    if driven then compression = 0.79 + 0.21*math.cos(elapsed*3.5)
+    elseif stroke then compression = 1 - 0.43*math.sin((elapsed-stroke)*math.pi/1.15)^2 end
+    place("bellows_leather", "bellows-leather", paint, -3.34, 0.216, 0.14, 28, 1, compression, 1)
+    place("bellows_arm", "bellows-arm", paint, -3.34, 0.216, 0.14, 28, 1, compression, 1)
+    if works and works.part=="drive" then
+        place("drive_frame", "drive-frame", hardware, -3.34, 0.216, 0.14, 28)
+        place("drive_wheel", "drive-wheel", hardware, -3.049, 0.311, 0.283, 28, 1, 1, 1,
+            driven and math.deg(elapsed*3.5)%360 or 0)
+    else
+        remove("drive_frame"); remove("drive_wheel")
+    end
+    place("receiver_marker", "receiver-marker", hardware, 2.735, 1.006, seat_z[receiver])
+    if connected then
+        place("condenser", "condenser", hardware, 3.06, 1.41, -1.48)
+        place("spout", "delivery-spout", hardware, 2.735, 1.27, -1.71, receiver==1 and 180 or 0)
+    else
+        remove("spout")
+        if owns then
+            place("condenser", "condenser", hardware, 2.564, 0.908, -2.39, 125)
+        else
+            remove("condenser")
+        end
+    end
+    if lit and connected and stage > 0 and stage < 4 then
+        local flame_height = 0.86+0.08*math.sin(elapsed*13.2)
+        place("lamp_flame", "wick-flame", flame_paint, 3.105, 1.118, -2.510, 0, 0.75, flame_height, 0.75)
+    else
+        remove("lamp_flame")
+    end
+    local cuts = batch and batch.collected
+    local total = cuts and ((cuts[1] or 0) + (cuts[2] or 0)) or 0
+    if last_cut and total > last_cut and connected then drip_at = elapsed end
+    last_cut = total
+    if not connected or not drip_at or elapsed-drip_at >= 1.2 then
+        drip_at = nil
+        remove("drop")
+    else
+        local t = ((elapsed-drip_at)*4.5)%1
+        place("drop", "wick-flame", fluid.heads, 2.735, 1.222-0.021*t*t, seat_z[receiver], 0, 0.25, 0.16, 0.25)
+    end
+    vessels(batch, stage)
+    circle(s)
+end
