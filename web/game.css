@@ -14,6 +14,7 @@ button,a{font:inherit;color:inherit}button{cursor:pointer;pointer-events:auto;to
 .tools{display:flex;align-items:center;gap:.25rem;pointer-events:auto}button{background:#152026ba;border:1px solid #d3d7c64a;border-radius:2px;padding:.45rem .75rem;color:var(--ivory)}
 button:hover,button:focus-visible,a:focus-visible{outline:1px solid var(--metal);background:#41534e}
 footer button{background:transparent;border:0;font-size:.83rem;padding:.3rem 0}
+#frame-tools{display:flex;flex-wrap:wrap;gap:.2rem .6rem}#frame-tools button{background:#152026ba;border:1px solid var(--line);padding:.3rem .4rem}
 #reticle{position:absolute;left:50%;top:50%;width:4px;height:4px;background:#f8eec7;border-radius:50%;box-shadow:0 0 0 1px #172025aa;transform:translate(-50%,-50%)}
 #field{position:absolute;left:4cqw;bottom:4rem;max-width:26rem;text-shadow:0 2px 10px #060e13}
 #field-place,#place{color:#e2c594;font-size:.84rem;letter-spacing:.105em;text-transform:uppercase}

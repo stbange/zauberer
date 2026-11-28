@@ -40,7 +40,7 @@ int za_profile_scene(char **args) {
     int swap_interval = -1;
     SDL_GL_GetSwapInterval(&swap_interval);
     fprintf(out, "#renderer=%s\n#swap_interval=%d\n", (const char *)get_string(GL_RENDERER), swap_interval);
-    fprintf(out, "frame_us,render_us,submitted,batches,instanced,frustum,pocket,occluded\n");
+    fprintf(out, "frame_us,render_us,submitted,batches,visible\n");
     const double us = 1e6 / (double)SDL_GetPerformanceFrequency();
     for (int frame = -12; frame < frames; ++frame) {
         Uint64 start = SDL_GetPerformanceCounter();
@@ -61,9 +61,10 @@ int za_profile_scene(char **args) {
         eng_platform_swap(plat);
         Uint64 finish_time = SDL_GetPerformanceCounter();
         eng_render_stats_t stats = eng_renderer_stats(renderer);
-        if (frame >= 0) fprintf(out, "%.2f,%.2f,%u,%u,%u,%u,%u,%u\n",
+        unsigned visible = stats.lod_counts[0] + stats.lod_counts[1] + stats.lod_counts[2] + stats.lod_counts[3];
+        if (frame >= 0) fprintf(out, "%.2f,%.2f,%u,%u,%u\n",
             (finish_time-start)*us, (render_end-render_start)*us, stats.submitted_items,
-            stats.draw_batches, stats.instanced_draws, stats.culled_frustum, stats.culled_pocket, stats.culled_occluded);
+            stats.draw_batches, visible);
     }
     result = 0;
 finish:

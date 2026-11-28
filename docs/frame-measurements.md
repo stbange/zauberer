@@ -4,7 +4,7 @@ The reference desktop is an Intel Core i5-1135G7 with Iris Xe, driving a 1280 ×
 
 ## Seed 42
 
-In the first benchmark build, `8010942`, a mage walked to the tower bench, bridge, village and winter bank, then travelled to each of the six frontier thresholds. Every reference starts from an ordinary campaign checkpoint with a saved camera. At 640 × 400 the bank had the most outdoor draw batches. The bank had 59 batches and 99 visible objects, the bridge had 24 and 47, and the village had 17 and 37. The populated tower had 25 and 30. The tower still took longer to shade.
+In the first benchmark build, `8010942`, a mage walked to the tower bench, bridge, village and winter bank, then travelled to each of the six frontier thresholds. Every reference starts from an ordinary campaign checkpoint with a saved camera. At 640 × 400 the bank had the most outdoor draw batches. The bank had 59 batches, the bridge 24, the village 17 and the populated tower 25. The tower still took longer to shade.
 
 The native probe ran the game update, rendered the scene and native HUD, and swapped an SDL window through Mesa llvmpipe (LLVM 19.1.7). The table gives median and 95th-percentile frame time over 72 frames following 12 warm-up frames, with swap interval zero. The revised loose forward shader skips sources that emit zero light, fragments beyond the source radius and back-facing diffuse/specular evaluations.
 
@@ -57,6 +57,14 @@ A subsequent macOS portrait run lost the surface during two openings, 139 ms and
 
 The recovery suite starts each independent fixture in its own browser process. Its history test still changes save ownership between two open tabs, uses the browser’s Back command and recovers from graphics loss inside that same process.
 
+## The high tower and parish bridge
+
+With the higher tower and the extended parish road, the bridge had the most draw batches of the exterior views sampled. At the same 640 × 400 raster, the tower had 18 batches and 15 visible mesh items, the bridge 36 and 70, the parish centre 29 and 60, and the bank 19 and 56. Visibility comes from the engine's accepted level-of-detail counters. The engine counts objects in other pockets separately during its opaque and translucent passes.
+
+In a 72-frame Mesa llvmpipe run at 1280 × 720, frame p50 and p95 were 54.6 and 67.2 ms at the tower and 33.3 and 38.8 ms at the bridge. At 960 × 600 they were 38.1 and 51.1 ms at the tower and 25.7 and 30.3 ms at the bridge. These are software rendering measurements. The live game's `?frames=1` control records flat and immersive animation intervals on physical devices. [Physical-device protocol](release-qualification.md#collect-frame-times)
+
+With Chromium and SwiftShader, the landscape view used a 528 × 330 raster and the portrait touch view used 195 × 420 at pixel ratio three. In 40 measured frames, tower and bridge p95 were 183.3 and 83.4 ms in landscape, and 100.0 and 183.3 ms in portrait. The portrait render target returned to 195 × 420 after rotation with the journal open. These runs measure the cloud software renderer and the viewport transition. They leave the device frame budgets for physical qualification.
+
 ### Point-to-floor movement
 
 The WebXR test held the controller forward with a stationary head, captured both eye buffers, cancelled the aim, and compared the three frames. At a simulated seated eye height of 1.22 m the tower ring changed 178 left-eye pixels and 181 right-eye pixels. On the winter road the landing would have fallen beneath the packed snow, which stands 41 mm above the valley base. The marker now clears that surface. A 1.50 m step took 1.50 campaign seconds inside and 6.00 seconds outdoors. The test reopens each saved position in a fresh application. On the road to Heaven, a step that rose 59 mm covered 1.442 m along the ground and took 5.768 s. The same sloping path now advances the clock equally for walking and headset travel. [Stereo views of the yard and spiral](headset-steps.jpg)
@@ -84,7 +92,7 @@ Use a packaged native game and the bench checkpoint exported by the campaign tes
 ```sh
 python3 tests/profile_sites.py --game package/zauberer --save build/qa-bench --out build/profile-scenes
 python3 tests/frame_profile.py --probe build/tests/za_host_tests --distribution package --sites build/profile-scenes --out native-frames.json
-python3 tests/browser_frames.py --dist dist/zauberer --sites build/profile-scenes --touch-density 3 --out browser-frames.json
+python3 tests/browser_frames.py --dist dist/zauberer --sites build/profile-scenes --touch-density 3 --dense-site bridge --out browser-frames.json
 python3 tests/browser_gauge.py --dist dist/zauberer --save build/qa-bench --out receiver-views
 python3 tests/browser_terrain.py --dist dist/zauberer --sites build/profile-scenes --out realm-transfers.json
 python3 tests/browser_aqueduct.py --dist dist/zauberer --out order-aqueduct.json

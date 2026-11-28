@@ -502,8 +502,16 @@ async function boot() {
             setTimeout(()=>{if(ready && !graphicsLost && !lifetime.signal.aborted) resetGraphicsRetry()},10000);
             byId("loading").hidden=true;canvas.focus();
             setInterval(refresh,110);
+            const isLive=()=>ready && !failure;
+            let frameCapture;
+            if (new URLSearchParams(location.search).get("frames")==="1") {
+                const {installFrameCapture}=await import("./frame-samples.js");
+                if (!isLive()) return;
+                frameCapture=installFrameCapture({controls:byId("frame-tools"),canvas,gl:renderer,
+                    isLive,readView:()=>current,word,signal:lifetime.signal});
+            }
             window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,
-                isLive:()=>ready && !failure,command,held,word,fitFlatView});
+                isLive,command,held,word,fitFlatView,frameCapture});
             await departure;
         });
     } catch(error){if(!lifetime.signal.aborted){console.error(error);bootError(error)}}

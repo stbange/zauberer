@@ -1,6 +1,6 @@
 /* MIT. Feed native stereo views into the same engine runtime used on the flat screen. */
 window.ZaubererXR = {
-    async init({module:m,canvas,button,getState,isLive,command,held,word,fitFlatView}) {
+    async init({module:m,canvas,button,getState,isLive,command,held,word,fitFlatView,frameCapture}) {
         if(!navigator.xr || !(await navigator.xr.isSessionSupported("immersive-vr").catch(()=>false))) return;
         if (!isLive()) return;
         button.hidden=false;
@@ -13,7 +13,7 @@ window.ZaubererXR = {
             const gl=canvas.getContext("webgl2");
             if(!gl)return;
             starting=true;
-            let next=null,fbo=null,ui=null,cleaned=false;
+            let next=null,fbo=null,ui=null,cleaned=false,recordFrame=null;
             const pointers=[],events=new AbortController();
             let blinkActive=false,blinkReady=false;
             function cancelBlink(){
@@ -34,7 +34,9 @@ window.ZaubererXR = {
                 if(!isLive()){await next.end();return}
                 session=next;
                 next.addEventListener("end",cleanup,{once:true});
-                next.addEventListener("visibilitychange",()=>{if(next.visibilityState!=="visible")cancelBlink()},{signal:events.signal});
+                next.addEventListener("visibilitychange",()=>{
+                    if(next.visibilityState!=="visible"){cancelBlink();recordFrame?.(null)}
+                },{signal:events.signal});
                 await gl.makeXRCompatible();
                 if(cleaned)return;
                 const layer=new XRWebGLLayer(session,gl);
@@ -42,6 +44,7 @@ window.ZaubererXR = {
                 let floor=true;
                 const space=await session.requestReferenceSpace("local-floor").catch(()=>{floor=false;return session.requestReferenceSpace("local")});
                 if(cleaned)return;
+                recordFrame=frameCapture?.immersive(next,layer,floor);
                 fbo=m.GL.getNewId(m.GL.framebuffers);
                 m.GL.framebuffers[fbo]=layer.framebuffer;
                 for(const count of [7,64,8,24])pointers.push(m._malloc(count*4));
@@ -69,7 +72,9 @@ window.ZaubererXR = {
                     if(session!==next || !isLive())return;
                     session.requestAnimationFrame(frame);
                     const pose=xrFrame.getViewerPose(space);
-                    if(!pose || pose.views.length<2 || (next.visibilityState && next.visibilityState!=="visible")){cancelBlink();return}
+                    if(!pose || pose.views.length<2 || (next.visibilityState && next.visibilityState!=="visible")){
+                        cancelBlink();recordFrame?.(null);return;
+                    }
                     const pos=pose.transform.position,rot=pose.transform.orientation;
                     m.HEAPF32.set([pos.x,pos.y+(floor?0:1.62),pos.z,rot.x,rot.y,rot.z,rot.w],head>>2);
                     const views=[];
@@ -124,6 +129,7 @@ window.ZaubererXR = {
                     last=now;
                     m._eng_web_submit_xr_frame(fbo,head,eyes,ports,hands);
                     if(ui)ui.draw(getState(),pose,views,ray,layer.framebuffer);
+                    if(recordFrame?.(now,views,pos.y+(floor?0:1.62)))recordFrame=null;
                 }
                 session.requestAnimationFrame(frame);
             } catch(error) {

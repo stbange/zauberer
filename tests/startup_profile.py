@@ -45,7 +45,8 @@ async def measure(browser, url, models):
                     body_bytes: resources.reduce((n, r) => n + r.encodedBodySize, 0),
                     requests: resources.length};
         }""")
-        assert requests["game/locales/catalogs.list"] == requests["game/locales/en.json"] == 1, requests
+        for catalog in ("catalogs.list", "en-web.json", "en.json"):
+            assert requests["game/locales/" + catalog] == 1, requests
         return {**readings, "realm_requests": sum(requests[name] for name in models)}
     finally:
         await context.close()

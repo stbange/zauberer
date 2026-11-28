@@ -237,6 +237,7 @@ jobs:
           python -m pip install playwright==1.56.0 'Pillow>=10,<14'
           python tests/browser_game.py --dist dist/zauberer --screenshots artifacts
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
+          python tests/browser_frame_capture.py --dist dist/zauberer
           python tests/browser_stride.py --dist dist/zauberer --save build-web/qa-bench --out artifacts/point-to-floor.json
           python tests/test_xr_recovery.py --dist dist/zauberer
           python tests/browser_history.py --browser chromium --dist dist/zauberer --save build-web/qa-bench --out artifacts/chromium-resume.json
@@ -255,7 +256,7 @@ jobs:
           python tests/browser_terrain.py --dist dist/zauberer --sites build-web/profile-scenes --out artifacts/realm-transfers.json
           python tests/browser_aqueduct.py --dist dist/zauberer --out artifacts/order-aqueduct.json
           python tests/startup_profile.py --dist dist/zauberer --pairs 1 --out artifacts/tower-startup.json
-          python tests/browser_frames.py --dist dist/zauberer --sites build-web/profile-scenes --frames 40 --touch-density 3 --out artifacts/browser-frames.json
+          python tests/browser_frames.py --dist dist/zauberer --sites build-web/profile-scenes --frames 40 --touch-density 3 --dense-site bridge --out artifacts/browser-frames.json
           python tests/browser_lantern.py --dist dist/zauberer --save build-web/qa-bench --screenshots artifacts
           python tests/browser_mortality.py --dist dist/zauberer --save build-web/qa-bed
       - uses: actions/upload-artifact@v4
@@ -383,6 +384,7 @@ jobs:
           python -m pip install playwright==1.56.0
           python tests/browser_game.py --url "$GAME_URL" --screenshots evidence
           python tests/test_immersive.py --url "$GAME_URL" --report evidence/xr.json
+          python tests/browser_frame_capture.py --url "$GAME_URL"
           python tests/handling_controls.py --url "$GAME_URL" --save bench --surface touch --report evidence/touch-handling.json
           python tests/test_casting.py --url "$GAME_URL" --save bench --screenshots evidence --modes portrait xr
       - uses: actions/upload-artifact@v4
