@@ -126,9 +126,11 @@ lamp.scene(nil,ui);lamp.scene(s,ui);same(#lights,1);same(lights[1].color[1],0)
 p.mode="reading";p.remaining=40;s.life.charge=140;lamp.scene(s,ui);assert(lights[1].color[1]>lights[1].color[3])
 local old=lights[1].pos[1];p.carried=true;ui.x=0;lamp.scene(s,ui);assert(lights[1].pos[1]~=old)
 s.stair={angle=math.pi};lamp.scene(s,ui);local stairspace=StairArt.pocket();assert(stairspace>0)
-same(lights[1].pocket,stairspace)
+same(lights[1].pocket,"tower_stair")
 for _,v in pairs(objs) do same(v.pocket,stairspace);near(v.y,Stair.floor(math.pi)+1.03) end
-s.stair=nil;lamp.scene(s,ui);same(lights[1].pocket,0)
+s.stair=nil;s.outside=true;lamp.scene(s,ui);same(lights[1].pocket,"winter_parish")
+for _,v in pairs(objs) do same(v.pocket,TowerArt.pocket()) end
+s.outside=false;lamp.scene(s,ui);same(lights[1].pocket,"world")
 local old_view=SpellView
 SpellView={left_grip={x=-.25,y=1.44,z=-.5}}
 ui.yaw=90;lamp.scene(s,ui)

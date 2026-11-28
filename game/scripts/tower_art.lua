@@ -104,7 +104,7 @@ function TowerArt.build()
         cloud_scale = 2.7, cloud_color = {0.71, 0.75, 0.78}})
     sunlight=eng.render.add_light({type = "dir", dir = {-0.39, -0.41, 0.82},
         color = {2.60, 2.15, 1.77}, shadow = true})
-    parish_sun=eng.render.add_light({type="dir",pocket=TowerArt.pocket(),dir={-.39,-.41,.82},
+    parish_sun=eng.render.add_light({type="dir",pocket="winter_parish",dir={-.39,-.41,.82},
         color={2.60,2.15,1.77},shadow=true})
     daylight = eng.render.add_light({type = "point", pos = {0.05, 2.12, -3.29},
         color = {0.48, 0.73, 1.06}, range = 6.2})
@@ -322,12 +322,14 @@ function TowerArt.scribe(s)
     local x,y,z=p.x+.14,-7.09,p.z-.57
     if c.where=="pack" then y=-108
     elseif c.where=="bench" then x,y,z=chord_x,chord_y,chord_z end
+    local pocket=c.where=="bench" and 0 or TowerArt.pocket()
+    for _,part in ipairs({chord,bridge,poise}) do eng.scene.set_pocket(part,pocket) end
     eng.scene.set_pos(chord,x,y,z);eng.scene.set_pos(bridge,x-.274+c.length/1000,y,z)
     eng.scene.set_pos(poise,x+.272,y+.061,z+.044+.020*c.lever)
 end
 
 function TowerArt.sight_chord()
-    eng.camera.look_at(chord_x+.005,chord_y+.33,chord_z+.55,chord_x,chord_y+.085,chord_z)
+    eng.camera.look_at(chord_x+.005,chord_y+.33,chord_z+.55,chord_x,chord_y+.085,chord_z,0)
 end
 
 function TowerArt.guild_seal(first)
@@ -348,6 +350,7 @@ function TowerArt.wood_stack(count)
         local z = keeper.z - .32 + (along_x and 0 or across)
         billets[i] = entity("seasoned_billet_" .. i, model("parish-billet"), flat,
             x, keeper.y + .046 + .081 * tier, z, (along_x and 0 or 90) + i % 3 - 1)
+        eng.scene.set_pocket(billets[i],TowerArt.pocket())
     end
 end
 

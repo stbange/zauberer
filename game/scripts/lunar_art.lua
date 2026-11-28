@@ -1,7 +1,7 @@
 -- MIT. The painted volvelle and the distant sky use the same illuminated hemisphere.
 LunarArt={}
 local disc,albedo,sky,face
-local last_time,last_world,shown
+local last_time,last_world,shown,sky_pocket
 local x,y,z=.84,.96,-3.61
 local function object(name,mesh,mat,px,py,pz)
     local id=eng.scene.spawn(name)
@@ -47,6 +47,8 @@ function LunarArt.sync(s,ui)
         shown=moon.alt>0
     end
     if shown then
+        local pocket=TowerArt.view_pocket(s)
+        if sky_pocket~=pocket then eng.scene.set_pocket(sky,pocket);sky_pocket=pocket end
         local moon=LunarArt.reading
         local az,h=math.rad(moon.az),math.rad(moon.alt)
         local distance=240*math.cos(h)
@@ -59,9 +61,9 @@ function LunarArt.look_sky(s,ui)
     local v=Sky.moon(s.world,s.life.seconds)
     local a,h=math.rad(v.az),math.rad(math.max(0,v.alt))
     local y=TowerArt.ground(ui.x,ui.z)+1.62
-    eng.camera.look_at(ui.x,y,ui.z,ui.x+math.sin(a)*math.cos(h),y+math.sin(h),ui.z-math.cos(a)*math.cos(h))
+    eng.camera.look_at(ui.x,y,ui.z,ui.x+math.sin(a)*math.cos(h),y+math.sin(h),ui.z-math.cos(a)*math.cos(h),TowerArt.view_pocket(s))
 end
 
 function LunarArt.look()
-    eng.camera.look_at(x-.002,y+.012,z+.40,x,y,z)
+    eng.camera.look_at(x-.002,y+.012,z+.40,x,y,z,0)
 end

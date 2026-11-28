@@ -57,7 +57,7 @@ eng = {
         set_light = function(n,data) assert(lights[n]); lights[n].color=data.color;lights[n].dir=data.dir or lights[n].dir end,
         draw_sprite = function(x,y,z,w,h,tex) assert(w>0 and h>0 and tex>0); sprites[#sprites+1]={x,y,z} end
     },
-    camera={look_at=function(...) assert(select('#',...)==6 or select(7,...)==2) end},
+    camera={look_at=function(...) assert(select('#',...)==6 or select(7,...)==2 or select(7,...)==0) end},
     particles = {
         set_pos = function(n,x,y,z) assert(emitters[n]); emitters[n].pos={x,y,z} end,
         set_rate = function(n,rate) assert(emitters[n]); emitters[n].rate=rate end
@@ -72,6 +72,9 @@ if not World then dofile("game/scripts/world.lua") end
 if not Sky then dofile("game/scripts/sky.lua") end
 if not TowerArt then dofile("game/scripts/tower_art.lua") end
 TowerArt.build()
+local parish_light
+for _,light in pairs(lights) do if light.pocket=="winter_parish" then parish_light=light end end
+assert(parish_light and parish_light.type=="dir")
 local orbit={orbit={latitude=49,epoch=350,moon_day=12}}
 TowerArt.solar(orbit,0);TowerArt.solar(orbit,5);TowerArt.solar(orbit,18000);TowerArt.solar(orbit,64800,true)
 local room_count=alive()
@@ -125,7 +128,7 @@ TowerArt.guild_seal(0);local stamp=alive();TowerArt.guild_seal(0)
 assert(named("guild_wax_seal") and alive()==stamp)
 local village_count=alive()
 TowerArt.wood_stack(10);TowerArt.wood_stack(10)
-assert(alive()==village_count+10 and named("seasoned_billet_10"))
+assert(alive()==village_count+10 and named("seasoned_billet_10").pocket==2)
 TowerArt.wood_stack(4);assert(alive()==village_count+4 and not named("seasoned_billet_5"))
 local orbital={orbit=Sky.orbit(87)}
 TowerArt.shutters(true);TowerArt.solar(orbital,21600);assert(named("west_frosted_shutter").yaw==0)
@@ -139,7 +142,7 @@ mage.world.orbit={epoch=355,latitude=50,moon_day=14};mage.life.seconds=17*3600
 mage.world.copyhouse=Scriptorium.site(cases);local h=mage.world.copyhouse;mage.life.seconds=0
 TowerArt.scribe(mage);TowerArt.scribe(mage)
 local resident=named("resident_copyist");local lute=named("portable_monochord");local peg=named("monochord_moving_bridge")
-assert(resident.y> -8 and lute.y> -8 and named("travelling_original").y< -90)
+assert(resident.y> -8 and lute.y> -8 and lute.pocket==2 and named("travelling_original").y< -90)
 mage.manuscript.owner=mage.opponents[1].id;TowerArt.scribe(mage);assert(named("travelling_original").y> -8)
 mage.life.seconds=6*3600+5
 TowerArt.scribe(mage)
@@ -154,6 +157,7 @@ assert(named("travelling_original").y< -90 and not Scriptorium.resident(mage))
 mage.scriptorium.where="pack";mage.life.seconds=7*3600;TowerArt.scribe(mage)
 assert(lute.y< -90 and resident.y< -90 and named("travelling_original").y< -90)
 mage.scriptorium.where="bench";mage.scriptorium.length=240;TowerArt.scribe(mage)
+assert(lute.pocket==0 and peg.pocket==0)
 assert(lute.x==0 and math.abs(peg.x-lute.x+.034)<1e-7)
 local initial=named("monochord_counterweight").z;mage.scriptorium.lever=3;TowerArt.scribe(mage)
 assert(math.abs(named("monochord_counterweight").z-initial-.04)<1e-7)

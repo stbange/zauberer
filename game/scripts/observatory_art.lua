@@ -55,5 +55,5 @@ function ObservatoryArt.sky(s,ui)
     local horizontal=82*math.cos(alt)
     local eye_y=s.outside and TowerArt.ground(ui.x,ui.z)+1.62 or 1.62
     eng.render.draw_sprite(ui.x+horizontal*math.sin(az),eye_y+82*math.sin(alt),ui.z-horizontal*math.cos(az),
-        .94,.94,star_texture,1,1,1,0,true)
+        .94,.94,star_texture,1,1,1,TowerArt.view_pocket(s),true)
 end

@@ -238,7 +238,8 @@ function lamp.scene(s,ui)
     local pocket=p.carried and (s.stair and StairArt.pocket() or TowerArt.view_pocket(s)) or 0
     if art.pocket~=pocket then
         for _,id in ipairs({art.frame,art.lens,art.door}) do eng.scene.set_pocket(id,pocket) end
-        eng.render.set_light(art.light,{pocket=pocket});art.pocket=pocket
+        local light_space=pocket==0 and "world" or s.stair and "tower_stair" or "winter_parish"
+        eng.render.set_light(art.light,{pocket=light_space});art.pocket=pocket
     end
     if x~=art.x or y~=art.y or z~=art.z then
         eng.scene.set_pos(art.frame,x,y,z);eng.scene.set_pos(art.lens,x,y,z)

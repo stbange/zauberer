@@ -42,6 +42,10 @@ local function exercise()
     end
     winter_evening()
     local status,moon=Lunar.field(s)
+    if status=="moon_aligned" then
+        move((s.scope.moon_cm or 100)>=350 and -50 or 50)
+        status,moon=Lunar.field(s)
+    end
     local before=s.scope.moon_last
     label("do.moon_observe");assert(s.scope.moon_last==before)
     if status=="moon_short" or status=="moon_long" then

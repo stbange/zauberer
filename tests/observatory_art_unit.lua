@@ -21,8 +21,8 @@ assert(math.abs(positions[4][1]+1.18)>.004)
 ObservatoryArt.look();assert(#eye==6)
 ObservatoryArt.sky(s,{x=0,z=0});assert(sprite and sprite[2]>1.62)
 s.outside=true
-local old_tower=TowerArt;TowerArt={ground=function()return -8 end}
-local high=sprite[2];ObservatoryArt.sky(s,{x=0,z=0});assert(math.abs(high-sprite[2]-8)<.001)
+local old_tower=TowerArt;TowerArt={ground=function()return -8 end,view_pocket=function()return 2 end}
+local high=sprite[2];ObservatoryArt.sky(s,{x=0,z=0});assert(math.abs(high-sprite[2]-8)<.001 and sprite[10]==2)
 TowerArt=old_tower;s.life.shutters=true;ObservatoryArt.sync(s);assert(positions[4][2]==-100)
 s.life.seconds=5*3600;sprite=nil;ObservatoryArt.sync(s);ObservatoryArt.sky(s,{x=0,z=0});assert(not sprite)
 ObservatoryArt.sync(nil);ObservatoryArt.sync(nil);ObservatoryArt.sky(nil,{x=0,z=0})

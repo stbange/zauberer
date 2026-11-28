@@ -20,7 +20,7 @@ def run(game,save,out):
         root=Path(folder);shutil.copytree(save,root/"saves")
         way_compact(game,None,42,root,None,True)
         bank=("local u=Interface local x,z=u.x+.90,u.z+.42 "
-              "eng.camera.look_at(x-.74,-6.88,z+1.6,x,-7.48,z,0)")
+              "eng.camera.look_at(x-.74,-6.88,z+1.6,x,-7.48,z,TowerArt.view_pocket(u.run))")
         cases={
             "listener":("42","audience","WayArt.inspect(Interface.run)"),
             "rose":("51","audience","eng.camera.look_at(.16,-2.51,-2.99,0,-3.027,-3.43,StairArt.pocket())"),
