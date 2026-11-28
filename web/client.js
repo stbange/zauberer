@@ -86,8 +86,13 @@ function refresh() {
     byId("status").textContent = s.status; byId("notice").textContent = s.notice;
     setButtons(byId("choices"),s.panel?s.options:[],s.focus);
     const inspect = byId("field-choices");
-    setButtons(inspect,s.mode==="walk"?[s.options[0] || word("web.interact")]:[],0,() => command(-1));
-    inspect.firstElementChild?.setAttribute("aria-keyshortcuts","E");
+    const inspectLabel = s.options[0] || word("web.interact");
+    setButtons(inspect,s.mode==="walk"?[inspectLabel]:[],0,() => command(-1));
+    const inspectButton = inspect.firstElementChild;
+    if (inspectButton) {
+        inspectButton.setAttribute("aria-label",inspectLabel);
+        inspectButton.setAttribute("aria-keyshortcuts","E");
+    }
     if (opened) byId("folio").scrollTop = 0;
     if (s.terrain && !s.terrain.failed) requestTerrain(s.terrain);
     else if (!s.terrain) transferTicket = "";

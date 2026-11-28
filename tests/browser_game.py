@@ -83,6 +83,7 @@ async def exercise(browser, url, profile, viewport, screenshot_dir):
     await page.evaluate("() => Module._za_look(180, 0)")
     await page.wait_for_function("() => JSON.parse(Module.UTF8ToString(Module._za_snapshot())).options.length === 0")
     await expect(inspect).to_have_text("Inspect")
+    await expect(inspect).to_have_accessible_name("Inspect")
     await press(inspect)
     assert await page.locator("#notice").inner_text() == "Look toward the keepsake case to begin."
     await page.evaluate("() => Module._za_look(-180, 0)")
