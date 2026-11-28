@@ -235,7 +235,7 @@
   "web.graphics_unavailable": "The 3D view needs WebGL 2. Enable graphics acceleration in your browser, then try again.",
   "web.reopening": "Reopening the tower’s 3D view…",
   "web.graphics_start_lost": "The browser suspended the 3D view during startup. Try again to reopen the tower.",
-  "web.graphics_lost": "The browser suspended the 3D view. The tower will reopen when graphics return. You can also reopen it now.",
+  "web.graphics_lost": "The browser suspended the 3D view. You can reopen the tower from its last checkpoint.",
   "web.start_failed": "The game could not open its first scene.",
   "web.retry": "Try again",
   "web.locked": "This campaign is open in another tab. Close it there to continue here.",

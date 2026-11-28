@@ -51,6 +51,8 @@ At 960 × 620, Chromium 156 made 33 WebGL extension requests while opening the t
 
 An instrumented reload in Chromium recorded one forced WebGL context loss as the old document was discarded. The revised client leaves that disposal to the browser. Chromium, Firefox and WebKit each recorded zero forced losses on ordinary reload and recovered the saved campaign. When a page enters the browser’s history cache it still checkpoints and explicitly releases its renderer.
 
+In a macOS WebKit run, two successive contexts reported a 0 × 0 drawing buffer at creation. The game now waits for a visible frame at its chosen canvas size before opening WebGL. On a simulated 2.1-second device outage, the empty buffer was followed by a 195 × 420 buffer. Chromium, Firefox and WebKit also reopened the charged worktable at revision 12 when a lost rendering context received no restoration event. A second uninterrupted loss presented the manual retry control.
+
 ### Point-to-floor movement
 
 The WebXR test held the controller forward with a stationary head, captured both eye buffers, cancelled the aim, and compared the three frames. At a simulated seated eye height of 1.22 m the tower ring changed 178 left-eye pixels and 181 right-eye pixels. On the winter road the landing would have fallen beneath the packed snow, which stands 41 mm above the valley base. The marker now clears that surface. A 1.50 m step took 1.50 campaign seconds inside and 6.00 seconds outdoors. The test reopens each saved position in a fresh application. On the road to Heaven, a step that rose 59 mm covered 1.442 m along the ground and took 5.768 s. The same sloping path now advances the clock equally for walking and headset travel. [Stereo views of the yard and spiral](headset-steps.jpg)

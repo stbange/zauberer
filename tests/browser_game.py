@@ -37,13 +37,18 @@ async def boot(page, url):
     if webkit and not getattr(page,"_za_opening_trace",False):
         await page.add_init_script(path=Path(__file__).with_name("opening_trace.js"))
         page._za_opening_trace = True
+    await page.bring_to_front()
     await page.goto(url, wait_until="domcontentloaded")
     await page.wait_for_function(
         "() => document.getElementById('loading').hidden || !document.getElementById('retry').hidden",
         timeout=90000)
+    await require_game_view(page)
+
+
+async def require_game_view(page):
     if not await page.locator("#loading").is_hidden():
         message = await page.locator("#load-label").inner_text()
-        if webkit:
+        if page.context.browser.browser_type.name == "webkit":
             attempts = await page.evaluate("() => sessionStorage.getItem('test.opening.losses')")
             if attempts:
                 message += "\nOpening WebGL contexts: " + attempts

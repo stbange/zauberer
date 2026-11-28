@@ -21,20 +21,28 @@ function report(message) {
     byId("progress").hidden = true;
     byId("retry").hidden = false;
 }
-const coldGraphicsKey="zauberer.cold-graphics-retry";
-let coldLoss=false, restartTimer=0, reloading=false;
-function resetColdRetry() {
-    try {sessionStorage.removeItem(coldGraphicsKey)} catch {}
+const graphicsRetryKey="zauberer.cold-graphics-retry";
+let coldLoss=false, coldRetryPending=false, restartTimer=0, reloading=false;
+function resetGraphicsRetry() {
+    try {sessionStorage.removeItem(graphicsRetryKey)} catch {}
+}
+function claimGraphicsRetry() {
+    try {
+        if (sessionStorage.getItem(graphicsRetryKey)) return false;
+        sessionStorage.setItem(graphicsRetryKey,"1");
+        return true;
+    } catch {return false}
 }
 function reopen() {
     if (reloading || lifetime.signal.aborted) return;
     reloading=true;clearTimeout(restartTimer);location.reload();
 }
-byId("retry").onclick = () => {resetColdRetry();reopen()};
+byId("retry").onclick = () => {resetGraphicsRetry();reopen()};
 
 function command(index) {
     if (!ready || failure) return false;
     const changed = Boolean(Module._za_choose(index));
+    if (changed) resetGraphicsRetry();
     refresh();
     return changed;
 }
@@ -314,8 +322,19 @@ const departure = new Promise(resolve => window.addEventListener("pagehide", eve
     }
     resolve();
 }, {once:true}));
+function reopenWarmRenderer() {
+    if (!reloading && !lifetime.signal.aborted && document.visibilityState==="visible" && claimGraphicsRetry()) reopen();
+}
+function scheduleGraphicsReopen() {
+    if (!graphicsLost || lifetime.signal.aborted || reloading) return;
+    clearTimeout(restartTimer);
+    if (document.visibilityState!=="visible") return;
+    if (!coldLoss) restartTimer=setTimeout(reopenWarmRenderer,2500);
+    else if (coldRetryPending) restartTimer=setTimeout(reopen,3000);
+}
 document.addEventListener("visibilitychange", () => {
     if (document.visibilityState==="hidden") checkpointProfile();
+    scheduleGraphicsReopen();
 });
 window.addEventListener("pageshow", event => {
     if (event.persisted) location.reload();
@@ -326,19 +345,16 @@ function lostGraphics() {
     graphicsLost=true;
     if (coldLoss) Module.pauseMainLoop?.();
     else suspendGame();
-    if (coldLoss) {
-        try {
-            if (!sessionStorage.getItem(coldGraphicsKey)) {
-                sessionStorage.setItem(coldGraphicsKey,"1");
-                byId("load-label").textContent=word("web.reopening");
-                byId("progress").hidden=true;
-                byId("retry").hidden=true;
-                restartTimer=setTimeout(reopen,650);
-                return;
-            }
-        } catch {}
+    if (coldLoss && claimGraphicsRetry()) {
+        byId("load-label").textContent=word("web.reopening");
+        byId("progress").hidden=true;
+        byId("retry").hidden=true;
+        coldRetryPending=true;
+        scheduleGraphicsReopen();
+        return;
     }
     report(word(coldLoss?"web.graphics_start_lost":"web.graphics_lost"));
+    scheduleGraphicsReopen();
 }
 function bootError(error) {
     if (lifetime.signal.aborted) return;
@@ -350,8 +366,30 @@ canvas.addEventListener("webglcontextlost", event => {
     lostGraphics();
 });
 canvas.addEventListener("webglcontextrestored", () => {
-    if (graphicsLost && (!coldLoss || restartTimer)) reopen();
+    if (!graphicsLost || document.visibilityState!=="visible") return;
+    if (!coldLoss) reopenWarmRenderer();
+    else if (coldRetryPending) reopen();
 });
+function firstVisibleFrame() {
+    return new Promise(resolve=>{
+        let frame=0;
+        const finish=()=>{
+            cancelAnimationFrame(frame);
+            document.removeEventListener("visibilitychange",schedule);
+            lifetime.signal.removeEventListener("abort",finish);
+            resolve();
+        };
+        const schedule=()=>{
+            cancelAnimationFrame(frame);
+            if (document.visibilityState==="visible") {
+                frame=requestAnimationFrame(()=>{if(document.visibilityState==="visible") finish()});
+            }
+        };
+        document.addEventListener("visibilitychange",schedule);
+        lifetime.signal.addEventListener("abort",finish,{once:true});
+        if (lifetime.signal.aborted) finish(); else schedule();
+    });
+}
 function flatSize() {
     const aspect=surfaceWidth/Math.max(1,surfaceHeight);
     const height=Math.min(420,Math.max(270,Math.round(surfaceHeight*.55)),Math.sqrt(260000/aspect));
@@ -410,12 +448,17 @@ async function boot() {
             startupData.clear();
             if (lifetime.signal.aborted) return;
             checkpointProfile=await mountProfile();
+            await firstVisibleFrame();
             if (lifetime.signal.aborted || graphicsLost) return;
+            sizeSurface();
             const [w,h]=flatSize();
             canvas.width=w;canvas.height=h;
             // SDL measures CSS dimensions while creating its window, then multiplies by pixel density.
             canvas.style.width=w+"px";canvas.style.height=h+"px";
             try {
+                // Present the sized canvas before SDL asks the browser for its drawing buffer.
+                await firstVisibleFrame();
+                if (lifetime.signal.aborted || graphicsLost) return;
                 Module.callMain(["--repo-root","/","--game","/game","--profile","/profile","--width",String(w),"--height",String(h)]);
             } finally {
                 canvas.style.removeProperty("width");canvas.style.removeProperty("height");
@@ -426,10 +469,14 @@ async function boot() {
                 Module.pauseMainLoop?.();
                 throw new Error(word("web.graphics_unavailable"));
             }
-            if (renderer.isContextLost()) {lostGraphics();return}
+            if (renderer.isContextLost() || !renderer.drawingBufferWidth || !renderer.drawingBufferHeight) {
+                lostGraphics();
+                return;
+            }
             ready=true;fitFlatView();refresh();
             if(!current)throw new Error(word("web.start_failed"));
-            resetColdRetry();
+            // A second failure before the mage acts or the view stays stable leaves Retry available.
+            setTimeout(()=>{if(ready && !graphicsLost && !lifetime.signal.aborted) resetGraphicsRetry()},10000);
             byId("loading").hidden=true;canvas.focus();
             setInterval(refresh,110);
             window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,

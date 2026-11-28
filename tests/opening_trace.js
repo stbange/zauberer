@@ -2,12 +2,14 @@
 (() => {
     if (window.top !== window || !window.WebGL2RenderingContext) return;
     const counts={}, tail=[], restore=[];
-    let raster=null,allocatedBuffers=0,openedAt=0;
+    let raster=null,opening=null,allocatedBuffers=0,openedAt=0;
     const canvas=HTMLCanvasElement.prototype,context=canvas.getContext;
     const recordContext=function(kind,...args){
         const gl=context.call(this,kind,...args);
         if(this.id==="canvas" && kind==="webgl2" && gl && !raster){
             raster=[gl.drawingBufferWidth,gl.drawingBufferHeight];openedAt=performance.now();
+            opening={visibility:document.visibilityState,focused:document.hasFocus(),canvas:[this.width,this.height],
+                viewport:[innerWidth,innerHeight],lost:gl.isContextLost()};
         }
         return gl;
     };
@@ -39,7 +41,7 @@
         const opening=document.getElementById("loading");
         if(event.target.id!=="canvas" || !opening || opening.hidden)return;
         const key="test.opening.losses",rows=JSON.parse(sessionStorage.getItem(key)||"[]");
-        rows.push({reason:event.statusMessage||"",raster,counts,tail,bufferBytes:allocatedBuffers,
+        rows.push({reason:event.statusMessage||"",raster,opening,counts,tail,bufferBytes:allocatedBuffers,
             msSinceContext:openedAt?Math.round(performance.now()-openedAt):null});
         sessionStorage.setItem(key,JSON.stringify(rows.slice(-3)));
     },true);

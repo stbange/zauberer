@@ -9,8 +9,8 @@ import shutil
 import sys
 import tempfile
 
-from playwright.async_api import async_playwright
-from browser_game import boot, exercise, fixture_site, fitted_raster
+from playwright.async_api import TimeoutError as PlaywrightTimeout, async_playwright
+from browser_game import boot, exercise, fixture_site, fitted_raster, require_game_view
 from test_casting import restore_checkpoint
 from cold_graphics import cold_graphics
 from test_immersive import state
@@ -37,6 +37,46 @@ async def playable(page):
     await fitted_raster(page)
 
 
+async def fresh_renderer(page, marker):
+    try:
+        await page.wait_for_function("""key => !window[key] && (document.querySelector('#loading')?.hidden ||
+            document.querySelector('#retry')?.hidden===false)""", arg=marker, polling=100, timeout=90000)
+    except PlaywrightTimeout as exc:
+        details = await page.evaluate("""key => ({old:!!window[key], visibility:document.visibilityState,
+            message:document.querySelector('#load-label')?.textContent,
+            openings:sessionStorage.getItem('test.opening.losses')})""", marker)
+        raise AssertionError(("Waiting for a fresh renderer", details)) from exc
+    await require_game_view(page)
+
+
+async def unreturned_renderer(page, charged):
+    await playable(page)
+    await worktable(page)
+    await page.evaluate("sessionStorage.setItem('test.warm.returns','0')")
+    lose = """() => {
+        const canvas=document.querySelector('#canvas');
+        window.unreturnedRenderer=true;
+        canvas.addEventListener('webglcontextrestored',()=>{
+            sessionStorage.setItem('test.warm.returns','1');
+        },{once:true});
+        canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+    }"""
+    # Deliberately leave the old context lost. The new document must still open the paid checkpoint.
+    await page.evaluate(lose)
+    await fresh_renderer(page,"unreturnedRenderer")
+    # Lose it again before the mage acts. The second interruption must wait for a manual retry.
+    await page.evaluate(lose)
+    await page.locator("#retry").wait_for(state="visible")
+    await page.wait_for_timeout(3200)
+    assert await page.evaluate("!!window.unreturnedRenderer") and await page.locator("#retry").is_visible()
+    await page.locator("#retry").click()
+    await fresh_renderer(page,"unreturnedRenderer")
+    restored = await worktable(page)
+    assert restored["body"]==charged["body"] and restored["revision"]==charged["revision"], (restored,charged)
+    assert await page.evaluate("sessionStorage.getItem('test.warm.returns')")=="0"
+    return restored["revision"]
+
+
 async def history_and_graphics(browser, url, save):
     ctx = await browser.new_context(viewport={"width": 960, "height": 620})
     try:
@@ -57,6 +97,7 @@ async def history_and_graphics(browser, url, save):
 
         # Now repeat ownership handover with a real same-tab navigation and the browser Back command.
         await second.goto("about:blank")
+        await first.bring_to_front()
         await first.locator("#retry").click()
         await playable(first)
         recovered = await worktable(first)
@@ -64,6 +105,8 @@ async def history_and_graphics(browser, url, save):
         await second.go_back(wait_until="commit")
         await lock_notice(second)
         await second.close()
+        await first.bring_to_front()
+        await first.wait_for_function("document.visibilityState==='visible'",polling=100)
 
         renderer = await first.evaluate("""() => {
             const gl=document.querySelector('#canvas').getContext('webgl2');
@@ -77,8 +120,7 @@ async def history_and_graphics(browser, url, save):
         assert "3D view" in await first.locator("#load-label").inner_text()
         assert await first.evaluate("() => !!localStorage.getItem('zauberer.checkpoint')")
         await first.evaluate("setTimeout(() => window.trialLoss.restoreContext(), 200)")
-        await first.wait_for_function(
-            "() => !window.trialLoss && document.querySelector('#loading')?.hidden === true", timeout=90000)
+        await fresh_renderer(first,"trialLoss")
         await fitted_raster(first)
         revisited = await worktable(first)
         assert revisited["body"] == charged["body"] and revisited["revision"] >= charged["revision"], (
@@ -96,7 +138,9 @@ async def history_and_graphics(browser, url, save):
         await first.reload(wait_until="domcontentloaded")
         discarded=await first.evaluate("() => [sessionStorage.getItem('test.discard.persisted'),sessionStorage.getItem('test.discard.losses')]")
         assert discarded==["false","0"], ("forced loss on document discard",discarded)
+        no_event_revision=await unreturned_renderer(first,revisited)
         return {"renderer": renderer, "charged_revision": charged["revision"], "restored_revision": revisited["revision"],
+                "unreturned_context_revision": no_event_revision,
                 "discarded_forced_losses": int(discarded[1]),
                 "history_owner": True, "automatic_graphics_recovery": True}
     finally:

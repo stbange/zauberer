@@ -16,12 +16,24 @@ WebGL2RenderingContext.prototype.getExtension=function(name) {
     }
     return getExtension.call(this,name);
 };
+if(sessionStorage.getItem('test.hold.hidden')) {
+    Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'hidden'});
+}
 const getContext=HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext=function(type,...options) {
     if(this.id==='canvas' && /webgl/.test(type) && sessionStorage.getItem('test.deny.gl'))return null;
     const gl=getContext.call(this,type,...options);
-    if(this.id==='canvas' && type==='webgl2' && gl && !window.firstRaster)
+    if(this.id==='canvas' && type==='webgl2' && gl && !window.firstRaster) {
+        const fault=JSON.parse(sessionStorage.getItem('test.empty.raster')||'null');
+        if(fault) {
+            const now=Date.now();
+            if(!fault.until)fault.until=now+2100;
+            if(now<fault.until)getExtension.call(gl,'WEBGL_lose_context').loseContext();
+            fault.samples.push([gl.drawingBufferWidth,gl.drawingBufferHeight]);
+            sessionStorage.setItem('test.empty.raster',JSON.stringify(fault));
+        }
         window.firstRaster=[gl.drawingBufferWidth,gl.drawingBufferHeight];
+    }
     return gl;
 };
 const key='test.cold.graphics';
@@ -69,6 +81,26 @@ async def cold_graphics(browser, url, saves):
         await inspect()
         await page.get_by_role("button", name="Charge the tile with a log", exact=True).click()
         expected = await state(page)
+        # Hold a background document after its save is mounted, then let the player show it.
+        await page.evaluate("sessionStorage.setItem('test.hold.hidden','1')")
+        await page.reload(wait_until="domcontentloaded")
+        await page.wait_for_function("() => window.Module?.FS?.analyzePath('/profile/saves/living_a.engb').exists",polling=100)
+        assert await page.evaluate("() => document.visibilityState==='hidden' && !window.firstRaster")
+        await page.evaluate("""() => {sessionStorage.removeItem('test.hold.hidden');delete document.visibilityState;
+            document.dispatchEvent(new Event('visibilitychange'))}""")
+        await page.wait_for_function("() => document.querySelector('#loading')?.hidden===true",timeout=90000)
+
+        # A resetting device can supply a context whose drawing buffer is already zero at creation.
+        await page.evaluate("sessionStorage.setItem('test.empty.raster',JSON.stringify({samples:[]}))")
+        await page.reload(wait_until="commit")
+        await page.wait_for_function("""() => JSON.parse(sessionStorage.getItem('test.empty.raster')).samples.length>=2 &&
+            (document.querySelector('#loading')?.hidden===true || document.querySelector('#retry')?.hidden===false)""",
+            polling=100,timeout=90000)
+        samples=await page.evaluate("JSON.parse(sessionStorage.getItem('test.empty.raster')).samples")
+        assert samples==[[0,0],raster] and await page.locator("#loading").is_hidden(), samples
+        resumed=await inspect()
+        assert resumed["body"]==expected["body"] and resumed["revision"]==expected["revision"]
+        await page.evaluate("sessionStorage.removeItem('test.empty.raster')")
         documents = []
         for limit in (1, 4):
             await page.evaluate("""limit=>sessionStorage.setItem('test.cold.graphics',
@@ -108,6 +140,7 @@ async def cold_graphics(browser, url, saves):
             losses = await page.evaluate("() => JSON.parse(sessionStorage.getItem('test.opening.losses') || '[]')")
             assert len(losses) >= 2 and all(row["raster"] == raster for row in losses[-2:]), losses
         return {"creation_raster": raster, "opening_extensions": extensions, "cold_documents": documents,
+                "reset_rasters": samples, "hidden_allocation": False,
                 "lost_contexts": losses,
                 "cold_recovered_revision": expected["revision"],
                 "recovered_tile_kj": float(re.search(r"([0-9.]+) kJ", restored["body"])[1])}
