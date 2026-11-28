@@ -12,6 +12,7 @@ import tempfile
 from playwright.async_api import async_playwright
 from browser_game import boot, exercise, fixture_site, fitted_raster
 from test_casting import restore_checkpoint
+from cold_graphics import cold_graphics
 from test_immersive import state
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,7 @@ async def history_and_graphics(browser, url, save):
         initial = await worktable(first)
         # Exercise the persisted-page events even on runners that discard all WebGL pages from history.
         await first.evaluate("dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))")
+        await first.wait_for_function("() => document.querySelector('#canvas').getContext('webgl2').isContextLost()")
         second = await ctx.new_page()
         await boot(second, url)
         await worktable(second)
@@ -151,6 +153,7 @@ async def run(args, url, save, quire):
                     await exercise(browser, url, "portrait", {"width": 390, "height": 844}, None)
             row = await history_and_graphics(browser, url, save)
             row.update(await interrupted_binding(browser, url, quire))
+            row.update(await cold_graphics(browser, url, save))
             row.update(browser=args.browser, version=browser.version)
             if args.out:
                 args.out.parent.mkdir(parents=True, exist_ok=True)

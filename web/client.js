@@ -21,7 +21,16 @@ function report(message) {
     byId("progress").hidden = true;
     byId("retry").hidden = false;
 }
-byId("retry").onclick = () => location.reload();
+const coldGraphicsKey="zauberer.cold-graphics-retry";
+let coldLoss=false, restartTimer=0, reloading=false;
+function resetColdRetry() {
+    try {sessionStorage.removeItem(coldGraphicsKey)} catch {}
+}
+function reopen() {
+    if (reloading || lifetime.signal.aborted) return;
+    reloading=true;clearTimeout(restartTimer);location.reload();
+}
+byId("retry").onclick = () => {resetColdRetry();reopen()};
 
 function command(index) {
     if (!ready || failure) return false;
@@ -297,6 +306,10 @@ function suspendGame() {
 const departure = new Promise(resolve => window.addEventListener("pagehide", () => {
     suspendGame();
     lifetime.abort();
+    clearTimeout(restartTimer);
+    // History revisits always open a fresh renderer. Release the old GPU allocation now.
+    const gl=Module?.GL?.currentContext?.GLctx;
+    if (gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
     resolve();
 }, {once:true}));
 document.addEventListener("visibilitychange", () => {
@@ -305,15 +318,37 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pageshow", event => {
     if (event.persisted) location.reload();
 });
+function lostGraphics() {
+    if (lifetime.signal.aborted || graphicsLost) return;
+    coldLoss=!ready;
+    graphicsLost=true;
+    if (coldLoss) Module.pauseMainLoop?.();
+    else suspendGame();
+    if (coldLoss) {
+        try {
+            if (!sessionStorage.getItem(coldGraphicsKey)) {
+                sessionStorage.setItem(coldGraphicsKey,"1");
+                byId("load-label").textContent=word("web.reopening");
+                byId("progress").hidden=true;
+                byId("retry").hidden=true;
+                restartTimer=setTimeout(reopen,650);
+                return;
+            }
+        } catch {}
+    }
+    report(word(coldLoss?"web.graphics_start_lost":"web.graphics_lost"));
+}
+function bootError(error) {
+    if (lifetime.signal.aborted) return;
+    if (graphicsLost || Module?.GL?.currentContext?.GLctx?.isContextLost()) lostGraphics();
+    else report(error.message || String(error));
+}
 canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault();
-    if (lifetime.signal.aborted || graphicsLost) return;
-    graphicsLost=true;
-    suspendGame();
-    if (!failure) report(word("web.graphics_lost"));
+    lostGraphics();
 });
 canvas.addEventListener("webglcontextrestored", () => {
-    if (graphicsLost && !lifetime.signal.aborted) location.reload();
+    if (graphicsLost && (!coldLoss || restartTimer)) reopen();
 });
 function flatSize() {
     const aspect=surfaceWidth/Math.max(1,surfaceHeight);
@@ -376,20 +411,33 @@ async function boot() {
             if (lifetime.signal.aborted || graphicsLost) return;
             const [w,h]=flatSize();
             canvas.width=w;canvas.height=h;
-            Module.callMain(["--repo-root","/","--game","/game","--profile","/profile","--width",String(w),"--height",String(h)]);
+            // SDL measures CSS dimensions while creating its window, then multiplies by pixel density.
+            canvas.style.width=w+"px";canvas.style.height=h+"px";
+            try {
+                Module.callMain(["--repo-root","/","--game","/game","--profile","/profile","--width",String(w),"--height",String(h)]);
+            } finally {
+                canvas.style.removeProperty("width");canvas.style.removeProperty("height");
+            }
             if (graphicsLost || lifetime.signal.aborted) return;
+            const renderer=Module.GL?.currentContext?.GLctx;
+            if (!renderer) {
+                Module.pauseMainLoop?.();
+                throw new Error(word("web.graphics_unavailable"));
+            }
+            if (renderer.isContextLost()) {lostGraphics();return}
             ready=true;fitFlatView();refresh();
             if(!current)throw new Error(word("web.start_failed"));
+            resetColdRetry();
             byId("loading").hidden=true;canvas.focus();
             setInterval(refresh,110);
             window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,
                 isLive:()=>ready && !failure,command,held,word,fitFlatView});
             await departure;
         });
-    } catch(error){if(!lifetime.signal.aborted){console.error(error);report(error.message)}}
+    } catch(error){if(!lifetime.signal.aborted){console.error(error);bootError(error)}}
 }
 var Module={canvas,noInitialRun:true,
     print:message=>console.log("[Zauberer]",message),
     printErr:message=>console.warn("[Zauberer]",message),
     onRuntimeInitialized:boot,
-    onAbort:reason=>report(String(reason))};
+    onAbort:bootError};

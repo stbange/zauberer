@@ -70,6 +70,17 @@ A living save SHALL retain campaign identity, generated laws, injuries, rival st
 - **WHEN** the browser loses its WebGL context at the bench or during a headset session
 - **THEN** the game records a checkpoint, stops the simulation, ends active stereo rendering and displays the recovery control. When graphics return the flat game reopens with the saved apparatus. A supported headset can then start a fresh session.
 
+#### Scenario: Open a high-density flat view
+
+- **WHEN** a high-density phone viewport opens the game
+- **THEN** the first WebGL drawing buffer already respects the flat-view raster budget. The scene and interface fill the screen when the opening controls appear.
+
+#### Scenario: The first renderer is lost
+
+- **WHEN** the browser loses its WebGL context during shader compilation
+- **THEN** the game makes one automatic attempt to open a fresh renderer on the current checkpoint. A repeated loss presents a localized retry control. If WebGL 2 is unavailable, the opening screen explains what is required and permits another attempt.
+- **AND** a departing renderer releases its graphics context after the mage has checkpointed.
+
 #### Scenario: Death takes precedence over a backup
 
 - **WHEN** the current campaign has a recorded death and a previous living backup still exists, including in a second open browser tab

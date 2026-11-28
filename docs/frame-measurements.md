@@ -28,7 +28,7 @@ The mobile test also rotates an open journal to 844 × 390 and back. At device s
 
 ## Cold tower entry
 
-A browser entering the bedchamber now stages 13,521,439 of the 25,994,803 bytes of editable game files. The 59 optional realm models account for the remaining 12,473,364 bytes. Buying passage to the Cinder Tollhouse first requests seven models. Resuming a rescue in the deepest circle requests eleven, including the four named travellers. Returning to the tower with a rescued relative needs their figure alone.
+In build `dc75a3d`, a browser entering the bedchamber staged 13,521,439 of the 25,994,803 bytes of editable game files. The 59 optional realm models account for the remaining 12,473,364 bytes. Buying passage to the Cinder Tollhouse first requests seven models. Resuming a rescue in the deepest circle requests eleven, including the four named travellers. Returning to the tower with a rescued relative needs their figure alone.
 
 Chromium 156 opened three pairs of fresh profiles on a 390 × 844 touch viewport at device scale factor three. The tests served the same uncompressed game directory over HTTP and disabled the browser cache. The emulated link allowed 16 Mbit/s down and 4 Mbit/s up at 60 ms latency. Each trial ended when the game had rendered its interface and released the opening controls. The table includes the scripts, font and WebAssembly resources recorded by the browser.
 
@@ -41,6 +41,12 @@ Chromium 156 opened three pairs of fresh profiles on a 390 × 844 touch viewport
 
 A separate journey test interrupts a paid expedition during model transfer and exercises both an HTTP failure and a damaged glTF. Chromium, Firefox and WebKit restored the same 5,200 m arrival after retry and after navigating away during transfer. Chromium also rendered the recovered floor in both simulated headset eyes. This tests interruption and software rendering. Reference-device measurements are still open.
 
+### The first WebGL allocation
+
+On a 390 × 844 touch viewport at pixel ratio three, the browser initially allocated a 1170 × 2532 drawing buffer before the flat-view budget took effect. SDL reads the canvas’s CSS dimensions while it creates the window. Supplying the logical raster during that call changes the very first allocation to 195 × 420 pixels. The canvas then fills the phone and the interface uses the full CSS viewport.
+
+The startup test loses the actual GL context during shader compilation. One loss opens a fresh renderer. A second consecutive loss presents a retry control. The test also disables WebGL, reenables it, and opens the same 5,136 kJ tile. Browser navigation releases the old renderer after checkpointing the mage.
+
 ## Reproduce
 
 Use a packaged native game and the bench checkpoint exported by the campaign test. The native measurement needs a working OpenGL display. The browser measurement needs Playwright, Chromium and the staged WebAssembly distribution. The coverage and browser jobs retain machine-readable results with the build.
@@ -52,6 +58,7 @@ python3 tests/browser_frames.py --dist dist/zauberer --sites build/profile-scene
 python3 tests/browser_gauge.py --dist dist/zauberer --save build/qa-bench --out receiver-views
 python3 tests/browser_terrain.py --dist dist/zauberer --sites build/profile-scenes --out realm-transfers.json
 python3 tests/startup_profile.py --dist dist/zauberer --pairs 3 --out tower-startup.json
+python3 tests/browser_history.py --dist dist/zauberer --browser chromium --save build/qa-bench --out graphics-recovery.json
 ```
 
 A later high-density phone rotation exposed a delayed SDL resize. Its 844 × 390 CSS viewport acquired a 2532 × 1170 backing buffer after the first fitting callback. The browser now observes changes to the canvas backing dimensions and asks SDL to restore the flat render target after that event. The rotation regression deliberately applies the delayed SDL size. The restored render targets measured 195 × 420 in portrait and 585 × 270 in landscape at a device pixel ratio of three.
