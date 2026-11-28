@@ -45,11 +45,12 @@ local original_generate,calls=World.generate,0
 World.generate=function(...) calls=calls+1; return original_generate(...) end
 init();draw();assert(not ui.run and last_cam[2]==1.62 and calls==0);assert(not ui.choose(8))
 assert(ui.choose(-6));assert(ui.choose(-5));key("read_help");assert(ui.mode=="help");key("back")
-ui.x=3;ui.z=-2;ui.choose(-1);assert(ui.mode=="walk");ui.x=.15;ui.z=2
-key("interact");assert(ui.mode=="case");key("next");key("previous");key("confirm")
+ui.x=3;ui.z=-2;ui.choose(-1);assert(ui.mode=="walk" and ui.notice==Words["msg.inspect_keepsake"]);ui.x=.15;ui.z=2
+key("interact");assert(ui.mode=="case" and ui.notice=="");key("next");key("previous");key("confirm")
 assert(ui.mode=="price");ui.choose(1);assert(ui.mode=="oath");ui.choose(2);assert(ui.mode=="case")
 ui.choose(1);ui.choose(1);assert(calls==0);ui.choose(1);local s=assert(ui.run);assert(calls==1)
 assert(not s.outside and s.world.vow=="rescue");local birth_rev=s.rev
+ui.x,ui.z=0,-.25;ui.choose(-1);assert(ui.mode=="walk" and ui.notice==Words["msg.inspect_nearby"]);ui.x,ui.z=.15,2
 mode("case");ui.choose(1);assert(ui.mode=="journal");ui.choose(-2)
 RealmArt.transfer={names={"hell-land"},attempt=1}
 local pending_view=ui.view();assert(pending_view.mode=="terrain" and pending_view.alive and #pending_view.options==0)

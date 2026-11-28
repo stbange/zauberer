@@ -166,6 +166,8 @@
   "msg.observed": "The village is entered in your journal.",
   "msg.observation": "View from the tower window.",
   "msg.not_ready": "The work is not ready for that step.",
+  "msg.inspect_nearby": "Look toward a nearby object to inspect it.",
+  "msg.inspect_keepsake": "Look toward the keepsake case to begin.",
   "msg.wood_added": "A split log settles on the grate.",
   "msg.empty": "The last of that supply has been used.",
   "msg.already_lit": "A flame is already taking the wood.",

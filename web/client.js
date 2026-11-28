@@ -46,14 +46,14 @@ function command(index) {
     refresh();
     return changed;
 }
-function setButtons(container, labels, focus) {
+function setButtons(container, labels, focus, choose = command) {
     const signature = JSON.stringify(labels);
     if (container.dataset.labels !== signature) {
         container.replaceChildren();
         labels.forEach((label,i) => {
             const button = document.createElement("button");
             button.type = "button"; button.textContent = label;
-            button.addEventListener("click", () => command(i + 1));
+            button.addEventListener("click", () => choose(i + 1));
             container.append(button);
         });
         container.dataset.labels = signature;
@@ -72,7 +72,7 @@ function refresh() {
     byId("folio").classList.toggle("at-gauge",["gauge","proof","circle","glyphs","slate","slate_socket","star_sight","star_hour","star_dec","moon_staff","moon_sky","moon_table","monochord","ink_stripboard","ink_settings","ink_glass","vellum","glasswright","glass_angles","glass_mount"].includes(s.mode));
     byId("field").hidden = s.panel;
     byId("reticle").hidden = s.panel;
-    byId("touch-use").hidden = !coarse || s.panel || !s.options.length;
+    byId("touch-use").hidden = !coarse || s.mode !== "walk";
     const busy = s.mode === "working" || s.mode === "terrain";
     byId("map").hidden = byId("journal").hidden = !s.alive || busy;
     byId("help").hidden = byId("back").hidden = busy || s.mode === "death";
@@ -85,7 +85,9 @@ function refresh() {
     byId("body").textContent = s.body;
     byId("status").textContent = s.status; byId("notice").textContent = s.notice;
     setButtons(byId("choices"),s.panel?s.options:[],s.focus);
-    setButtons(byId("field-choices"),s.panel?[]:s.options,0);
+    const inspect = byId("field-choices");
+    setButtons(inspect,s.mode==="walk"?[s.options[0] || word("web.interact")]:[],0,() => command(-1));
+    inspect.firstElementChild?.setAttribute("aria-keyshortcuts","E");
     if (opened) byId("folio").scrollTop = 0;
     if (s.terrain && !s.terrain.failed) requestTerrain(s.terrain);
     else if (!s.terrain) transferTicket = "";

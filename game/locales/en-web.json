@@ -1,5 +1,5 @@
 {
-  "help.touch": "Drag to look · Use the thumb pad to walk · Tap to inspect",
+  "help.touch": "Drag to look · Use the thumb pad to walk · Tap Inspect to use an object",
   "web.title": "Zauberer",
   "web.map": "Map",
   "web.journal": "Journal",
@@ -8,7 +8,7 @@
   "web.xr": "Enter VR",
   "web.xr_failed": "The headset session could not start. You can retry or keep playing here.",
   "web.leave": "Leave VR",
-  "web.interact": "Interact",
+  "web.interact": "Inspect",
   "web.loading": "Opening the tower…",
   "web.graphics_unavailable": "The 3D view needs WebGL 2. Enable graphics acceleration in your browser, then try again.",
   "web.reopening": "Reopening the tower’s 3D view…",

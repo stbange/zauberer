@@ -100,9 +100,7 @@ jobs:
         if: runner.os == 'Linux'
         env:
           OPENSPEC_TELEMETRY: '0'
-        run: |
-          npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
-          npx --yes @fission-ai/openspec@2.2.0 validate expand-field-magic --strict
+        run: npx --yes @fission-ai/openspec@2.2.0 validate --all --strict
       - name: Install loose-file distribution
         run: cmake --install build --config Release --prefix "${{ github.workspace }}/package"
       - name: Start the installed game and play the expedition and four vows
@@ -241,6 +239,7 @@ jobs:
         run: |
           python -m pip install playwright==1.56.0 'Pillow>=10,<14'
           python tests/browser_game.py --dist dist/zauberer --screenshots artifacts
+          python tests/browser_tower_lights.py --dist dist/zauberer --screenshots artifacts
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
           python tests/browser_frame_capture.py --dist dist/zauberer
           python tests/browser_stride.py --dist dist/zauberer --save build-web/qa-bench --out artifacts/point-to-floor.json

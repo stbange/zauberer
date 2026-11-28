@@ -1,5 +1,6 @@
 // MIT. Adapted from stbange/engine. Skip lights with zero contribution.
 #include "shaders/common.glsl"
+#include "shaders/tower-lights.glsl"
 
 in vec3 v_world_pos;
 in vec3 v_norm;
@@ -113,8 +114,11 @@ void main() {
                 atten *= smoothstep(u_light_color_cone[i].w, u_light_color_cone[i].w + 0.1, cos_ang);
             }
         }
-        if (dot(N, L) > 0.0)
+        if (dot(N, L) > 0.0) {
+            if (ltype >= 0.5 && ltype < 1.5)
+                atten *= tower_light_visibility(v_world_pos, N, u_light_pos_type[i].xyz, u_light_dir_range[i].xyz);
             Lo += eng_pbr_eval(N, V, L, albedo, metallic, roughness, radiance * atten);
+        }
     }
 
     float out_a = tex.a;

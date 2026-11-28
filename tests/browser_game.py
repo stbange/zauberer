@@ -10,7 +10,7 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, expect
 
 
 class QuietServer(SimpleHTTPRequestHandler):
@@ -79,12 +79,18 @@ async def exercise(browser, url, profile, viewport, screenshot_dir):
     await fitted_raster(page)
     assert await page.title() == "Zauberer"
     assert await page.locator("#canvas").evaluate("el => !!el.getContext('webgl2')")
+    inspect = page.locator("#touch-use" if mobile else "#field-choices button")
+    await page.evaluate("() => Module._za_look(180, 0)")
+    await page.wait_for_function("() => JSON.parse(Module.UTF8ToString(Module._za_snapshot())).options.length === 0")
+    await expect(inspect).to_have_text("Inspect")
+    await press(inspect)
+    assert await page.locator("#notice").inner_text() == "Look toward the keepsake case to begin."
+    await page.evaluate("() => Module._za_look(-180, 0)")
+    await page.wait_for_function("() => JSON.parse(Module.UTF8ToString(Module._za_snapshot())).options.length === 1")
+    await expect(page.locator("#notice")).to_be_empty()
     if screenshot_dir:
         await page.screenshot(path=str(screenshot_dir / f"{profile}-opening.png"))
-    if mobile:
-        await page.locator("#touch-use").tap()
-    else:
-        await page.locator("#field-choices button").first.click()
+    await press(inspect)
     await page.locator("#choices button").first.wait_for()
     if mobile:
         await page.locator("#choices button").first.tap()

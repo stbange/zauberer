@@ -139,7 +139,8 @@ end
 
 local function interact()
     local id = target()
-    if id then menu(id) end
+    if id then ui.notice="";menu(id)
+    else notify(ui.run and "inspect_nearby" or "inspect_keepsake") end
 end
 
 local menus = {}
@@ -532,9 +533,11 @@ function ui.view()
     for i,item in ipairs(items) do labels[i]=item.text end
     local s=ui.run
     local place=t(Survey.place(s))
+    local notice=ui.notice
+    if ui.mode=="walk" and #items>0 and notice==t(s and "msg.inspect_nearby" or "msg.inspect_keepsake") then notice="" end
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         handling=ui.mode=="measure" and s.lab.measure.ledger or nil,
-        options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s) or t("dawn"),
+        options=labels,focus=ui.focus,notice=notice,status=s and progress(s) or t("dawn"),
         toolbar=ui.mode~="working" and ui.mode~="death" and {back=t("web.back"),journal=t("web.journal"),map=t("web.map"),help=t("web.help")} or nil,
         alive=s and not s.life.dead or false, fire=s and s.life.lit or false,
         hint=not s and t("help.start") or "",revision=s and s.rev or 0,checkpoint_slot=s and ui.saved_slot or nil}

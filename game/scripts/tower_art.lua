@@ -107,12 +107,13 @@ function TowerArt.build()
         color = {2.60, 2.15, 1.77}, shadow = true})
     parish_sun=eng.render.add_light({type="dir",pocket="winter_parish",dir={-.39,-.41,.82},
         color={2.60,2.15,1.77},shadow=true})
+    -- The tower shaders use the direction slots of these omnidirectional lights for their shadow silhouettes.
     daylight = eng.render.add_light({type = "point", pos = {0.05, 2.12, -3.29},
-        color = {0.48, 0.73, 1.06}, range = 6.2})
-    hearth_light = eng.render.add_light({type = "point", pos = {-3.03, 0.59, -0.70},
-        color = {0, 0, 0}, range = 7.3})
-    eng.render.add_light({type = "point", pos = {3.07, 1.43, -0.22},
-        color = {1.54, 0.80, 0.36}, range = 3.9})
+        dir = {0, 0, 3}, color = {0.48, 0.73, 1.06}, range = 6.2})
+    hearth_light = eng.render.add_light({type = "point", pos = {-3.42, 0.42, -0.71},
+        dir = {0, 0, 1}, color = {0, 0, 0}, range = 7.3})
+    eng.render.add_light({type = "point", pos = {3.25, 1.26, -0.22},
+        dir = {0, 0, 2}, color = {2.58, 1.33, 0.52}, range = 4.8})
 
     for _, name in ipairs({"bedchamber", "furnishings", "laboratory", "study-details"}) do
         entity(name, model(name), flat, 0, 0, 0)
@@ -454,7 +455,7 @@ function TowerArt.update(lit, time, water_fraction, ice_share)
     end
     local flicker = lit and 1.0 + 0.085 * math.sin(time * 9.3) + 0.057 * math.sin(time * 14.8) or 0
     flame_frame = math.floor(time * 9) % 6 + 1
-    eng.render.set_light(hearth_light, {color = {3.9*flicker, 1.61*flicker, 0.47*flicker}})
+    eng.render.set_light(hearth_light, {color = {5.8*flicker, 2.19*flicker, 0.62*flicker}})
     local level = math.max(0, math.min(1, water_fraction or 0))
     if level > 0 then
         local height = 0.572 + 0.225*level
