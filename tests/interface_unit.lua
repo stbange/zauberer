@@ -42,7 +42,7 @@ ui.choose(1);ui.choose(1);assert(calls==0);ui.choose(1);local s=assert(ui.run);a
 assert(not s.outside and s.world.vow=="rescue");local birth_rev=s.rev
 mode("case");ui.choose(1);assert(ui.mode=="journal");ui.choose(-2)
 key("read_map");assert(ui.mode=="map");local map=ui.view().map
-assert(#map.markers==7 and #map.road==0 and map.player.x>0 and map.north=="N");ui.choose(-2)
+assert(#map.markers==8 and #map.road==0 and map.player.x>0 and map.north=="N");ui.choose(-2)
 assert(Survey.bearing(0,-1)=="n" and Survey.bearing(1,1)=="se" and Survey.bearing(-1,0)=="w")
 s.outside=true;assert(#Survey.read(s,ui,function(k)return k end).road>5);s.outside=false
 s.field.kind="frontier";assert(#Survey.read(s,ui,function(k)return k end).markers==3);s.field.kind="valley"
@@ -62,7 +62,13 @@ for category=1,4 do ui.choose(category);assert(ui.mode=="parts");ui.snapshot();u
 assert(#s.spell==4 and s.life.seconds==elapsed);ui.choose(2);assert(#s.spell==3)
 mode("spell");ui.choose(4);ui.choose(1);ui.choose(1);assert(s.life.seconds>elapsed)
 mode("alchemy");ui.choose(1);ui.choose(1);assert(ui.mode=="alchemy");ui.choose(2)
+mode("spell");s.spell={{class="word",value="lend"},{class="focus",value="ring"}}
+ui.choose(#ui.view().options);assert(ui.mode=="reorder");ui.choose(1);assert(ui.mode=="move_part")
+ui.choose(1);assert(s.spell[1].value=="ring");ui.choose(2);ui.choose(1);assert(s.spell[1].value=="lend")
+s.spell={}
 mode("circle");ui.choose(2);ui.snapshot();ui.choose(2);assert(s.circle[2]==World.glyphs[2]);ui.choose(4)
+ui.choose(6);assert(ui.mode=="slate");ui.snapshot();ui.choose(1);assert(ui.mode=="slate_socket");ui.snapshot()
+for i=1,4 do ui.choose(i) end;ui.choose(-2);for i=4,9 do ui.choose(i) end;ui.choose(-2);assert(ui.mode=="circle")
 mode("door");ui.choose(1);assert(s.outside and ui.mode=="walk")
 mode("walk");ui.yaw=0;ui.ray(0,0,0,-1);immersive=true;assert(ui.choose(-1));immersive=false
 assert(ui.mode=="entrance");ui.choose(-2);ui.camera();assert(last_cam[2]==-8+1.62)

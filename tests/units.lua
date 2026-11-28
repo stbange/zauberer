@@ -117,7 +117,11 @@ s.stock[l.order[1]]=3;for _,m in ipairs(l.order)do Campaign.act(s,"sample",{mate
 Campaign.act(s,"prime");Campaign.act(s,"collect");Campaign.act(s,"collect")
 Campaign.act(s,"mix",1);eq(Campaign.act(s,"redistil"),"clouded")
 local circle=s.world.laws[3];eq(Campaign.act(s,"ritual"),"arc_1")
-s.circle={unpack(circle.sockets)};s.facing=circle.facing%4+1;eq(Campaign.act(s,"ritual"),"bearing")
+s.circle={unpack(circle.sockets)};s.facing=circle.facing%4+1
+local geometry=circle.geometry;local compass=geometry.compass;geometry.compass=true
+eq(Campaign.act(s,"ritual"),"bearing");geometry.compass=compass
+s.slate.hand=geometry.hand;s.slate.arrows={unpack(geometry.arrows)}
+for i=1,3 do s.slate.radii[i]=geometry.radius end
 s.facing=circle.facing;s.stock.chalk=0;eq(Campaign.act(s,"ritual"),"empty")
 s.stock.chalk=3;s.life.charge=10;eq(Campaign.act(s,"ritual"),"no_charge")
 s.life.charge=6000000;eq(Campaign.act(s,"ritual"),"ritual_ok")
@@ -141,6 +145,7 @@ for _,n in ipairs(s.notes) do assert(type(Notebook.reading(n,tr))=="string") end
 assert(Notebook.cast_clue(s,tr,false)~=Notebook.cast_clue(s,tr,true))
 assert(Notebook.still_clue(s,tr));assert(Notebook.circle_clue(s,tr));assert(Notebook.history(s,tr))
 
+dofile("tests/circle_unit.lua")
 dofile("tests/workshop_unit.lua")
 dofile("tests/atlas_unit.lua")
 dofile("tests/art_unit.lua")

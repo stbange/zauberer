@@ -50,6 +50,13 @@ end
 
 function Notebook.circle_clue(s,t)
     local l=s.world.laws[3]
+    if l.geometry then
+        local g=l.geometry
+        local arrow={}
+        for i=1,3 do arrow[i]=t("part."..l.sockets[i]).." · "..t(g.arrows[i]==1 and "slate.out" or "slate.in") end
+        local bearing=g.compass and string.format(t("slate.compass"),t("bearing."..l.facing)) or t("slate.relative")
+        return string.format(t("slate.clue"),table.concat(arrow," / "),g.radius,t(g.hand==1 and "slate.cw" or "slate.ccw"),bearing)
+    end
     return string.format(t("clue.circle"),t("part."..l.sockets[1]),t("part."..l.sockets[2]),
         t("part."..l.sockets[3]),t("bearing."..l.facing))
 end

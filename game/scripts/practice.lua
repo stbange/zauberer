@@ -1,5 +1,14 @@
 -- MIT. All operations apply to the vessels and materials actually on the bench.
 Practice = {}
+Practice.vessel={x=2.98,y=1.0,z=-.85,radius=.048}
+
+function Practice.target(s)
+    local vessel=Practice.vessel
+    local dx,dz=vessel.x-s.x,vessel.z-s.z
+    local distance=math.sqrt(dx*dx+dz*dz+(1.62-vessel.y)^2)
+    local yaw=math.rad(s.yaw);local in_front=-dx*math.sin(yaw)-dz*math.cos(yaw)>=0
+    return not s.outside and not s.covered and in_front,distance
+end
 
 function Practice.new_batch()
     return {mass=0, water=0, order={}, grade=0, stage=0, receiver=1, collected={0,0},
@@ -123,7 +132,9 @@ function Practice.ritual(s)
     for i, glyph in ipairs(law.sockets) do
         if s.circle[i] ~= glyph then return "arc_" .. i, 60 end
     end
-    if s.facing ~= law.facing then return "bearing", 60 end
+    local failure=Circle.check(s,law)
+    if not failure and Circle.distance(s)*1000>law.reach_mm then failure="anchor_range" end
+    if failure then Practice.note(s,failure);return failure,60 end
     if not Practice.take(s.stock, "chalk", 1) then return "empty", 0 end
     if s.life.charge < law.watts*law.duration_s then return "no_charge", 0 end
     s.discoveries.circle = true

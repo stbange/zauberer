@@ -8,6 +8,8 @@ local function notify(key) ui.notice = t("msg." .. key) end
 local function menu(id)
     if ui.run and ui.run.life.dead then id="death"
     elseif ui.run and ui.run.pending then id="working" end
+    if id=="circle" and ui.mode~="glyphs" and ui.mode~="slate" and ui.mode~="working" then ui.circle_origin=ui.mode end
+    if id=="spell" and ui.mode~="parts" and ui.mode~="reorder" and ui.mode~="working" then ui.spell_origin=ui.mode end
     ui.mode, ui.focus, ui.page = id, 1, 1
     eng.input.set_mouse_lock(id == "walk")
 end
@@ -42,6 +44,7 @@ end
 
 local function act(name,value)
     local s = ui.run
+    s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
     local was=s.field.kind
     local origin=ui.mode
     local message, seconds = Campaign.act(s,name,value,900)
@@ -157,7 +160,7 @@ function menus.window()
     local village=t("place."..s.world.village)
     return village,Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
         {button(t("do.observe"),function() Practice.note(s,"observation",tostring(s.world.village)); Campaign.spend(s,60); commit(); notify("observed") end),
-         link("armillary"),link("herbarium"),link("chronicle")}
+         link("armillary"),link("herbarium"),link("chronicle"),link("spell")}
 end
 
 function menus.hearth()
@@ -204,7 +207,29 @@ function menus.spell()
     end
     append(opts,action("cast"))
     if #s.spell>0 then append(opts,button(t("do.undo"),function() table.remove(s.spell); commit() end)) end
-    return t("loc.spell"),fmt("spell.body",seq_text(s),t(s.covered and "hidden" or "visible")),opts
+    if #s.spell>1 then append(opts,link("reorder")) end
+    local visible,distance=Practice.target(s)
+    return t("loc.spell"),fmt("spell.body",seq_text(s),t(visible and "visible" or "hidden")).."\n"..fmt("spell.range",distance),opts
+end
+
+function menus.reorder()
+    local s=ui.run;local options={}
+    for i,item in ipairs(s.spell) do
+        local index=i
+        append(options,button(fmt("sequence.label",i,t("class."..item.class),part(item.value)),
+            function() ui.selected_part=index;menu("move_part") end))
+    end
+    return t("loc.reorder"),seq_text(s),options
+end
+
+function menus.move_part()
+    local list=ui.run.spell;local i=ui.selected_part;local opts={}
+    local function move(pos)
+        local item=table.remove(list,i);table.insert(list,pos,item);commit();menu("reorder")
+    end
+    if i>1 then append(opts,button(t("do.move_earlier"),function() move(i-1) end)) end
+    if i<#list then append(opts,button(t("do.move_later"),function() move(i+1) end)) end
+    return part(list[i].value),seq_text(ui.run),opts
 end
 
 function menus.parts()
@@ -248,16 +273,16 @@ function menus.circle()
         append(opts,button(fmt("circle.socket",i,glyph=="" and t("blank") or part(glyph)),
             function() ui.socket=socket; menu("glyphs") end))
     end
-    append(opts,button(fmt("circle.bearing",t("bearing."..s.facing)),function() s.facing=s.facing%4+1; commit() end))
-    append(opts,action("ritual"))
-    return t("loc.circle"),t("circle.body"),opts
+    append(opts,button(fmt("circle.bearing",t("bearing."..s.facing)),function() act("slate_turn") end))
+    append(opts,action("ritual"));append(opts,link("slate"))
+    return t("loc.circle"),t("circle.body").."\n"..fmt("slate.target",Circle.distance(s)),opts
 end
 
 function menus.glyphs()
     local opts={}
     for _,v in ipairs(World.glyphs) do
         local glyph=v
-        append(opts,button(part(glyph),function() ui.run.circle[ui.socket]=glyph; commit(); menu("circle") end))
+        append(opts,button(part(glyph),function() act("place_glyph",{socket=ui.socket,glyph=glyph});menu("circle") end))
     end
     return t("loc.glyphs"),fmt("circle.place",ui.socket),opts
 end
@@ -265,7 +290,7 @@ end
 function menus.door() return t("loc.door"),t("door.body"),{button(t("do.depart"),function() travel(true) end),link("satchel")} end
 function menus.entrance() return t("loc.entrance"),t("entrance.body"),{button(t("do.return"),function() travel(false) end)} end
 function menus.bridge() return t("loc.bridge"),t("village.road"),{} end
-function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather"),link("routes"),link("satchel")} end
+function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather"),link("routes"),link("satchel"),link("circle")} end
 function menus.custodian()
     local s=ui.run
     return t("person."..s.world.witness),t("village.keeper").."\n"..t("village.ledger"),
@@ -320,16 +345,19 @@ local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="be
     samples="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     armillary="window",herbarium="window",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
-    routes="specimen",delegation="custodian",gate_signs="r_gate",travellers="r_gate"}
+    routes="specimen",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
+    reorder="spell",move_part="reorder"}
 
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
+CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)
 AtlasUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 
 function ui.choose(index)
     if ui.run and ui.run.pending then return false end
     if index==-2 then
         if ui.mode=="death" then return false end
-        menu(back_to[ui.mode] or "walk"); return true
+        local parent=(ui.mode=="circle" and ui.circle_origin) or (ui.mode=="spell" and ui.spell_origin) or back_to[ui.mode]
+        menu(parent or "walk"); return true
     end
     if index==-3 and ui.run and not ui.run.life.dead then menu("journal"); return true end
     if index==-8 and ui.run and not ui.run.life.dead then menu("map"); return true end

@@ -1,7 +1,7 @@
 -- Survey coordinates are sampled from the scene used by the first-person camera.
 Survey={}
 local rooms={{"window",0,-3.75},{"hearth",-3.2,-.7},{"bench",3.04,-1.3},{"case",0,1},
-    {"pantry",-2.6,2.25},{"bed",2.45,2.3},{"door",0,3.78}}
+    {"pantry",-2.6,2.25},{"bed",2.45,2.3},{"door",0,3.78},{"circle",1.77,-2.62}}
 local octants={"n","ne","e","se","s","sw","w","nw"}
 
 function Survey.bearing(dx,dz)

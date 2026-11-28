@@ -58,13 +58,13 @@ function World.generate(seed, vow, price)
         order=shuffle(World.materials, magic), fraction=magic(2), turns=magic(3)}
     local ritual = {family="heat", target="hearth", watts=200, reach_mm=1000000,
         targeting="anchor", onset_s=1200, duration_s=21600, art="circle",
-        sockets=shuffle(World.glyphs, magic), facing=magic(4)}
+        sockets=shuffle(World.glyphs, magic), facing=magic(4),geometry=Circle.design(seed)}
     local preservation = {family="preserve", target="specimen", watts=0, reach_mm=0,
         targeting="contact", onset_s=30, duration_s=86400, art=magic(2)==1 and "rune" or "enchant",
         sign=World.glyphs[magic(3)]}
     local laws = {spell, distill, ritual, preservation}
     assert(World.index(laws))
-    local world={version=2, seed=seed, vow=vow, price=price, village=history(8),
+    local world={version=3, seed=seed, vow=vow, price=price, village=history(8),
         witness=history(8), faction=history(8), rival=history(4), scenery=history(1000000),
         laws=laws, distance={village=42, bank=76}, axes={heaven=0, order=0, magic=0}}
     CraftCatalog.extend(world)

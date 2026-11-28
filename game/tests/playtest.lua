@@ -49,6 +49,43 @@ local function labelled(key)
     error(stage.." missing visible choice "..label.." in "..ui.mode)
 end
 
+local function perform_circle(s,manuscript)
+    stage="read the ritual tracing"
+    local pins={}
+    for _,glyph in ipairs(World.glyphs) do
+        for _,arrow in ipairs({"in","out"}) do
+            local writing=Words["part."..glyph].." · "..Words["slate."..arrow]
+            local position=manuscript:find(writing,1,true)
+            if position then pins[#pins+1]={position=position,glyph=glyph,arrow=arrow} end
+        end
+    end
+    table.sort(pins,function(a,b)return a.position<b.position end)
+    local radius=tonumber(manuscript:match("(%d+) mm from the centre"))
+    assert(#pins==3 and radius,"The glassmaker's tracing lacks a dimension or direction")
+    labelled("loc.circle")
+    for i,pin in ipairs(pins) do choice(i);labelled("part."..pin.glyph) end
+    for i=1,4 do
+        local required=string.format(Words["slate.compass"],Words["bearing."..i])
+        if manuscript:find(required,1,true) then
+            while not ui.view().options[4]:find(Words["bearing."..i],1,true) do choice(4) end
+        end
+    end
+    labelled("loc.slate")
+    if manuscript:find(Words["slate.ccw"],1,true) then labelled("do.slate_mirror") end
+    for i,pin in ipairs(pins) do
+        choice(i)
+        if pin.arrow=="in" then labelled("do.slate_reverse") end
+        if radius~=400 then labelled(radius<400 and "do.slate_inner" or "do.slate_outer") end
+        if i==1 then labelled("do.slate_join") end
+        back()
+    end
+    back();labelled("do.ritual")
+    assert(ui.notice==Words["msg.open_arc_1"],ui.notice)
+    labelled("loc.slate");choice(1);labelled("do.slate_join");back();back()
+    labelled("do.ritual")
+    assert(s.discoveries.circle and s.life.ritual_seconds==s.world.laws[3].duration_s,ui.notice)
+end
+
 local function expedition(s,axis)
     stage="crossing "..axis
     local m=TowerArt.landmarks
@@ -140,7 +177,7 @@ local function journey()
     walk(-6.6,5.9);walk(-6.6,-12.5);walk(-5,-13.7);walk(-5,-20.3);walk(.1,-24.4)
     walk(.1,m.custodian.z+.8);walk(m.custodian.x,m.custodian.z+.8)
     inspect(m.custodian.x,m.custodian.z,"custodian");choice(1);assert(s.tools.condenser);choice(2)
-    local register=ui.snapshot()
+    local register=ui.view().body
     local l=s.world.laws[2]
     assert(register:find(Words["part."..l.order[1]],1,true));back();choice(3);back()
     stage="specimen and return"
@@ -166,7 +203,7 @@ local function journey()
             walk(1.92,-.35);inspect(3.04,-1.3,"bench")
         end
         fulfil(s)
-    else choice(-3);assert(ui.mode=="journal" and #s.notes>=3) end
+    else perform_circle(s,register);choice(-3);assert(ui.mode=="journal" and #s.notes>=3) end
     game.state.playtest_done=true
 end
 

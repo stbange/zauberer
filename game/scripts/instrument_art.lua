@@ -8,6 +8,8 @@ local meshes, objects, chalk = {}, {}, {}
 local paint, hardware, glass, flame_paint, stroke, previous, last_lit, last_stroke, last_cut, drip_at
 local circuit = {color={0.042,0.38,0.30,1}, emissive={0.014,0.82,0.56}, roughness=0.29, cast_shadow=false}
 local glyphs = {source=true, gate=true, ["return"]=true}
+local pewter={color={.23,.24,.22,1},metallic=.60,roughness=.47,cast_shadow=true}
+local chalk_line = {color={.80,.77,.61,1},roughness=.95,cast_shadow=false}
 local cx, cz, dial_size = 1.77, -2.62, 1.36
 local seat_z = {-1.90, -1.52}
 local fluid = {
@@ -109,7 +111,10 @@ local function circle(s)
     local bearing = ((s and s.facing or 1) - 1) % 4
     local live = s and s.life and (s.life.ritual_seconds or 0) > 0
     local style = live and 2 or 1
-    place("chalk", "chalk-plane", chalk["circle-chalk"][style], cx, 0.037, cz, -bearing*90, dial_size, 1, dial_size)
+    local slate=s and s.slate
+    local nodes=slate and Circle.nodes(s)
+    local ox,oz=cx+(slate and slate.x/1000 or 0),cz+(slate and slate.z/1000 or 0)
+    place("chalk", "chalk-plane", chalk["circle-chalk"][style], ox, 0.037, oz, -bearing*90, dial_size, 1, dial_size)
     for i = 1, 3 do
         local sign = s and s.circle and s.circle[i]
         local key = "glyph_" .. i
@@ -118,18 +123,29 @@ local function circle(s)
             local r = dial_size*0.5*0.59
             local x = cx + r*math.sin(math.rad(angle))
             local z = cz - r*math.cos(math.rad(angle))
+            if nodes then
+                x,z=cx+nodes[i].x/1000,cz+nodes[i].z/1000
+                angle=nodes[i].angle+(slate.arrows[i]==-1 and 180 or 0)
+            end
             place(key, "chalk-plane", chalk["glyph-"..sign][style], x, 0.041, z, -angle, 0.211, 1, 0.211)
         else
             remove(key)
         end
+        local strip="arc_"..i
+        if nodes and slate.joins[i] then
+            local a,b=nodes[i],nodes[i%3+1]
+            local angle=math.deg(math.atan2(b.x-a.x,b.z-a.z))
+            place(strip,"chalk-plane",live and circuit or chalk_line,cx+(a.x+b.x)/2000,.039,cz+(a.z+b.z)/2000,
+                angle,.014,1,Circle.side(a,b)/1000)
+        else remove(strip) end
     end
     if s and s.tools and s.tools.anchor then
-        place("anchor", "anchor", hardware, cx, 0.032, cz, -bearing*90)
+        place("anchor", "anchor", hardware, ox, 0.032, oz, -bearing*90)
     else
         remove("anchor")
     end
     if live then
-        place("live_circuit", "live-circuit", circuit, cx, 0.032, cz, -bearing*90)
+        place("live_circuit", "live-circuit", circuit, ox, 0.032, oz, -bearing*90)
     else
         remove("live_circuit")
     end
@@ -156,6 +172,12 @@ end
 
 function InstrumentArt.sync(s, elapsed)
     elapsed = elapsed or 0
+    local vessel=Practice.vessel
+    place("test_glass","liquid-column",glass,vessel.x,vessel.y,vessel.z,0,.051,1.10,.051)
+    contents("test_water",vessel.x,vessel.y+.002,vessel.z,vessel.radius,.105,s and s.kettle and s.kettle.mass,fluid.water)
+    if s and s.covered then
+        place("test_lid","liquid-column",pewter,vessel.x,vessel.y+.11,vessel.z,0,.054,.055,.054)
+    else remove("test_lid") end
     local batch = s and s.batch
     local stage = batch and batch.stage or 0
     local receiver = batch and batch.receiver == 2 and 2 or 1

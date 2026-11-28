@@ -27,7 +27,7 @@ function Campaign.resume(store)
     local head=newest(store)
     local s=head and Codec.load(head.bytes)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
-    if s and not s.life.dead then Workshop.install(s);Atlas.install(s) end
+    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s) end
     return s
 end
 
@@ -48,7 +48,7 @@ function Campaign.birth(seed, vow, price, store)
         kettle=Life.water(0.25, 20), rival_claim=false, loans=0}
     s.life.charge = 4320000 + 6000
     Workshop.install(s)
-    Atlas.install(s)
+    Atlas.install(s);Circle.install(s)
     return s
 end
 
@@ -130,7 +130,7 @@ function Campaign.act(s, action, value, limit)
         else msg="empty" end
     elseif action == "wait" or action == "sleep" then
         seconds=action == "sleep" and 28800 or 300; msg=action=="sleep" and "slept" or "waited"
-    elseif action == "cast" then msg,seconds=Practice.cast(s,not s.covered,1.0)
+    elseif action == "cast" then msg,seconds=Practice.cast(s,Practice.target(s))
     elseif action == "cover" then s.covered=not s.covered; msg,seconds=s.covered and "covered" or "uncovered",3
     elseif action == "prime" then msg,seconds=Practice.prime(s)
     elseif action == "connect" then
@@ -145,6 +145,8 @@ function Campaign.act(s, action, value, limit)
     elseif action == "redistil" then msg,seconds=Practice.redistil(s)
     elseif action == "clean" then s.batch=Practice.new_batch(); msg,seconds="cleaned",45
     elseif action == "ritual" then msg,seconds=Practice.ritual(s)
+    elseif action == "place_glyph" then s.circle[value.socket]=value.glyph;msg,seconds="scribed",15
+    elseif action:sub(1,6)=="slate_" then msg,seconds=Circle.edit(s,action,value)
     elseif action == "borrow" then
         if not s.tools.condenser then s.tools.condenser=true; s.loans=s.loans+1; msg,seconds="borrowed",s.rival_claim and 2700 or 600 end
     elseif action == "trade" then

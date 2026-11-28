@@ -45,6 +45,7 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         local opts={action("field_note","do.inspect_sky")}
         if f.kind=="realm" then opts[#opts+1]=action("take_proof") end
         if f.kind=="frontier" then opts[#opts+1]=action("field_crop") end
+        opts[#opts+1]=link("circle")
         return t((f.kind=="realm" and "realm." or "frontier.")..f.axis),prose,opts
     end
     function m.r_gate()

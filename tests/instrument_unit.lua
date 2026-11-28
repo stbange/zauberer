@@ -84,6 +84,12 @@ assert(not object("spout") and not object("glyph_2") and not object("glyph_3") a
 assert(object("glyph_1").mat.emissive[2]==0 and object("glyph_1").mat.color[1]==1)
 assert(loaded[object("glyph_1").mat.tex]:match("glyph%-return") and blue~=object("product").mat)
 local idle_edits=edits;InstrumentArt.sync(s,12);assert(idle_edits==edits)
+Circle.install(s);s.kettle=Life.water(.25,20);s.covered=true;InstrumentArt.sync(s,12)
+assert(object("test_glass") and object("test_lid") and object("test_water"))
+s.covered=false;InstrumentArt.sync(s,12);assert(not object("test_lid"))
+assert(object("arc_1") and object("arc_2") and object("arc_3"))
+local yaw=object("glyph_1").yaw;Circle.edit(s,"slate_reverse",1);Circle.edit(s,"slate_join",2);InstrumentArt.sync(s,12)
+assert(math.abs(object("glyph_1").yaw-yaw)==180 and not object("arc_2"))
 s.works={part="",linkage=true,stroke_seconds=70,drive_seconds=0,cell=0}
 InstrumentArt.sync(s,12.1); InstrumentArt.sync(s,12.675)
 assert(close(object("bellows_arm").sy,.57))
