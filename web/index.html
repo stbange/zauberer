@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#192328"><title>Zauberer</title>
+<link rel="icon" href="game/assets/textures/snow-fir.png">
+<link rel="stylesheet" href="game.css">
+</head><body>
+<canvas id="canvas" tabindex="0" aria-label="Zauberer"></canvas>
+<div id="overlay">
+<header>
+<div class="brand"><i class="seal" aria-hidden="true"></i><span>Zauberer</span></div>
+<div class="tools">
+<button id="journal" data-key="web.journal" hidden></button>
+<button id="help" data-key="web.help"></button>
+<button id="sound" data-key="web.sound" aria-pressed="true"></button>
+<button id="vr" data-key="web.xr" hidden></button>
+</div>
+</header>
+<div id="reticle" aria-hidden="true"></div>
+<main id="folio" hidden><div class="folio-head"><span id="place"></span><button id="back" data-key="web.back"></button></div>
+<h1 id="title"></h1><p id="body"></p><div id="choices"></div></main>
+<section id="field" hidden><div id="field-place"></div><h1 id="field-title"></h1><div id="field-choices"></div><small id="hint"></small></section>
+<p id="notice" aria-live="polite"></p>
+<footer><span id="status"></span><button id="credits" data-key="web.credits"></button></footer>
+<div id="touchpad" aria-hidden="true"><i></i></div>
+<button id="touch-use" data-key="web.interact" hidden></button>
+<div id="loading" role="status"><span class="loading-seal" aria-hidden="true"></span><h1>Zauberer</h1><p id="load-label"></p><progress id="progress" max="1" value="0"></progress><button id="retry" data-key="web.retry" hidden></button></div>
+<dialog id="credits-dialog"><h1 data-key="web.credits"></h1><p data-key="web.studio"></p><a href="game/assets/ART-CREDITS.md">CC BY 4.0</a><p><a href="notices/THIRD_PARTY_NOTICES.md">stbange/engine</a> · <a href="fonts/LICENSES.txt">OFL</a></p><form method="dialog"><button data-key="web.back"></button></form></dialog>
+</div>
+<script src="xr.js"></script><script src="client.js"></script><script src="zauberer.js"></script>
+</body></html>

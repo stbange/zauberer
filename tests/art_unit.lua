@@ -1,0 +1,116 @@
+-- Run with Lua 5.1 at the repository root, or dofile from the unit harness.
+local saved_engine = eng
+local next_id, entities, lights, emitters, sprites = 0, {}, {}, {}, {}
+local function id()
+    next_id = next_id + 1
+    return next_id
+end
+local function resource(path, prefix)
+    local stream = assert(io.open("game/" .. path, "rb"), path)
+    local signature = stream:read(#prefix)
+    stream:close()
+    assert(signature == prefix, path)
+    return id()
+end
+local function alive()
+    local count = 0
+    for _ in pairs(entities) do count = count + 1 end
+    return count
+end
+local function named(name)
+    for _, e in pairs(entities) do if e.name == name then return e end end
+end
+
+eng = {
+    asset = {
+        load_mesh = function(path) return resource(path, "glTF") end,
+        load_texture = function(path) return resource(path, "\137PNG") end,
+        box = id, cylinder = id, sphere = id,
+        voxel_ascii = function(layers, width, height, depth, scale)
+            assert(#layers == height and width > 0 and depth > 0 and scale > 0)
+            return id()
+        end
+    },
+    scene = {
+        spawn = function(name)
+            local n = id()
+            entities[n] = {name = name}
+            return n
+        end,
+        set_pos = function(n,x,y,z) entities[n].x=x; entities[n].y=y; entities[n].z=z end,
+        set_scale = function(n,x,y,z) entities[n].scale={x,y,z} end,
+        set_rot_deg = function(n,x,y,z) entities[n].yaw=y end,
+        set_mesh = function(n,mesh,material) assert(mesh>0 and material); entities[n].mesh=mesh end,
+        despawn = function(n) assert(entities[n]); entities[n]=nil end
+    },
+    render = {
+        set_retro = function() end, set_sky_fx = function() end,
+        add_light = function(data) local n=id(); lights[n]=data; return n end,
+        set_light = function(n,data) assert(lights[n]); lights[n].color=data.color end,
+        draw_sprite = function(x,y,z,w,h,tex) assert(w>0 and h>0 and tex>0); sprites[#sprites+1]={x,y,z} end
+    },
+    particles = {
+        set_pos = function(n,x,y,z) assert(emitters[n]); emitters[n].pos={x,y,z} end,
+        set_rate = function(n,rate) assert(emitters[n]); emitters[n].rate=rate end
+    },
+    fx = {
+        spawn = function(engine,preset,x,y,z,pocket,opts)
+            local n=id(); emitters[n]={name=preset,rate=opts.rate}; return n
+        end
+    }
+}
+if not World then dofile("game/scripts/world.lua") end
+if not TowerArt then dofile("game/scripts/tower_art.lua") end
+TowerArt.build()
+local room_count=alive()
+assert(named("west_frosted_shutter").yaw == 0 and not named("winter_valley"))
+TowerArt.draw()
+assert(#sprites==0 and next(TowerArt.landmarks)==nil)
+TowerArt.build()
+assert(alive()==room_count)
+assert(TowerArt.walkable(0,2.4,false) and not TowerArt.walkable(.01,1.04,false))
+assert(not TowerArt.walkable(4,0,false) and not TowerArt.walkable(0,-4.3,false))
+local cases = tonumber(os.getenv("ZA_ART_TEST_SEEDS")) or 8
+local function clear_path(x,z,nx,nz)
+    local steps=math.ceil(math.max(math.abs(nx-x),math.abs(nz-z))*4)
+    for step=0,steps do
+        local t=step/math.max(1,steps)
+        assert(TowerArt.walkable(x+(nx-x)*t,z+(nz-z)*t,true), "blocked route to " .. nx .. "," .. nz)
+    end
+end
+for seed=1,cases do
+    local marked=TowerArt.reveal(seed)
+    assert(TowerArt.reveal(seed)==marked and alive()>room_count)
+    assert(named("west_frosted_shutter").yaw>80 and named("glassmaker"))
+    assert(not TowerArt.walkable(marked.chapel.x,marked.chapel.z,true))
+    assert(not TowerArt.walkable(0,-16.5,true) and not TowerArt.walkable(0,0,true))
+    assert(not TowerArt.walkable(-9.4,-12.2,true))
+    assert(not TowerArt.walkable(51,0,true) and not TowerArt.walkable(0,-75,true))
+    assert(TowerArt.ground(-5,-16.5)>-8 and TowerArt.ground(0,-16.5)<-8)
+    assert(TowerArt.ground(marked.custodian.x,marked.custodian.z)==marked.custodian.y)
+    clear_path(0,5.9,-6.6,5.9)
+    clear_path(-6.6,5.9,-6.6,-12.5)
+    clear_path(-6.6,-12.5,-5,-13.7)
+    clear_path(-5,-13.7,-5,-20.3)
+    clear_path(-5,-20.3,.1,-24.4)
+    clear_path(.1,-24.4,.1,marked.custodian.z+.8)
+    clear_path(.1,marked.custodian.z+.8,marked.custodian.x,marked.custodian.z+.8)
+    clear_path(marked.custodian.x,marked.custodian.z+.8,marked.custodian.x,marked.custodian.z)
+    clear_path(.1,marked.custodian.z+.8,-.5,-40)
+    clear_path(-.5,-40,-.5,-56)
+    clear_path(-.5,-56,marked.specimen.x,marked.specimen.z)
+end
+TowerArt.update(true,1,.7)
+local water=named("hearth_water")
+local wet_radius=water.scale[1]
+assert(wet_radius>.16)
+TowerArt.draw()
+assert(#sprites==62 and sprites[3][2]==-8)
+for _,emitter in pairs(emitters) do assert(emitter.rate>0) end
+TowerArt.update(true,2,2)
+assert(water.scale[1]>=wet_radius)
+TowerArt.reset()
+assert(alive()==room_count and next(TowerArt.landmarks)==nil)
+for _,emitter in pairs(emitters) do assert(emitter.rate==0) end
+assert(not named("hearth_water") and not named("glassmaker"))
+eng = saved_engine

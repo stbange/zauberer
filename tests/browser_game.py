@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Drive the delivered WASM game through browser controls on desktop and touch."""
+import argparse
+import asyncio
+import contextlib
+import functools
+import os
+import shutil
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+
+class QuietServer(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+@contextlib.contextmanager
+def fixture_site(directory):
+    handler = functools.partial(QuietServer, directory=str(directory.parent))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/{directory.name}/"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+async def boot(page, url):
+    await page.goto(url, wait_until="domcontentloaded")
+    await page.wait_for_function(
+        "() => document.getElementById('loading').hidden || !document.getElementById('retry').hidden",
+        timeout=90000)
+    assert await page.locator("#loading").is_hidden(), await page.locator("#load-label").inner_text()
+
+
+async def exercise(browser, url, mobile, screenshot_dir):
+    context = await browser.new_context(viewport={"width": 844 if mobile else 1280,
+                                                  "height": 390 if mobile else 760},
+                                        is_mobile=mobile, has_touch=mobile, device_scale_factor=1)
+    page = await context.new_page()
+    failures = []
+    page.on("pageerror", lambda e: failures.append(str(e)))
+    page.on("console", lambda m: print("browser:", m.text) if m.type in ("warning", "error") else None)
+    await boot(page, url)
+    assert await page.title() == "Zauberer"
+    assert await page.locator("canvas").evaluate("el => !!el.getContext('webgl2')")
+    if screenshot_dir:
+        await page.screenshot(path=str(screenshot_dir / ("touch-opening.png" if mobile else "desktop-opening.png")))
+    if mobile:
+        await page.locator("#touch-use").tap()
+    else:
+        await page.locator("#field-choices button").first.click()
+    await page.locator("#choices button").first.wait_for()
+    if mobile:
+        await page.locator("#choices button").first.tap()
+        await page.locator("#choices button").first.tap()
+        await page.locator("#choices button").first.tap()
+    else:
+        await page.locator("#choices button").first.click()
+        await page.locator("#choices button").first.click()
+        await page.locator("#choices button").first.click()
+    await page.locator("#journal").wait_for()
+    await page.locator("#journal").click()
+    await page.wait_for_function("() => document.getElementById('title').textContent === 'Journal'")
+    assert (await page.locator("#body").inner_text()).strip()
+    before = await page.locator("#body").inner_text()
+    await page.locator("#choices button").last.click()
+    await page.wait_for_timeout(300)
+    await page.reload(wait_until="domcontentloaded")
+    await page.wait_for_selector("#loading", state="hidden", timeout=90000)
+    await page.locator("#journal").click()
+    assert before == await page.locator("#body").inner_text()
+    await page.locator("#back").click()
+    if mobile:
+        assert await page.locator("#touchpad").is_visible()
+    if screenshot_dir:
+        await page.screenshot(path=str(screenshot_dir / ("touch-village.png" if mobile else "desktop-village.png")))
+    other = await context.new_page()
+    await other.goto(url)
+    await other.wait_for_selector("#retry", state="visible", timeout=60000)
+    assert "tab" in (await other.locator("#load-label").inner_text()).lower()
+    assert not failures, failures
+    await context.close()
+
+
+async def run(url, screenshots):
+    async with async_playwright() as api:
+        executable = os.environ.get("ZA_BROWSER") or shutil.which("chromium") or shutil.which("google-chrome")
+        browser = await api.chromium.launch(executable_path=executable, headless=True,
+            args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader",
+                  "--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
+        try:
+            for touch in (False, True):
+                await exercise(browser, url, touch, screenshots)
+                print(("Touch" if touch else "Desktop") + " browser journey passed")
+        finally:
+            await browser.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--dist", type=Path)
+    group.add_argument("--url")
+    parser.add_argument("--screenshots", type=Path)
+    args = parser.parse_args()
+    if args.screenshots:
+        args.screenshots.mkdir(parents=True, exist_ok=True)
+    fixture = fixture_site(args.dist.resolve()) if args.dist else contextlib.nullcontext(args.url)
+    with fixture as base:
+        asyncio.run(run(base,args.screenshots))

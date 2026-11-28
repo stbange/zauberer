@@ -1,0 +1,63 @@
+-- Exercise the game UI as an engine client with deterministic physical inputs.
+local ui=Interface
+local saved,pressed,down={}, {}, {}
+local delta_x,delta_z,immersive=0,0,false
+local last_cam,played
+local noop=function()end
+Sounds={winter_wind=1,hearth_crackle=2,light_hearth=3,pour_water=4,glass_set_down=5,magic_resonance=6}
+eng={
+    input={pressed=function(k)return pressed[k] end,down=function(k)return down[k] end,set_mouse_lock=noop},
+    camera={set=function(...) last_cam={...} end,fps_steer=function(y,p) return y,p,delta_x,delta_z end},
+    xr={set_mode=noop,is_active=function()return immersive end},
+    save={read=function(k)return saved[k] end,write=function(k,v)saved[k]=v;return true end},
+    audio={play=function(id) played=id end},math={range=function()return 2435 end},
+    i18n={t=function(k)error("Untranslated label "..k)end}
+}
+TowerArt={build=noop,reset=noop,reveal=noop,update=noop,draw=noop,
+    ground=function()return -8 end,walkable=function(x,z)return math.abs(x)<30 and math.abs(z)<80 end,
+    landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,z=-33},specimen={x=-16,z=-59}}}
+local function key(k) pressed[k]=true;update(.03);pressed[k]=nil end
+local function mode(id)
+    ui.mode=id;ui.focus=1;ui.page=1
+    assert(ui.snapshot():find('"mode":"'..id..'"',1,true))
+end
+init();draw();assert(not ui.run and last_cam[2]==1.62);assert(not ui.choose(8))
+assert(ui.choose(-6));assert(ui.choose(-5));key("read_help");assert(ui.mode=="help");key("back")
+ui.x=3;ui.z=-2;ui.choose(-1);assert(ui.mode=="walk");ui.x=.15;ui.z=2
+key("interact");assert(ui.mode=="case");key("next");key("previous");key("confirm")
+assert(ui.mode=="price");ui.choose(1);assert(ui.mode=="oath");ui.choose(2);assert(ui.mode=="case")
+ui.choose(1);ui.choose(1);ui.choose(1);local s=assert(ui.run)
+assert(not s.outside and s.world.vow=="rescue");local birth_rev=s.rev
+mode("case");ui.choose(1);assert(ui.mode=="journal");ui.choose(-2)
+for _,id in ipairs({"window","hearth","pantry","bed","bench","folio","plate","spell","alchemy","samples","circle","door","help"}) do mode(id) end
+mode("window");ui.choose(1);assert(#s.notes>0 and s.rev>birth_rev)
+mode("hearth");ui.choose(1);ui.choose(2);assert(s.life.lit);update(.016);assert(played==2)
+mode("pantry");ui.choose(1)
+mode("bench");ui.choose(1);local elapsed=s.life.seconds
+for category=1,4 do ui.choose(category);assert(ui.mode=="parts");ui.snapshot();ui.choose(1) end
+assert(#s.spell==4 and s.life.seconds==elapsed);ui.choose(2);assert(#s.spell==3)
+mode("spell");ui.choose(4);ui.choose(1);ui.choose(1);assert(s.life.seconds>elapsed)
+mode("alchemy");ui.choose(1);ui.choose(1);assert(ui.mode=="alchemy");ui.choose(2)
+mode("circle");ui.choose(2);ui.snapshot();ui.choose(2);assert(s.circle[2]==World.glyphs[2]);ui.choose(4)
+mode("door");ui.choose(1);assert(s.outside and ui.mode=="walk")
+mode("walk");ui.yaw=0;ui.ray(0,0,0,-1);immersive=true;assert(ui.choose(-1));immersive=false
+assert(ui.mode=="entrance");ui.choose(-2);ui.camera();assert(last_cam[2]==-8+1.62)
+mode("bridge");mode("custodian");ui.choose(1);ui.choose(2);assert(ui.mode=="register")
+ui.snapshot();ui.choose(-2);ui.choose(3);mode("specimen");ui.choose(1)
+mode("entrance");ui.choose(1);assert(not s.outside and s.trip==1)
+key("journal");assert(ui.mode=="journal");local page=ui.page
+for i=1,8 do Practice.note(s,"observation","a"..i) end
+ui.choose(1);assert(ui.page>page);ui.snapshot();ui.choose(2);assert(ui.page==page)
+ui.choose(2);assert(ui.notice==Words["msg.saved"])
+mode("bed");ui.choose(3);assert(ui.mode=="folio");ui.choose(-2)
+mode("walk");ui.look(50,100);assert(ui.pitch==-80);ui.look(-50,-200);assert(ui.pitch==80)
+down.look_right=true;delta_x=1.1;update(.05);down.look_right=nil;assert(ui.x>1)
+delta_x=100;local x=ui.x;down.look_left=true;update(.05);down.look_left=nil;assert(ui.x==x);delta_x=0
+ui.choose(-3);local yaw=ui.yaw;ui.look(51,0);assert(ui.yaw==yaw)
+local old_write=eng.save.write;eng.save.write=function()return false end
+mode("hearth");ui.choose(1);assert(ui.notice==Words["msg.save_error"]);eng.save.write=old_write
+assert(Campaign.persist(s,eng.save));init();s=ui.run;assert(s and s.id and ui.mode=="walk")
+s.life.hydration=.000001;s.life.injury=10;mode("bed");ui.choose(1)
+assert(s.life.dead and ui.mode=="death");ui.snapshot();assert(not ui.choose(-2));ui.choose(1);assert(ui.run==nil)
+init();assert(ui.mode=="death");ui.choose(1);mode("walk");key("fire");ui.choose(2);ui.choose(1);ui.choose(1)
+s=ui.run;s.life.hydration=.000001;delta_x=1.1;delta_z=0;update(.05);assert(s.life.dead)

@@ -1,0 +1,81 @@
+-- MIT. Energy is measured in J, mass in kg, temperatures in degrees Celsius.
+Life = {}
+local specific_heat, latent_fusion, latent_vapour = 4180, 334000, 2256000
+local function clamp(x, lo, hi) return math.max(lo, math.min(hi, x)) end
+
+function Life.water(kg, degrees)
+    return {mass=kg, energy=kg * (latent_fusion + specific_heat * degrees), escaped=0}
+end
+
+function Life.temperature(pot)
+    if pot.mass <= 0 then return 0 end
+    return clamp((pot.energy / pot.mass - latent_fusion) / specific_heat, 0, 100)
+end
+
+function Life.liquid(pot)
+    return clamp(pot.energy / latent_fusion, 0, pot.mass)
+end
+
+function Life.heat(pot, joules)
+    if pot.mass <= 0 then return end
+    pot.energy = math.max(0, pot.energy + joules)
+    local boiling = latent_fusion + 100 * specific_heat
+    local lost = clamp((pot.energy - pot.mass * boiling) / latent_vapour, 0, pot.mass)
+    pot.escaped = pot.escaped + lost
+    pot.mass = pot.mass - lost
+    if lost > 0 then pot.energy = pot.mass * boiling end
+end
+
+function Life.start()
+    return {seconds=0, room=1, outdoor=-9, fuel=0, lit=false, draft=true,
+        pot=Life.water(0.25, 4), oats=false, cooked=false, meal=false, cooking=0,
+        hydration=0.72, nutrition=0.60, exposure=0, injury=0, dead=false,
+        ritual_seconds=0, charge=0, rival_seconds=0}
+end
+
+local function interval(body, dt, burning, outside, magical)
+    if dt <= 0 then return end
+    local rate = body.draft and 0.00034 or 0.00011
+    local power = burning and (rate * 16000000 * 0.32) or 0
+    local magic_power = magical and 200 or 0
+    body.fuel = math.max(0, body.fuel - (burning and rate * dt or 0))
+    if magical then
+        body.charge = math.max(0, body.charge - magic_power * dt)
+        body.ritual_seconds = math.max(0, body.ritual_seconds - dt)
+    end
+    local equilibrium = body.outdoor + (power * 0.82 + magic_power) / 38
+    body.room = equilibrium + (body.room - equilibrium) * math.exp(-38 * dt / 120000)
+    local before = Life.temperature(body.pot)
+    local incoming = power * 0.18
+    local loss = math.max(0, before - body.room) * 1.2
+    Life.heat(body.pot, (incoming - loss) * dt)
+    if body.oats and Life.temperature(body.pot) >= 80 then
+        body.cooking = body.cooking + dt
+        if body.cooking >= 45 then body.cooked = true end
+    end
+    body.hydration = math.max(0, body.hydration - dt / 96000)
+    body.nutrition = math.max(0, body.nutrition - dt / 150000)
+    local ambient = outside and body.outdoor or body.room
+    local cold = ambient < 3 and ((3 - ambient) / 12) or -0.9
+    body.exposure = clamp(body.exposure + cold * dt / 25000, 0, 1)
+    if body.injury > 0 and ambient > 6 and body.hydration > 0 then
+        body.injury = math.max(0, body.injury - dt)
+    end
+    body.seconds = body.seconds + dt
+    body.rival_seconds = body.rival_seconds + dt
+    if body.hydration <= 0 or body.nutrition <= 0 or body.exposure >= 1 then body.dead = true end
+end
+
+function Life.spend(body, seconds, outside)
+    local remaining = math.max(0, seconds)
+    while remaining > 0.00001 and not body.dead do
+        local burning = body.lit and body.fuel > 0.000001
+        local magical = body.ritual_seconds > 0.0001 and body.charge >= 0.1
+        local dt = math.min(remaining, 60)
+        if burning then dt = math.min(dt, body.fuel / (body.draft and 0.00034 or 0.00011)) end
+        if magical then dt = math.min(dt, body.ritual_seconds, body.charge / 200) end
+        interval(body, dt, burning, outside, magical)
+        if body.fuel <= 0.000001 then body.lit = false end
+        remaining = remaining - dt
+    end
+end

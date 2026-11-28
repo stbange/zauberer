@@ -1,25 +1,62 @@
-[Zauberer on GitHub Pages — planned playable build](https://stbange.github.io/zauberer/)
+[Zauberer on GitHub Pages](https://stbange.github.io/zauberer/)
 
 # Zauberer
 
-You wake in the highest room of a cold tower. Beyond the frost on the window lies a village whose history already touches yours. For now, the hearth is out, the water is cold and the instrument you need belongs to someone else.
+You wake in the highest room of a cold tower. The hearth is out, the water is cold, and the instrument you need belongs to someone in the valley. Your first act is to choose what you want power for, and what you will give up to obtain it. Then the shutters open on the world that choice helped create.
 
-Zauberer is a first-person game about mages racing for power in a medieval world. Its opening question is what you want that power for. Its daily question is what you can find out with the tools on your bench. Ordinary science carries across campaigns. Each new world gives each exact magical effect one discoverable procedure. A spell can warm a vessel in sight for seconds. Keeping a distant hearth warm all night is a different discovery.
+![Looking out of the mage’s winter tower towards the village](docs/winter-morning.jpg)
 
-## Design and implementation
+## The first morning
 
-The project is in design. The Pages link above is the destination for the first playable release.
+Choose a keepsake, commit to a vow, and make yourself breakfast. The handwritten folio and a copper plate offer different pieces of a working spell. Try it on the vessel at the bench. To pursue the still’s second distillation, walk down to the village, visit the glassmaker and bring the borrowed instrument back. Your journal keeps the order of your trials and their results. The procedures change with every campaign.
 
-- Read the opening, the magical arts and the proposed campaign rules in the [game and technical design](openspec/changes/establish-zauberer-campaign/design.md).
-- Follow the build order, dependencies and playable acceptance tests in the [implementation plan](openspec/changes/establish-zauberer-campaign/tasks.md).
-- Review the [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) and its [behaviour specifications](openspec/changes/establish-zauberer-campaign/specs).
+You can move with **WASD**, turn with the mouse or **Q/R**, and inspect a nearby object with **E**. Click an option or use the arrow keys and **Enter**. **J** opens the journal, **F2** opens the controls and **Esc** steps back. Touch devices show a thumb pad and an inspect button. Reading and choosing pause the campaign clock. Walking and committed actions advance the needs of your mage and the work of your rival.
 
-Validate the proposal from the repository root with OpenSpec 2.2.0.
+Campaigns save in the local device profile. Cold, thirst and hunger can kill the mage. Death ends that campaign. The current build covers the tower, its village, the first casting, alchemy and a hearth ritual. The six realms and personal vow endings are in the [implementation plan](openspec/changes/establish-zauberer-campaign/tasks.md).
+
+## Build and run
+
+Use a C11 compiler, CMake 3.20 or later and Git. A recursive clone includes the pinned SDL3/OpenGL engine. CMake fetches its platform dependencies when needed.
 
 ```sh
+git clone --branch main --recurse-submodules https://github.com/stbange/zauberer.git
+cd zauberer
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DENG_USE_LUAJIT=OFF
+cmake --build build --config Release --parallel
+cmake --install build --config Release --prefix "$PWD/dist/native"
+```
+
+Launch `zauberer` or `zauberer.exe` inside `dist/native`. The installed game finds its assets from any working directory. For a reproducible fresh campaign, pass `--seed 42 --profile PATH` and choose an empty profile directory.
+
+For the browser, activate Emscripten 7.0.1 and run the following from the repository root.
+
+```sh
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build-web --target zauberer --parallel
+python3 tools/package_web.py --build build-web --out dist/zauberer
+python3 -m http.server 3000 --directory dist
+```
+
+Open `http://localhost:3000/zauberer/`. The deployed game uses WebGL 2 and local browser storage. A compatible headset browser can request an immersive WebXR session.
+
+## Change the game
+
+The C host owns platform I/O, the native interface and the engine connection. The external Lua modules implement the campaign rules, experiments, interaction and scene. Their load order is in `game/scripts/modules.list`. English text lives in `game/locales/`, 3D objects and pixel art in `game/assets/`, and sound in `game/assets/audio/`. Restart the game after editing a distribution. The browser downloads the same files individually. [Upstream engine](https://github.com/stbange/engine)
+
+## Verify
+
+Run CTest against the configured native build. The coverage commands below use GCC/gcov and Lua 5.1 with its compiler. Both first-party languages have an independent 95% executable-line gate. The game tests run separately.
+
+```sh
+cmake -S . -B build-test -DZA_COVERAGE=ON -DENG_USE_LUAJIT=OFF
+cmake --build build-test --parallel
+python3 tools/c_coverage.py build-test --report artifacts/c-coverage.json
+python3 tools/lua_units.py --report artifacts/lua-coverage.json
+python3 tools/playtest.py build-test/zauberer
+python3 tests/browser_game.py --dist dist/zauberer
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```
 
-The target is C11, SDL3 and OpenGL with external Lua 5.1, running on Windows, Linux, macOS, the web and WebXR. Source and deployment use `main`. [Upstream engine](https://github.com/stbange/engine)
+The browser game tests use Python Playwright and Chromium. The native journey walks to the glassmaker and back with ordinary controls on two different seeds. [Game design](openspec/changes/establish-zauberer-campaign/design.md) · [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) · [Behaviour specifications](openspec/changes/establish-zauberer-campaign/specs)
 
-Original code uses MIT. Original visual art and audio use CC BY 4.0. [Code license](LICENSE) · [Art license](LICENSE-ART.md)
+Original code uses MIT. Original visual art, the screenshot and audio use CC BY 4.0. Third-party fonts retain their OFL notices. [Code license](LICENSE) · [Art license](LICENSE-ART.md) · [Art credits](game/assets/ART-CREDITS.md) · [Audio credits](game/assets/audio/CREDITS.md)

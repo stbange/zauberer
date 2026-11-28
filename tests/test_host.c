@@ -1,0 +1,121 @@
+#include "zauberer.h"
+#include <SDL3/SDL.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#ifndef _WIN32
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+#endif
+
+#define CHECK(x) do { if (!(x)) { fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); return 1; } } while (0)
+
+static bool write_file(const char *root, const char *name, const char *data) {
+    char path[4096];
+    snprintf(path, sizeof(path), "%s/%s", root, name);
+    return SDL_SaveFile(path, data, strlen(data));
+}
+
+static int test_profile(const char *root) {
+    char long_name[4200], lock_name[4096], occupied[4096];
+    memset(long_name, 'z', sizeof(long_name) - 1);
+    long_name[sizeof(long_name)-1] = 0;
+    CHECK(!za_profile_open(NULL) && !za_profile_open("") && !za_profile_open(long_name));
+    CHECK(za_profile_open(root) && !za_profile_open(root));
+    za_profile_close();
+    za_profile_close();
+    snprintf(occupied, sizeof(occupied), "%s/ordinary-file", root);
+    CHECK(write_file(root,"ordinary-file","occupied") && !za_profile_open(occupied));
+    snprintf(lock_name, sizeof(lock_name), "%s/.zauberer.lock", root);
+#ifndef _WIN32
+    int other = open(lock_name, O_RDWR);
+    CHECK(other >= 0 && flock(other, LOCK_EX | LOCK_NB) == 0);
+    CHECK(!za_profile_open(root));
+    CHECK(close(other) == 0);
+    CHECK(SDL_RemovePath(lock_name) && SDL_CreateDirectory(lock_name));
+    CHECK(!za_profile_open(root));
+    CHECK(SDL_RemovePath(lock_name));
+#endif
+    return 0;
+}
+
+static int test_runtime(const char *root, const char *repo) {
+    eng_runtime_cfg_t cfg = eng_runtime_default_cfg();
+    char dir[4096], engine_root[4096], error[512], reply[256];
+    snprintf(engine_root,sizeof(engine_root),"%s/engine",repo);
+    cfg.repo_root=engine_root; cfg.game_dir=root; cfg.headless=true;
+    cfg.width=640; cfg.height=360;
+    eng_runtime_t *rt=eng_runtime_create(&cfg);
+    CHECK(rt != NULL);
+    CHECK(!za_choose(1) && !*za_snapshot());
+    za_mute(1); za_ray(0,0,0,1); za_look(0,0); za_xr_size(0,-4); za_xr_step(0);
+    CHECK(!za_boot(rt,error,sizeof(error)));
+    snprintf(dir,sizeof(dir),"%s/locales",root); CHECK(SDL_CreateDirectory(dir));
+    snprintf(dir,sizeof(dir),"%s/scripts",root); CHECK(SDL_CreateDirectory(dir));
+    CHECK(write_file(root,"locales/en.json","[1]") && !za_boot(rt,error,sizeof(error)));
+    CHECK(write_file(root,"locales/en.json","{\"bad\":1}") && !za_boot(rt,error,sizeof(error)));
+    CHECK(write_file(root,"locales/en.json","{\"hello\":\"Tower\\n\\\"shelf\\\"\"}"));
+    CHECK(write_file(root,"locales/en-lore.json","{}") && !za_boot(rt,error,sizeof(error)));
+    CHECK(strstr(error,"modules.list"));
+    CHECK(write_file(root,"scripts/modules.list","# art\r\n\nscripts/unit.lua\r\n"));
+    CHECK(!za_boot(rt,error,sizeof(error)) && strstr(error,"unit.lua"));
+    CHECK(write_file(root,"scripts/unit.lua","function broken(") && !za_boot(rt,error,sizeof(error)));
+    CHECK(write_file(root,"scripts/unit.lua","Interface={look=function(x,y) seen=x+y end, ray=function(x,z,dx,dz) pointed=x+z+dx+dz end,"
+        "choose=function(i) return i==1 end,snapshot=function() return screen end}; screen='{}'"));
+    CHECK(write_file(root,"scripts/main.lua","function init() error('fixture init') end") && !za_boot(rt,error,sizeof(error)));
+    CHECK(write_file(root,"scripts/main.lua","function init() end function update(dt) ticks=(ticks or 0)+1 end function draw() end"));
+    CHECK(za_profile_open(root));
+    CHECK(za_boot(rt,error,sizeof(error)));
+    CHECK(eng_runtime_exec_lua(rt,"escaped","return Words.hello",reply,sizeof(reply)) && !strcmp(reply,"Tower\n\"shelf\""));
+    CHECK(za_choose(1) && !za_choose(2) && !za_choose(-9) && !za_choose(49));
+    za_look(NAN,0); za_look(4,8); za_ray(0,0,NAN,1); za_ray(2,3,4,5);
+    CHECK(eng_runtime_exec_lua(rt,"look and ray","return tostring(seen+pointed)",reply,sizeof(reply)) && !strcmp(reply,"26"));
+    za_mute(0); za_mute(1); za_xr_step(.02f); za_xr_step(NAN); za_xr_size(640,360);
+    CHECK(za_step(rt,.02f,error,sizeof(error)) && za_render(rt,error,sizeof(error)));
+    eng_xr_pose_t head = {0};
+    head.tracked=true; head.rot.w=1; head.pos.y=1.62f;
+    eng_xr_eye_t eyes[2] = {0}; eng_xr_hand_t hands[2] = {0};
+    eng_xr_submit_frame_state(eng_runtime_xr(rt),1,&head,eyes,hands);
+    CHECK(za_step(rt,.02f,error,sizeof(error)) && za_render(rt,error,sizeof(error)));
+    eng_xr_end_session(eng_runtime_xr(rt));
+    eng_ui_t *hud=eng_ui_create();
+    CHECK(hud);
+    za_help(hud,rt);
+    const char *documents[] = {"{}", "not-json",
+        "{\"panel\":true,\"place\":\"Tower\",\"title\":\"Still\",\"body\":\"Mass\\n0.5 kg\","
+        "\"options\":[\"Boil\",\"Mix\"],\"focus\":2,\"notice\":\"Measured\"}",
+        "{\"panel\":false,\"title\":\"Case\",\"options\":[\"Open\"]}"};
+    for (size_t i=0;i<sizeof(documents)/sizeof(documents[0]);i++) {
+        char set[1024]; snprintf(set,sizeof(set),"screen=[[%s]]",documents[i]);
+        CHECK(eng_runtime_exec_lua(rt,"screen fixture",set,error,sizeof(error)));
+        CHECK(!strcmp(za_snapshot(),documents[i]));
+        eng_ui_begin_frame(hud,1024,768,20,30,false,0);
+        za_hud_render(hud);
+    }
+    eng_ui_destroy(hud);
+    CHECK(eng_runtime_exec_lua(rt,"failing tick","update=function() error('bad tick') end",error,sizeof(error)));
+    za_xr_step(.01f);
+    while (eng_vfs_mount(eng_runtime_vfs(rt),root,0,false)) { }
+    CHECK(!za_boot(rt,error,sizeof(error)) && strstr(error,"mount"));
+    za_shutdown(rt);
+    CHECK(!*za_snapshot());
+    za_profile_close();
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    CHECK(argc==3);
+    SDL_Time now;
+    CHECK(SDL_GetCurrentTime(&now));
+    char root[4096];
+    snprintf(root,sizeof(root),"%s/%llu",argv[2],(unsigned long long)now);
+    CHECK(!test_profile(root) && !test_runtime(root,argv[1]));
+    char *explicit_args[]={"Zauberer","--profile",root,"--game",argv[1],"--repo-root",argv[1],"--seed","3","--version"};
+    CHECK(za_launch(10,explicit_args)==0);
+    CHECK(za_profile_open(root) && za_launch(10,explicit_args)!=0);
+    za_profile_close();
+    puts("Host, native controls, translated modules, profile locking and XR frames passed.");
+    return 0;
+}

@@ -1,0 +1,269 @@
+-- MIT. The authored room is independent of the campaign. Its shutters open
+-- onto the very same village and footbridge that the player visits on foot.
+TowerArt = {landmarks = {}}
+
+local atlas, fir_sprite, cube, liquid, drift
+local models, shutters = {}, {}
+local flames, flame_frame = {}, 1
+local outdoors, trees, buildings, trunks = {}, {}, {}, {}
+local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface
+local current_seed, last_fire
+
+local flat = {roughness = 0.86, cast_shadow = true}
+local glass = {color = {0.68, 0.86, 0.86, 0.34}, roughness = 0.11, cast_shadow = false}
+local metal = {metallic = 0.62, roughness = 0.32, cast_shadow = true}
+local water = {color = {0.23, 0.44, 0.49, 0.79}, roughness = 0.15, cast_shadow = false}
+
+local function entity(name, model, material, x, y, z, yaw, scale)
+    local id = eng.scene.spawn(name)
+    eng.scene.set_pos(id, x, y, z)
+    eng.scene.set_rot_deg(id, 0, yaw or 0, 0)
+    local s = scale or 1
+    eng.scene.set_scale(id, s, s, s)
+    eng.scene.set_mesh(id, model, material)
+    return id
+end
+
+local function model(name)
+    if not models[name] then
+        models[name] = eng.asset.load_mesh("assets/meshes/" .. name .. ".glb")
+        assert(models[name] > 0, "Missing scene mesh " .. name)
+    end
+    return models[name]
+end
+
+local function outside(name, mesh, material, x, y, z, yaw, scale)
+    local id = entity(name, mesh, material, x, y, z, yaw, scale)
+    outdoors[#outdoors + 1] = id
+    return id
+end
+
+local function alignment(angle)
+    eng.scene.set_rot_deg(shutters[1], 0, angle, 0)
+    eng.scene.set_rot_deg(shutters[2], 0, -angle, 0)
+end
+
+function TowerArt.reset()
+    for _, id in ipairs(outdoors) do eng.scene.despawn(id) end
+    outdoors, trees, buildings, trunks = {}, {}, {}, {}
+    TowerArt.landmarks = {}
+    current_seed = nil
+    alignment(0)
+    if chimney then eng.particles.set_rate(chimney, 0) end
+    eng.render.set_light(daylight, {color = {0.48, 0.73, 1.06}})
+    TowerArt.update(false, 0, 0)
+end
+
+function TowerArt.build()
+    if atlas then
+        TowerArt.reset()
+        return
+    end
+    atlas = eng.asset.load_texture("assets/textures/tower-atlas.png", true)
+    fir_sprite = eng.asset.load_texture("assets/textures/snow-fir.png", true)
+    assert(atlas > 0 and fir_sprite > 0, "Missing tower artwork")
+    for i = 1, 6 do
+        flames[i] = eng.asset.load_texture("assets/textures/flame-" .. i .. ".png", true)
+        assert(flames[i] > 0, "Missing hearth flame frame")
+    end
+    flat.tex, metal.tex = atlas, atlas
+    cube = eng.asset.box(1, 1, 1)
+    liquid = eng.asset.cylinder(1, 1, 1, 20)
+    drift = eng.asset.voxel_ascii({
+        "..777...\n.777777.\n77777777\n7777777.\n.77777..",
+        "........\n..777...\n.777777.\n..777...\n........",
+        "........\n........\n...777..\n........\n........"
+    }, 8, 3, 5, 0.16)
+
+    eng.render.set_retro({vertex_snap = 520, dither = true, color_bits = 6,
+        fog_density = 0.0030, fog_height = 11, fog_color = {0.42, 0.51, 0.59}, bloom = 0.10})
+    eng.render.set_sky_fx({reset = true, zenith = {0.16, 0.29, 0.46},
+        horizon = {0.76, 0.66, 0.57}, ground = {0.21, 0.26, 0.30},
+        sun_dir = {-0.37, -0.24, 0.90}, sun_color = {1.00, 0.78, 0.53},
+        sun_size = 0.033, sun_glow = 0.75, clouds = 0.33, cloud_speed = 0.006,
+        cloud_scale = 2.7, cloud_color = {0.71, 0.75, 0.78}})
+    eng.render.add_light({type = "dir", dir = {-0.39, -0.41, 0.82},
+        color = {2.60, 2.15, 1.77}, shadow = true})
+    daylight = eng.render.add_light({type = "point", pos = {0.05, 2.12, -3.29},
+        color = {0.48, 0.73, 1.06}, range = 6.2})
+    hearth_light = eng.render.add_light({type = "point", pos = {-3.03, 0.59, -0.70},
+        color = {0, 0, 0}, range = 7.3})
+    eng.render.add_light({type = "point", pos = {3.07, 1.43, -0.22},
+        color = {1.54, 0.80, 0.36}, range = 3.9})
+
+    for _, name in ipairs({"bedchamber", "furnishings", "laboratory", "study-details"}) do
+        entity(name, model(name), flat, 0, 0, 0)
+    end
+    entity("instrument_copper", model("instruments"), metal, 0, 0, 0)
+    entity("armillary", model("armillary"), metal, 0, 0, 0)
+    entity("receiver_glass", model("flasks"), glass, 0, 0, 0)
+    shutters[1] = entity("west_frosted_shutter", model("frost-shutter-left"), flat, -1.68, 0, -4.08)
+    shutters[2] = entity("east_frosted_shutter", model("frost-shutter-right"), flat, 1.68, 0, -4.08)
+    local wick = entity("bench_candle", liquid, {color = {0.78, 0.68, 0.46, 1}}, 3.25, 0.978, -0.22)
+    eng.scene.set_scale(wick, 0.042, 0.255, 0.042)
+    local gleam = entity("candle_flame", eng.asset.sphere(1, 5, 7),
+        {color = {0.99, 0.76, 0.34, 1}, emissive = {1.48, 0.78, 0.21}, cast_shadow = false},
+        3.25, 1.26, -0.22)
+    eng.scene.set_scale(gleam, 0.016, 0.040, 0.016)
+
+    flame = eng.fx.spawn(eng, "fire", -3.42, 0.31, -0.73, "world",
+        {rate = 0, speed = 0.62, life = 0.47, spread = 0.35, size_start = 0.23, size_end = 0.045})
+    smoke = eng.fx.spawn(eng, "smoke", -3.53, 0.60, -0.72, "world",
+        {rate = 0, speed = 0.49, life = 1.00, size_start = 0.15, size_end = 0.37})
+    sparks = eng.fx.spawn(eng, "sparks", -3.40, 0.34, -0.67, "world",
+        {rate = 0, speed = 1.02, life = 0.52, size_start = 0.030, size_end = 0.008})
+    TowerArt.reset()
+end
+
+local function landmark(x, y, z)
+    return {x = x, y = y, z = z}
+end
+
+local function building(name, shape, x, z, angle, scale, width, depth)
+    outside(name, model(shape), flat, x, -8, z, angle, scale)
+    local a = math.rad(angle)
+    buildings[#buildings + 1] = {x = x, z = z, w = width * scale * 0.5,
+        d = depth * scale * 0.5, c = math.cos(a), s = math.sin(a)}
+end
+
+function TowerArt.reveal(seed)
+    if current_seed == seed then return TowerArt.landmarks end
+    if current_seed then TowerArt.reset() end
+    current_seed = seed
+    local pick = World.stream(seed, 194)
+    alignment(92)
+    eng.render.set_light(daylight, {color = {1.18, 1.64, 1.98}})
+    outside("winter_valley", model("winter-valley"), flat, 0, 0, 0)
+    outside("tower_exterior", model("tower-exterior"), flat, 0, 0, 0)
+    outside("mountain_ridge", model("snow-ridge"), flat, pick(14) - 7, 0, -pick(5))
+    outside("river_footbridge", model("footbridge"), flat, -5, -8, -16.5)
+    local ice = outside("frozen_millstream", cube,
+        {color = {0.42, 0.59, 0.65, 1}, metallic = 0.30, roughness = 0.20},
+        0, -8.68, -16.5)
+    eng.scene.set_scale(ice, 120, 0.075, 5.02)
+
+    local gx, gz = 3.4 + pick(10) * 0.11, -33.6 - pick(10) * 0.21
+    building("glassmakers_workshop", "glassmakers-house", gx, gz, 0, 1, 4.65, 3.76)
+    outside("glassmaker", model("glassmaker"), flat, gx + 0.88, -8, gz + 2.46, -21)
+    if not chimney then
+        chimney = eng.fx.spawn(eng, "smoke", gx + 1.30, -3.47, gz - 0.75, "world",
+            {rate = 0, dir = {0.29, 1, -0.14}, speed = 0.79, spread = 0.18, life = 2.62,
+             size_start = 0.25, size_end = 0.86, color_start = {0.34, 0.37, 0.38, 0.35}})
+    end
+    eng.particles.set_pos(chimney, gx + 1.30, -3.47, gz - 0.75)
+    eng.particles.set_rate(chimney, 4)
+    local cottages = {{-4.5, -27, 25}, {6.2, -26.9, -48}, {-5.6, -35.8, 64}, {-5.8, -43.9, 48},
+        {7.3, -47.4, -75}, {-11.6, -34.6, 21}, {12.9, -36.1, 40}, {-13.4, -45, -53}, {11.9, -52.8, 22}}
+    for i, p in ipairs(cottages) do
+        building("snow_cottage_" .. i, "village-house", p[1] + (pick(13) - 7) * 0.14,
+            p[2] + (pick(11) - 6) * 0.19, p[3] + pick(33) - 17, 0.83 + pick(20) * 0.013, 4.03, 3.19)
+    end
+    building("stream_mill", "watermill", -11.8, -20.5, 29, 1, 4.0, 4.3)
+    outside("kitchen_croft", model("winter-croft"), flat, 13.6, -8, -24.1, -10)
+    outside("herb_croft", model("winter-croft"), flat, -11.3, -8, -53.9, 8)
+    local chapel_x, chapel_z = 2.2 + pick(10) * 0.20, -43.4 - pick(8) * 0.19
+    building("village_chapel", "village-chapel", chapel_x, chapel_z, 6, 1, 3.0, 4.3)
+    local hx, hz = -4.4 - pick(12) * 0.16, -58.1 - pick(9) * 0.21
+    outside("field_specimen", model("specimen-shrine"), flat, hx, -8, hz)
+
+    for i = 1, 25 do
+        local side = i % 2 == 0 and -1 or 1
+        local x = side * (13 + pick(170) * 0.14)
+        local z = -4.5 - pick(53)
+        if z > -14 or z < -19 then
+            outside("scots_fir_" .. i, model("winter-fir"), flat, x, -8, z,
+                pick(360), 0.74 + pick(36) * 0.018)
+            trunks[#trunks + 1] = {x, z}
+        end
+    end
+    for _, p in ipairs({{-9.4,-12.2}, {8.8,-13.0}, {10.5,-12.2}, {-15.3,-23.2}, {8.0,-55.2}}) do
+        trunks[#trunks + 1] = p
+    end
+    for i = 1, 60 do
+        local h = 4 + pick(30) * 0.13
+        trees[i] = {x = (pick(220) - 110) * 0.75, y = -8,
+            z = -68 - pick(12), w = h * 0.65, h = h}
+    end
+    for i = 1, 12 do
+        local z = i % 2 == 0 and -13 or -20.3
+        outside("voxel_snowbank_" .. i, drift, {roughness = 0.96},
+            (i - 6) * 4.25 + pick(4) * 0.19, -8, z, pick(20) - 10)
+    end
+    TowerArt.landmarks = {entrance = landmark(0, -8, 5.9), bridge = landmark(-5, -7.67, -16.5),
+        custodian = landmark(gx + 0.88, -8, gz + 2.46), specimen = landmark(hx, -8, hz + 0.24),
+        chapel = landmark(chapel_x, -8, chapel_z), village = landmark(0, -8, -33)}
+    return TowerArt.landmarks
+end
+
+function TowerArt.ground(x, z)
+    if math.abs(x + 5) <= 1.16 and math.abs(z + 16.5) < 3.98 then
+        return -7.815 + 0.15 * math.max(0, math.cos((z + 16.5) * math.pi / 7.62))
+    end
+    if z > -19 and z < -14 then return -8.64 end
+    return -8
+end
+
+local room_props = {
+    {-3.53, -0.70, 0.59, 1.05}, {3.18, -1.31, 0.56, 1.36},
+    {-3.19, 2.31, 0.54, 0.70}, {2.46, 2.35, 0.75, 1.16}, {0, 1.0, 0.37, 0.24},
+    {-2.67, -3.57, 0.63, 0.29}, {-1.18, -3.65, 0.40, 0.29}, {1.18, -3.65, 0.40, 0.29}
+}
+
+function TowerArt.walkable(x, z, is_outside, radius)
+    local margin = radius or 0.20
+    if not is_outside then
+        if math.abs(x) > 3.9 - margin or math.abs(z) > 3.84 - margin then return false end
+        for _, p in ipairs(room_props) do
+            if math.abs(x-p[1]) < p[3]+margin and math.abs(z-p[2]) < p[4]+margin then return false end
+        end
+        return true
+    end
+    if math.abs(x) > 48 or z < -70 or z > 15 then return false end
+    if math.abs(x) < 4.52 + margin and math.abs(z) < 4.55 + margin then return false end
+    if z > -19.3 and z < -13.8 and math.abs(x+5) > 1.04-margin then return false end
+    for _, p in ipairs(trunks) do
+        if (x-p[1])^2 + (z-p[2])^2 < (0.16+margin)^2 then return false end
+    end
+    for _, b in ipairs(buildings) do
+        local dx, dz = x-b.x, z-b.z
+        if math.abs(b.c*dx - b.s*dz) < b.w+margin and math.abs(b.s*dx + b.c*dz) < b.d+margin then
+            return false
+        end
+    end
+    return true
+end
+
+function TowerArt.update(lit, time, water_fraction)
+    if last_fire ~= lit then
+        eng.particles.set_rate(flame, lit and 27 or 0)
+        eng.particles.set_rate(smoke, lit and 8 or 0)
+        eng.particles.set_rate(sparks, lit and 5 or 0)
+        last_fire = lit
+    end
+    local flicker = lit and 1.0 + 0.085 * math.sin(time * 9.3) + 0.057 * math.sin(time * 14.8) or 0
+    flame_frame = math.floor(time * 9) % 6 + 1
+    eng.render.set_light(hearth_light, {color = {3.9*flicker, 1.61*flicker, 0.47*flicker}})
+    local level = math.max(0, math.min(1, water_fraction or 0))
+    if level > 0 then
+        local height = 0.572 + 0.225*level
+        if not pot_surface then
+            pot_surface = entity("hearth_water", liquid, water, -3.48, height, -0.73)
+        end
+        eng.scene.set_pos(pot_surface, -3.48, height, -0.73)
+        local radius = 0.13 + 0.064*level
+        eng.scene.set_scale(pot_surface, radius, 0.010, radius)
+    elseif pot_surface then
+        eng.scene.despawn(pot_surface)
+        pot_surface = nil
+    end
+end
+
+function TowerArt.draw()
+    if last_fire then
+        eng.render.draw_sprite(-3.43, 0.30, -0.84, 0.61, 0.62, flames[flame_frame], 1, 0.66, 0.43, 0, true)
+        eng.render.draw_sprite(-3.44, 0.29, -0.55, 0.42, 0.47, flames[(flame_frame + 2) % 6 + 1], 1, 0.58, 0.39, 0, true)
+    end
+    for _, tree in ipairs(trees) do
+        eng.render.draw_sprite(tree.x, tree.y, tree.z, tree.w, tree.h, fir_sprite)
+    end
+end

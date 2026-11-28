@@ -1,0 +1,8 @@
+scripts/codec.lua
+scripts/world.lua
+scripts/life.lua
+scripts/practice.lua
+scripts/campaign.lua
+scripts/notebook.lua
+scripts/tower_art.lua
+scripts/interface.lua

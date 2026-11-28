@@ -1,0 +1,190 @@
+/* MIT. Browser controls send the same numbered choices as the native HUD. */
+"use strict";
+const byId = id => document.getElementById(id);
+const canvas = byId("canvas");
+const coarse = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+if (coarse) document.body.classList.add("touch");
+let language = {}, ready = false, current = null, previous = "", flushChain = Promise.resolve();
+let failure = false, muted = false;
+const word = key => language[key] || key;
+const game = (name, type, types, args) => Module.ccall(name,type,types,args);
+
+function report(message) {
+    failure = true;
+    byId("loading").hidden = false;
+    byId("load-label").textContent = message;
+    byId("progress").hidden = true;
+    byId("retry").hidden = false;
+}
+byId("retry").onclick = () => location.reload();
+
+function command(index) {
+    if (!ready || failure) return false;
+    const changed = Boolean(Module._za_choose(index));
+    refresh();
+    return changed;
+}
+function setButtons(container, labels, focus) {
+    const signature = JSON.stringify(labels);
+    if (container.dataset.labels !== signature) {
+        container.replaceChildren();
+        labels.forEach((label,i) => {
+            const button = document.createElement("button");
+            button.type = "button"; button.textContent = label;
+            button.addEventListener("click", () => command(i + 1));
+            container.append(button);
+        });
+        container.dataset.labels = signature;
+    }
+    Array.from(container.children).forEach((b,i) => b.classList.toggle("active",i+1===focus));
+}
+function refresh() {
+    if (!ready) return;
+    const text = Module.UTF8ToString(Module._za_snapshot());
+    if (!text || text === previous) return;
+    const s = JSON.parse(text);
+    previous = text; current = s;
+    byId("hint").textContent = s.hint && coarse ? word("help.touch") : s.hint;
+    byId("folio").hidden = !s.panel;
+    byId("field").hidden = s.panel;
+    byId("reticle").hidden = s.panel;
+    byId("touch-use").hidden = !coarse || s.panel || !s.options.length;
+    byId("journal").hidden = !s.alive;
+    byId("help").hidden = s.mode === "death";
+    byId("back").hidden = s.mode === "death";
+    document.body.classList.toggle("walk",!s.panel);
+    byId("place").textContent = byId("field-place").textContent = s.place;
+    byId("title").textContent = byId("field-title").textContent = s.title;
+    byId("body").textContent = s.body;
+    byId("status").textContent = s.status; byId("notice").textContent = s.notice;
+    setButtons(byId("choices"),s.panel?s.options:[],s.focus);
+    setButtons(byId("field-choices"),s.panel?[]:s.options,0);
+    if (s.panel && document.pointerLockElement === canvas) document.exitPointerLock();
+}
+byId("journal").onclick = () => command(-3);
+byId("help").onclick = () => command(-4);
+byId("back").onclick = () => command(-2);
+byId("touch-use").onclick = () => command(-1);
+byId("credits").onclick = () => byId("credits-dialog").showModal();
+byId("sound").onclick = () => {
+    if (!ready) return;
+    muted = !muted; Module._za_mute(muted ? 1 : 0);
+    byId("sound").setAttribute("aria-pressed", String(!muted));
+    byId("sound").textContent = word(muted?"web.unmute":"web.sound");
+};
+document.addEventListener("pointerlockchange", () => {
+    if (ready) Module._eng_web_set_mouse_lock_state(document.pointerLockElement===canvas?1:0);
+});
+canvas.addEventListener("click", () => {
+    canvas.focus();
+    if (!coarse && current && !current.panel && !document.pointerLockElement)
+        Promise.resolve(canvas.requestPointerLock?.()).catch(()=>{});
+});
+function held(direction,down) {
+    if (ready) game("eng_web_inject_action",null,["string","number"],[direction,down?1:0]);
+}
+const pad=byId("touchpad"), knob=pad.querySelector("i");
+let pointer=null;
+function movePad(event) {
+    if(event.pointerId!==pointer) return;
+    const r=pad.getBoundingClientRect();
+    const x=Math.max(-1,Math.min(1,(event.clientX-r.left-r.width/2)/(r.width/2)));
+    const y=Math.max(-1,Math.min(1,(event.clientY-r.top-r.height/2)/(r.height/2)));
+    knob.style.transform="translate("+x*95+"%,"+y*95+"%)";
+    held("left",x<-.23);held("right",x>.23);held("up",y<-.23);held("down",y>.23);
+}
+function releasePad() {
+    pointer=null; knob.style.transform="";
+    ["left","right","up","down"].forEach(v=>held(v,false));
+}
+pad.onpointerdown=e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);movePad(e)};
+pad.onpointermove=movePad;pad.onpointerup=releasePad;pad.onpointercancel=releasePad;
+window.addEventListener("blur",releasePad);
+let touchLook=null;
+canvas.addEventListener("pointerdown",e=>{
+    if(coarse && current && !current.panel) {touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}
+});
+canvas.addEventListener("pointermove",e=>{
+    if(touchLook && touchLook.id===e.pointerId) {
+        Module._za_look((e.clientX-touchLook.x)*.19,(e.clientY-touchLook.y)*.19);
+        touchLook.x=e.clientX;touchLook.y=e.clientY;
+    }
+});
+canvas.addEventListener("pointerup",()=>touchLook=null);
+canvas.addEventListener("pointercancel",()=>touchLook=null);
+
+async function fetchOK(relative) {
+    const response = await fetch(relative,{cache:"no-cache"});
+    if(!response.ok) throw new Error(relative+" ("+response.status+")");
+    return response;
+}
+async function loadFiles() {
+    const manifest=await (await fetchOK("manifest.json")).json();
+    let cursor=0, done=0;
+    await Promise.all(Array.from({length:8},async()=>{
+        while(cursor<manifest.files.length) {
+            const path=manifest.files[cursor++];
+            const data=new Uint8Array(await (await fetchOK(path)).arrayBuffer());
+            Module.FS.mkdirTree("/"+path.slice(0,path.lastIndexOf("/")));
+            Module.FS.writeFile("/"+path,data);
+            byId("progress").value=++done/manifest.files.length;
+        }
+    }));
+}
+async function mountProfile() {
+    const fs=Module.FS;
+    fs.mkdirTree("/profile");
+    fs.mount(Module.IDBFS,{},"/profile");
+    const sync=fs.syncfs.bind(fs);
+    await new Promise((resolve,reject)=>sync(true,err=>err?reject(err):resolve()));
+    const persist = populate => new Promise((resolve,reject)=>sync(populate,err=>err?reject(err):resolve()));
+    // Coalesce requests and serialize IDBFS transactions. A terminal record is
+    // also persisted synchronously so an immediate closed tab cannot resurrect it.
+    const graveKey="zauberer.ended";
+    fs.mkdirTree("/profile/saves");
+    const markers=JSON.parse(localStorage.getItem(graveKey)||"{}");
+    for (const [name,bytes] of Object.entries(markers))
+        if(/^ended_[0-9_]+\.engb$/.test(name)) fs.writeFile("/profile/saves/"+name,Uint8Array.from(bytes));
+    fs.syncfs=(populate,callback)=>{
+        if(typeof populate==="function"){callback=populate;populate=false}
+        try {
+            let changed=false;
+            for(const name of fs.readdir("/profile/saves")){
+                if(/^ended_[0-9_]+\.engb$/.test(name)&&!markers[name]){
+                    markers[name]=Array.from(fs.readFile("/profile/saves/"+name));changed=true;
+                }
+            }
+            if(changed)localStorage.setItem(graveKey,JSON.stringify(markers));
+        } catch(err){report(word("web.storage"));if(callback)callback(err);return}
+        flushChain=flushChain.then(()=>persist(Boolean(populate)));
+        flushChain.then(()=>callback?.(null),err=>{report(word("web.storage"));callback?.(err)});
+    };
+}
+async function boot() {
+    try {
+        language=await (await fetchOK("game/locales/en.json")).json();
+        document.querySelectorAll("[data-key]").forEach(el=>el.textContent=word(el.dataset.key));
+        byId("load-label").textContent=word("web.loading");
+        if(!navigator.locks) throw new Error(word("web.storage"));
+        await navigator.locks.request("zauberer.profile",{ifAvailable:true},async lock=>{
+            if(!lock){report(word("web.locked"));return}
+            await loadFiles();
+            await mountProfile();
+            const h=Math.min(420,Math.max(270,Math.round(innerHeight*.55)));
+            const w=Math.round(h*innerWidth/innerHeight);
+            canvas.width=w;canvas.height=h;
+            Module.callMain(["--repo-root","/","--game","/game","--profile","/profile","--width",String(w),"--height",String(h)]);
+            ready=true;refresh();
+            if(!current)throw new Error("The game runtime did not reach its first frame.");
+            byId("loading").hidden=true;canvas.focus();
+            setInterval(refresh,110);
+            window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,command,held});
+            await new Promise(resolve=>window.addEventListener("pagehide",resolve,{once:true}));
+        });
+    } catch(error){console.error(error);report(error.message)}
+}
+var Module={canvas,noInitialRun:true,
+    print:message=>console.log("[Zauberer]",message),
+    printErr:message=>console.warn("[Zauberer]",message),
+    onRuntimeInitialized:boot,
+    onAbort:reason=>report(String(reason))};

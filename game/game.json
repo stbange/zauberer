@@ -1,0 +1,7 @@
+{
+  "id":"zauberer", "title":"Zauberer", "genre":"first-person",
+  "description":"Wake in a winter tower, discover its laws of magic and decide what power is worth.",
+  "engine_version":"0.2.0", "entry_script":"scripts/main.lua", "initial_scene":"scenes/main.json",
+  "pipeline":"forward", "touch_preset":"dual_stick", "xr_mode":"first_person", "default_locale":"en",
+  "retro":{"vertex_snap":0,"nearest_textures":true,"dither_bayer":true,"color_bits":6,"fog_density":0.008}
+}

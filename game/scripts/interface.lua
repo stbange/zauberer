@@ -1,0 +1,394 @@
+-- MIT. One action list drives native, touch, keyboard and XR interfaces.
+Interface = {}
+local ui = Interface
+local function t(key) return Words[key] or eng.i18n.t(key) end
+local function fmt(key, ...) return string.format(t(key), ...) end
+local function part(key) return t("part." .. key) end
+local function notify(key) ui.notice = t("msg." .. key) end
+local function menu(id)
+    ui.mode, ui.focus, ui.page = id, 1, 1
+    eng.input.set_mouse_lock(id == "walk")
+end
+
+local function commit()
+    if not ui.run then return true end
+    local ok, why = Campaign.persist(ui.run, eng.save)
+    if not ok then notify(why) end
+    return ok
+end
+
+local sound_for = {new_flame="light_hearth",poured="pour_water",drunk="pour_water",
+    weighed="glass_set_down",swapped="glass_set_down",borrowed="glass_set_down",
+    blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance"}
+local function act(name,value)
+    local s = ui.run
+    local message, seconds = Campaign.act(s,name,value)
+    notify(message)
+    local sound = sound_for[message]
+    if sound and Sounds[sound] then eng.audio.play(Sounds[sound]) end
+    if seconds > 0 then commit() end
+    if s.life.dead then menu("death") end
+end
+
+local points = {
+    {"case",0,1.0}, {"window",0,-3.75}, {"hearth",-3.2,-0.7},
+    {"bench",3.04,-1.30}, {"pantry",-2.60,2.25}, {"bed",2.45,2.30}, {"door",0,3.78}
+}
+local function target()
+    local candidates = points
+    if ui.run and ui.run.outside then
+        candidates = {}
+        for _, id in ipairs({"entrance","bridge","custodian","specimen"}) do
+            local p = TowerArt.landmarks[id]
+            candidates[#candidates+1] = {id,p.x,p.z}
+        end
+    end
+    local fx,fz = -math.sin(math.rad(ui.yaw)), -math.cos(math.rad(ui.yaw))
+    local ox,oz=ui.x,ui.z
+    if ui.point and eng.xr.is_active() then
+        ox,oz,fx,fz=unpack(ui.point)
+    end
+    local best, score = nil, -10
+    for _, p in ipairs(candidates) do
+        local dx,dz = p[2]-ox, p[3]-oz
+        local d = math.sqrt(dx*dx+dz*dz)
+        local angle = d < 0.05 and 1 or (dx*fx+dz*fz)/d
+        if d < 2.15 and (angle > 0.29 or d < 0.67) then
+            local worth = angle - d*0.28
+            if worth > score then best, score = p[1],worth end
+        end
+    end
+    if not ui.run and best ~= "case" then return nil end
+    return best
+end
+
+local function travel(outside)
+    local s = ui.run
+    s.outside = outside
+    if outside then
+        s.trip = s.trip + 1
+        ui.x,ui.z,ui.yaw = TowerArt.landmarks.entrance.x,TowerArt.landmarks.entrance.z,75
+    else ui.x,ui.z,ui.yaw = 0,2.95,0 end
+    ui.pitch = -3
+    s.x,s.z,s.yaw,s.pitch = ui.x,ui.z,ui.yaw,ui.pitch
+    Campaign.spend(s,180)
+    commit()
+    menu(s.life.dead and "death" or "walk")
+end
+
+local function interact()
+    local id = target()
+    if id then menu(id) end
+end
+
+local menus = {}
+local function button(text,fn) return {text=text,fn=fn} end
+local function link(id,label) return button(t(label or "loc."..id),function() menu(id) end) end
+local function action(id,label,value) return button(t(label or "do."..id),function() act(id,value) end) end
+local function append(list,item) list[#list+1]=item end
+local function seq_text(s)
+    local words={}
+    for i,item in ipairs(s.spell) do words[i]=part(item.value) end
+    return #words>0 and table.concat(words," / ") or t("spell.blank")
+end
+local function progress(body)
+    return fmt("status.reading",math.floor(body.seconds/86400)+1,
+        math.floor((body.seconds/3600+7)%24),math.floor(body.seconds/60)%60,body.room)
+end
+
+function menus.walk()
+    local p=target()
+    local opts={}
+    if p then append(opts,button(t("open."..p),interact)) end
+    return p and t("loc."..p) or t("loc.walk"),"",opts
+end
+
+function menus.case()
+    if ui.run then
+        return t("loc.case"),t("vow."..ui.run.world.vow..".promise"),{link("journal")}
+    end
+    local opts={}
+    for _,v in ipairs(World.vows) do
+        local vow=v
+        append(opts,button(t("vow."..vow..".token"),function() ui.vow=vow; menu("price") end))
+    end
+    return t("loc.case"),t("case.body"),opts
+end
+
+function menus.price()
+    local opts={}
+    for _,v in ipairs(World.prices) do
+        local price=v
+        append(opts,button(t("price."..price..".name"),function() ui.price=price; menu("oath") end))
+    end
+    return t("vow."..ui.vow..".name"),t("vow."..ui.vow..".memory"),opts
+end
+
+function menus.oath()
+    return t("oath.title"),t("vow."..ui.vow..".promise").."\n"..t("price."..ui.price..".line"),{
+        button(t("do.vow"),function()
+            local seed=math.floor(eng.math.range(1,1000000000))
+            ui.run=Campaign.birth(seed,ui.vow,ui.price,eng.save)
+            ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
+            TowerArt.reveal(ui.run.world.scenery)
+            notify("vow"); commit(); menu("walk")
+        end),link("case","do.reconsider")}
+end
+
+function menus.window()
+    local s=ui.run
+    local village=t("place."..s.world.village)
+    return village,Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
+        {button(t("do.observe"),function() Practice.note(s,"observation",village); Campaign.spend(s,60); commit(); notify("observed") end)}
+end
+
+function menus.hearth()
+    local b=ui.run.life
+    return t("loc.hearth"),fmt("hearth.body",b.fuel,ui.run.stock.wood,
+        t(b.lit and "flame" or "embers"),t(b.draft and "open" or "closed")),
+        {action("wood"),action("light"),action("draft"),action("wait")}
+end
+
+function menus.pantry()
+    local s,b=ui.run,ui.run.life
+    return t("loc.pantry"),fmt("pantry.body",Life.temperature(b.pot),b.pot.mass,s.stock.water,
+        t(b.cooked and "cooked" or b.oats and "simmer" or "plain")),
+        {action("water"),action("snow"),action("grain"),action("wait"),action("eat"),action("drink")}
+end
+
+function menus.bed()
+    local b=ui.run.life
+    return t("loc.bed"),fmt("bed.body",b.hydration*100,b.nutrition*100,b.exposure*100,
+        math.ceil(b.injury/3600)),{action("sleep"),action("wait"),link("folio")}
+end
+
+function menus.bench()
+    local s=ui.run
+    return t("loc.bench"),fmt("bench.body",Life.temperature(s.kettle),s.life.charge/1000),
+        {link("spell"),link("alchemy"),link("circle"),link("plate"),link("folio"),action("cover"),action("charge"),action("use_distillate")}
+end
+
+function menus.folio()
+    return t("loc.folio"),t("folio.body").."\n\n"..Notebook.cast_clue(ui.run,t,false),{}
+end
+
+function menus.plate()
+    return t("loc.plate"),Notebook.cast_clue(ui.run,t,true),{}
+end
+
+function menus.spell()
+    local s, opts=ui.run,{}
+    if #s.spell<4 then
+        for _,c in ipairs(World.classes) do
+            local class=c
+            append(opts,button(t("class."..class),function() ui.class=class; menu("parts") end))
+        end
+    end
+    append(opts,action("cast"))
+    if #s.spell>0 then append(opts,button(t("do.undo"),function() table.remove(s.spell); commit() end)) end
+    return t("loc.spell"),fmt("spell.body",seq_text(s),t(s.covered and "hidden" or "visible")),opts
+end
+
+function menus.parts()
+    local choices={word=World.words,gesture=World.gestures,focus=World.patterns,ingredient=World.materials}
+    local opts={}
+    for _,v in ipairs(choices[ui.class]) do
+        local component=v
+        append(opts,button(part(component),function()
+            append(ui.run.spell,{class=ui.class,value=component}); commit(); menu("spell")
+        end))
+    end
+    return t("class."..ui.class),seq_text(ui.run),opts
+end
+
+function menus.alchemy()
+    local s,b=ui.run,ui.run.batch
+    local opts={link("samples"),action("prime"),action("connect"),action("collect"),action("swap"),
+        action("mix","do.mix1",1),action("mix","do.mix2",2),action("shake"),action("redistil"),action("clean")}
+    return t("loc.alchemy"),fmt("alchemy.body",b.mass*1000,b.collected[1]*1000,b.collected[2]*1000,
+        b.receiver,b.turns,t(s.connected and "connected" or "disconnected")),opts
+end
+
+function menus.samples()
+    local opts={}
+    for _,m in ipairs(World.materials) do
+        for _,fine in ipairs({false,true}) do
+            local material,high=m,fine
+            local k=high and material.."_fine" or material
+            append(opts,button(fmt("sample.label",part(material),t(high and "fine" or "common"),ui.run.stock[k]),
+                function() act("sample",{material=material,high=high}); menu("alchemy") end))
+        end
+    end
+    return t("loc.samples"),t("samples.body"),opts
+end
+
+function menus.circle()
+    local s,opts=ui.run,{}
+    for i=1,3 do
+        local socket=i
+        local glyph=s.circle[i]
+        append(opts,button(fmt("circle.socket",i,glyph=="" and t("blank") or part(glyph)),
+            function() ui.socket=socket; menu("glyphs") end))
+    end
+    append(opts,button(fmt("circle.bearing",t("bearing."..s.facing)),function() s.facing=s.facing%4+1; commit() end))
+    append(opts,action("ritual"))
+    return t("loc.circle"),t("circle.body"),opts
+end
+
+function menus.glyphs()
+    local opts={}
+    for _,v in ipairs(World.glyphs) do
+        local glyph=v
+        append(opts,button(part(glyph),function() ui.run.circle[ui.socket]=glyph; commit(); menu("circle") end))
+    end
+    return t("loc.glyphs"),fmt("circle.place",ui.socket),opts
+end
+
+function menus.door() return t("loc.door"),t("door.body"),{button(t("do.depart"),function() travel(true) end)} end
+function menus.entrance() return t("loc.entrance"),t("entrance.body"),{button(t("do.return"),function() travel(false) end)} end
+function menus.bridge() return t("loc.bridge"),t("village.road"),{} end
+function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather")} end
+function menus.custodian()
+    local s=ui.run
+    return t("person."..s.world.witness),t("village.keeper").."\n"..t("village.ledger"),
+        {action("borrow"),link("register"),action("trade")}
+end
+
+function menus.register()
+    return t("loc.register"),Notebook.still_clue(ui.run,t).."\n\n"..Notebook.circle_clue(ui.run,t),{}
+end
+
+function menus.journal()
+    local s=ui.run
+    local entries={t("vow."..s.world.vow..".promise"), Notebook.history(s,t)}
+    for i=#s.notes,1,-1 do
+        local entry=s.notes[i]
+        append(entries,fmt("note.line",math.floor(entry.seconds/86400)+1,t("msg."..entry.kind),Notebook.reading(entry,t)))
+    end
+    local per_page=3
+    local last=math.max(1,math.ceil(#entries/per_page))
+    ui.page=math.min(last,ui.page)
+    local lines={}
+    for i=(ui.page-1)*per_page+1,math.min(ui.page*per_page,#entries) do append(lines,entries[i]) end
+    local opts={}
+    if ui.page<last then append(opts,button(t("do.nextpage"),function() ui.page=ui.page+1 end)) end
+    if ui.page>1 then append(opts,button(t("do.prevpage"),function() ui.page=ui.page-1 end)) end
+    append(opts,button(t("do.save"),function() if commit() then notify("saved") end end))
+    return t("loc.journal"),table.concat(lines,"\n\n"),opts
+end
+
+function menus.help() return t("loc.help"),t("help.body"),{} end
+function menus.death()
+    return t("death.title"),t("death.body"),{button(t("do.rebegin"),function()
+        ui.run=nil; ui.vow=nil; ui.price=nil
+        ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
+        TowerArt.reset(); ui.notice=""; menu("walk")
+    end)}
+end
+
+local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
+    samples="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian"}
+
+function ui.choose(index)
+    if index==-2 then
+        if ui.mode=="death" then return false end
+        menu(back_to[ui.mode] or "walk"); return true
+    end
+    if index==-3 and ui.run and not ui.run.life.dead then menu("journal"); return true end
+    if index==-4 and ui.mode~="death" then menu("help"); return true end
+    if index==-1 and ui.mode=="walk" then interact(); return true end
+    local _,_,opts=menus[ui.mode]()
+    if index==-5 or index==-6 then
+        if #opts>0 then ui.focus=(ui.focus-1+(index==-6 and 1 or -1))%#opts+1 end
+        return true
+    end
+    if index==-7 then index=ui.focus end
+    if index<1 or not opts[index] then return false end
+    ui.notice=""; opts[index].fn()
+    return true
+end
+
+function ui.snapshot()
+    local title,body,items=menus[ui.mode]()
+    local labels={}
+    for i,item in ipairs(items) do labels[i]=item.text end
+    local s=ui.run
+    local place=s and (s.outside and t("place."..s.world.village) or t("tower")) or t("bedchamber")
+    return Codec.json({mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,
+        options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s.life) or t("dawn"),
+        alive=s and not s.life.dead or false, fire=s and s.life.lit or false,
+        hint=not s and t("help.start") or "",revision=s and s.rev or 0})
+end
+
+function ui.init()
+    ui.run=Campaign.resume(eng.save)
+    ui.notice=""; ui.elapsed=0; ui.footsteps=0; ui.wind=0; ui.crackle=0
+    local s=ui.run
+    ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
+    TowerArt.build()
+    if s and not s.life.dead then
+        TowerArt.reveal(s.world.scenery)
+        ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
+    end
+    menu(s and s.life.dead and "death" or "walk")
+    eng.xr.set_mode("first_person")
+    ui.camera()
+end
+
+function ui.camera()
+    local s=ui.run
+    local floor=(s and s.outside) and TowerArt.ground(ui.x,ui.z) or 0
+    eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,0)
+end
+
+function ui.look(dx,dy)
+    if ui.mode~="walk" then return end
+    ui.yaw=ui.yaw-dx
+    ui.pitch=math.max(-80,math.min(80,ui.pitch-dy))
+end
+
+function ui.ray(x,z,dx,dz)
+    local c,s=math.cos(math.rad(ui.yaw)),math.sin(math.rad(ui.yaw))
+    local length=math.max(0.001,math.sqrt(dx*dx+dz*dz))
+    ui.point={ui.x+c*x+s*z,ui.z-s*x+c*z,(c*dx+s*dz)/length,(-s*dx+c*dz)/length}
+end
+
+function ui.update(dt)
+    ui.elapsed=ui.elapsed+dt
+    local s=ui.run
+    if eng.input.pressed("back") then ui.choose(-2)
+    elseif eng.input.pressed("read_help") then ui.choose(-4)
+    elseif eng.input.pressed("journal") then ui.choose(-3)
+    elseif ui.mode=="walk" then
+        if eng.input.pressed("interact") or eng.input.pressed("fire") then ui.choose(-1) end
+        if ui.mode=="walk" then
+            local turn=(eng.input.down("look_left") and 1 or 0)-(eng.input.down("look_right") and 1 or 0)
+            ui.yaw=ui.yaw+turn*dt*75
+            local speed=(s and s.life.injury>0) and 1.8 or 2.7
+            local yaw,pitch,dx,dz=eng.camera.fps_steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
+            ui.yaw,ui.pitch=yaw,pitch
+            local outside=s and s.outside or false
+            local ox,oz=ui.x,ui.z
+            if TowerArt.walkable(ui.x+dx,ui.z,outside,0.18) then ui.x=ui.x+dx end
+            if TowerArt.walkable(ui.x,ui.z+dz,outside,0.18) then ui.z=ui.z+dz end
+            if s then
+                s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
+                ui.footsteps=ui.footsteps+math.sqrt((ui.x-ox)^2+(ui.z-oz)^2)
+                if ui.footsteps>=1 then
+                    Campaign.spend(s,ui.footsteps*(outside and 4 or 1)); ui.footsteps=0
+                    if s.life.dead then commit(); menu("death") end
+                end
+            end
+        end
+    elseif eng.input.pressed("next") then ui.choose(-6)
+    elseif eng.input.pressed("previous") then ui.choose(-5)
+    elseif eng.input.pressed("confirm") then ui.choose(-7) end
+    ui.camera()
+    TowerArt.update(s and s.life.lit or false,ui.elapsed,s and math.min(1,s.life.pot.mass) or 0.25)
+    ui.wind=ui.wind-dt
+    if ui.wind<=0 then eng.audio.play(Sounds.winter_wind); ui.wind=8 end
+    if s and s.life.lit then
+        ui.crackle=ui.crackle-dt
+        if ui.crackle<=0 then eng.audio.play(Sounds.hearth_crackle,-3.2,0.7,-0.7); ui.crackle=5.5 end
+    end
+end
