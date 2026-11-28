@@ -190,12 +190,17 @@ local function measuring_glass(s)
     if m and m.at=="pan" then x,y,z=2.95,1.160,-1.543
     elseif m and m.at=="hand" then
         local a=math.rad(s.yaw)
-        local floor=s.outside and (s.field.kind=="valley" and TowerArt.ground(s.x,s.z) or RealmArt.ground(s.x,s.z)) or 0
+        local floor=s.stair and Stair.floor(s.stair.angle) or s.outside and (s.field.kind=="valley" and TowerArt.ground(s.x,s.z) or RealmArt.ground(s.x,s.z)) or 0
         x,y,z,yaw=s.x+.25*math.cos(a)-.38*math.sin(a),floor+1.43,s.z-.25*math.sin(a)-.38*math.cos(a),s.yaw
     end
     place("measure_glass","measuring-glass",glass,x,y,z,yaw)
     place("measure_marks","measuring-graduations",paint,x,y,z,yaw)
     contents("measure_water",x,y+.010,z,.029,.082,m and m.ml/1000,fluid.water)
+    local pocket=m and m.at=="hand" and s.stair and StairArt.pocket() or 0
+    for _,name in ipairs({"measure_glass","measure_marks","measure_water"}) do
+        local p=objects[name]
+        if p and (p.pocket or 0)~=pocket then eng.scene.set_pocket(p.id,pocket);p.pocket=pocket end
+    end
 end
 
 local function garden(works)

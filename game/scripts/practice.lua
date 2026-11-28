@@ -5,9 +5,10 @@ Practice.vessel={x=2.98,y=1.0,z=-.85,radius=.048}
 function Practice.target(s,point,blocked)
     local vessel=point or Practice.vessel
     local dx,dz=vessel.x-s.x,vessel.z-s.z
-    local distance=math.sqrt(dx*dx+dz*dz+(1.62-vessel.y)^2)
+    local eye=1.62+(s.stair and Stair.floor(s.stair.angle) or s.outside and -8 or 0)
+    local distance=math.sqrt(dx*dx+dz*dz+(eye-vessel.y)^2)
     local yaw=math.rad(s.yaw);local in_front=-dx*math.sin(yaw)-dz*math.cos(yaw)>=0
-    return not s.outside and not (blocked or (not point and s.covered)) and in_front,distance
+    return not s.outside and not s.stair and not (blocked or (not point and s.covered)) and in_front,distance
 end
 
 function Practice.new_batch()

@@ -13,7 +13,7 @@ function Household.install(w)
 end
 
 local function at_stand(s)
-    return not s.outside and (s.x-Household.x)^2+(s.z-Household.z)^2<=2.15^2
+    return not s.outside and not s.stair and (s.x-Household.x)^2+(s.z-Household.z)^2<=2.15^2
 end
 
 local function stop(d)
@@ -93,6 +93,7 @@ function Household.act(s,id,kind)
         d.armed=not d.armed;stop(d);return "contact_set",2
     elseif id=="watch_server" then return "stood_watch",10
     elseif id=="hand_serve" then
+        if not at_stand(s) then return "stand_out_of_reach",0 end
         if not portions[kind] or not deliver(s,kind,"hand",0) then return "stand_empty",0 end
         if d.cycle==kind then stop(d) end
         return "serving_read",30

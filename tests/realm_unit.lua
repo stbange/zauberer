@@ -16,6 +16,7 @@ eng={
     asset={load_mesh=function(p)return asset(p,'glTF') end,load_texture=function(p,n)assert(n);return asset(p,'\137PNG') end},
     scene={
         spawn=function(s) assert(not by_name[s],s); local i=id();local e={name=s};by_name[s]=e;entities[i]=e;spawns=spawns+1;return i end,
+        set_pocket=function(i,space) entities[i].pocket=space end,
         set_pos=function(i,x,y,z) assert(entities[i]);entities[i].x=x;entities[i].y=y;entities[i].z=z;edits=edits+1 end,
         set_scale=function(i,x,y,z)assert(entities[i] and math.min(x,y,z)>.005 and math.max(x,y,z)<500);edits=edits+1 end,
         set_rot_deg=function(i,x,y,z) assert(entities[i]);entities[i].rot={x,y,z};edits=edits+1 end,
@@ -113,6 +114,13 @@ assert(guide.z>-184 and guide.z<-181)
 local p=RealmArt.show('realm','hell',42,2);RealmArt.guide(rescued,p.entrance.x,p.entrance.z,.016)
 assert(equal(guide.y,RealmArt.ground(guide.x,guide.z)))
 RealmArt.hide();rescued.field.kind='valley';RealmArt.guide(rescued,4,-32,.1);assert(equal(guide.y,-5.72))
+Stair.enter(rescued,false);local ax,az=Stair.point(rescued.stair.angle);RealmArt.guide(rescued,ax,az,.1)
+assert(guide.pocket==1 and guide.y==0)
+for j=1,24 do rescued.stair.angle=j*math.pi/24;ax,az=Stair.point(rescued.stair.angle);RealmArt.guide(rescued,ax,az,.12) end
+assert(guide.y< -3 and guide.y> -4)
+for j=23,12,-1 do rescued.stair.angle=j*math.pi/24;ax,az=Stair.point(rescued.stair.angle);RealmArt.guide(rescued,ax,az,.12) end
+assert(guide.y> -2.5 and guide.y< -1.8)
+rescued.stair=nil;rescued.outside=true;RealmArt.guide(rescued,4,-32,.1);assert(guide.pocket==0)
 rescued.field.won=true;RealmArt.guide(rescued,4,-32,.1);assert(equal(guide.x,3.05))
 rescued.outside=false;RealmArt.guide(rescued,0,0,.1);assert(equal(guide.x,-1.32) and guide.y==0)
 rescued.field.kind='realm';RealmArt.guide(rescued,0,0,.1);assert(not by_name.returning_traveller)

@@ -235,7 +235,16 @@ function RealmArt.guide(s,x,z,dt)
             local keeper=TowerArt.landmarks.custodian
             c.x,c.z=keeper.x-.95,keeper.z+.85
         else c.x,c.z=-1.32,-2.35 end
-    elseif c.scene~=RealmArt.points or c.outside~=s.outside then
+    elseif s.stair then
+        local a=s.stair.angle
+        if not c.stair then c.stair_angle=a;c.trail={{x,z}} end
+        local gap=a-c.stair_angle
+        if math.abs(gap)>.16 then
+            local move=math.min(math.abs(gap)-.16,dt*1.85)
+            c.stair_angle=c.stair_angle+(gap>0 and move or -move)
+        end
+        c.x,c.z=Stair.point(c.stair_angle,2.20)
+    elseif c.scene~=RealmArt.points or c.outside~=s.outside or c.stair then
         c.trail={{x,z}};c.x,c.z=x,z
         for _,off in ipairs({{.65,.45},{-.65,.45},{0,-.65}}) do
             local xx,zz=x+off[1],z+off[2]
@@ -253,8 +262,12 @@ function RealmArt.guide(s,x,z,dt)
             if distance<=step then table.remove(trail,1) end
         end
     end
-    c.scene,c.outside=RealmArt.points,s.outside
-    local y=current and RealmArt.ground(c.x,c.z) or (s.outside and TowerArt.ground(c.x,c.z) or 0)
+    c.scene,c.outside,c.stair=RealmArt.points,s.outside,s.stair~=nil
+    local stair_y=s.stair and not f.won and Stair.floor(c.stair_angle)
+    local y=stair_y or current and RealmArt.ground(c.x,c.z) or (s.outside and TowerArt.ground(c.x,c.z) or 0)
+    if s.stair and not f.won then eng.scene.set_pocket(c.id,StairArt.pocket())
+    elseif c.in_shaft then eng.scene.set_pocket(c.id,0) end
+    c.in_shaft=s.stair and not f.won
     eng.scene.set_pos(c.id,c.x,y,c.z)
     eng.scene.set_rot_deg(c.id,0,math.deg(math.atan2(x-c.x,z-c.z)),0)
 end

@@ -28,6 +28,7 @@ local function commit()
 end
 
 local sound_for = {new_flame="light_hearth",poured="pour_water",drunk="pour_water",
+    hoist_filled="pour_water",hoist_poured="pour_water",hoist_raised="windlass_pawl",hoist_lowered="windlass_brake",
     weighed="glass_set_down",swapped="glass_set_down",borrowed="glass_set_down",
     blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance",
     planted="greenhouse_work",fine_crop="greenhouse_work",realm_entered="threshold_arrival",frontier_return="threshold_arrival"}
@@ -92,16 +93,23 @@ end
 
 local function travel(outside)
     local s = ui.run
-    s.outside = outside
+    local stair=s.stair
+    s.stair=nil;s.outside=outside
     if outside then
-        s.trip = s.trip + 1
+        if not stair or not stair.from_yard then s.trip=s.trip+1 end
         ui.x,ui.z,ui.yaw = TowerArt.landmarks.entrance.x,TowerArt.landmarks.entrance.z,75
     else ui.x,ui.z,ui.yaw=0,2.95,0;s.carrying_condenser=false;Atlas.unload_wood(s) end
     ui.pitch = -3
     s.x,s.z,s.yaw,s.pitch = ui.x,ui.z,ui.yaw,ui.pitch
-    Campaign.spend(s,180)
+    Campaign.spend(s,stair and 4 or 180)
     commit()
     menu(s.life.dead and "death" or "walk")
+end
+
+local function enter_stair(outside)
+    local s=ui.run
+    ui.x,ui.z,ui.yaw=Stair.enter(s,outside);ui.pitch=-8;ui.footsteps=0
+    Campaign.spend(s,4);commit();menu(s.life.dead and "death" or "walk")
 end
 
 local function interact()
@@ -119,9 +127,10 @@ local function seq_text(s)
     for i,item in ipairs(s.spell) do words[i]=part(item.value) end
     return #words>0 and table.concat(words," / ") or t("spell.blank")
 end
-local function progress(body)
-    return fmt("status.reading",math.floor(body.seconds/86400)+1,
-        math.floor((body.seconds/3600+7)%24),math.floor(body.seconds/60)%60,body.room)
+local function progress(s)
+    local body=s.life
+    return fmt(s.stair and "status.stair" or "status.reading",math.floor(body.seconds/86400)+1,
+        math.floor((body.seconds/3600+7)%24),math.floor(body.seconds/60)%60,s.stair and Stair.temperature(s) or body.room)
 end
 
 function menus.walk()
@@ -425,6 +434,7 @@ local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="be
 
 ObservatoryUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 ScriptoriumUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
+StairUI.attach(menus,ui,t,fmt,action,button,enter_stair,travel)
 Lunar.attach(menus,ui,t,fmt,link,action,button,act)
 Priority.attach(menus,ui,t,fmt,action)
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
@@ -465,13 +475,14 @@ function ui.view()
     for i,item in ipairs(items) do labels[i]=item.text end
     local s=ui.run
     local place=s and (s.outside and t("place."..s.world.village) or t("tower")) or t("bedchamber")
+    if s and s.stair then place=t("loc.stair") end
     if region(s) then
         place=s.field.level>0 and t("passage."..s.field.level) or s.field.kind=="road" and t("road.cairn")
             or t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis)
     end
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         handling=ui.mode=="measure" and s.lab.measure.ledger or nil,
-        options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s.life) or t("dawn"),
+        options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s) or t("dawn"),
         toolbar=ui.mode~="working" and ui.mode~="death" and {back=t("web.back"),journal=t("web.journal"),map=t("web.map"),help=t("web.help")} or nil,
         alive=s and not s.life.dead or false, fire=s and s.life.lit or false,
         hint=not s and t("help.start") or "",revision=s and s.rev or 0}
@@ -509,8 +520,8 @@ function ui.camera()
     if (ui.mode=="star_sight" or ui.mode=="star_hour" or ui.mode=="star_dec") and not eng.xr.is_active() then
         ObservatoryArt.look();return
     end
-    local floor=region(s) and RealmArt.ground(ui.x,ui.z) or (s and s.outside) and TowerArt.ground(ui.x,ui.z) or 0
-    eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,0)
+    local floor=s and s.stair and Stair.floor(s.stair.angle) or region(s) and RealmArt.ground(ui.x,ui.z) or (s and s.outside) and TowerArt.ground(ui.x,ui.z) or 0
+    eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,s and s.stair and StairArt.pocket() or 0)
 end
 
 function ui.look(dx,dy)
@@ -550,7 +561,13 @@ function ui.update(dt)
             ui.yaw,ui.pitch=yaw,pitch
             local outside=s and s.outside or false
             local ox,oz=ui.x,ui.z
+            local previous_y=s and s.stair and Stair.floor(s.stair.angle) or 0
             local function clear(x,z)
+                if s and s.stair then
+                    local a=Stair.step(s.stair.angle,x,z,.18)
+                    if a then s.stair.angle=a end
+                    return a~=nil
+                end
                 if region(s) then return RealmArt.walkable(x,z,.18) end
                 return TowerArt.walkable(x,z,outside,.18)
             end
@@ -559,7 +576,8 @@ function ui.update(dt)
             if s then
                 if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
                 s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
-                ui.footsteps=ui.footsteps+math.sqrt((ui.x-ox)^2+(ui.z-oz)^2)
+                local dy=s.stair and (Stair.floor(s.stair.angle)-previous_y) or 0
+                ui.footsteps=ui.footsteps+math.sqrt((ui.x-ox)^2+(ui.z-oz)^2+dy*dy)
                 if ui.footsteps>=1 then
                     Campaign.spend(s,ui.footsteps*(outside and 4 or 1));ui.distance_since_save=ui.distance_since_save+ui.footsteps; ui.footsteps=0
                     if s.life.dead then commit(); menu("death") end
@@ -577,6 +595,7 @@ function ui.update(dt)
         TowerArt.wood_stack(Atlas.woodlot(s));TowerArt.guild_seal(s.priority.first)
         TowerArt.shadow_rule(s);TowerArt.scribe(s)
     elseif s and not s.life.dead and s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds) end
+    StairArt.sync(s,ui.elapsed)
     InstrumentArt.sync(s,ui.elapsed)
     ObservatoryArt.sync(s)
     LunarArt.sync(s,ui)

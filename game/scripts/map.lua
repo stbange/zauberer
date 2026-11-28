@@ -15,6 +15,7 @@ function Survey.bearing(dx,dz)
 end
 
 function Survey.landmarks(s)
+    if s and s.stair then return Stair.landmarks(s) end
     if s and s.field.kind~="valley" then
         local p=RealmArt.points
         return {{"r_entry",p.entrance.x,p.entrance.z},{"r_record",p.record.x,p.record.z},{"r_gate",p.threshold.x,p.threshold.z}}
@@ -33,7 +34,10 @@ end
 function Survey.read(s,ui,t)
     local points,road=Survey.landmarks(s),{}
     local x0,x1,z0,z1=-4.6,4.6,-4.5,4.5
-    if s.field.kind~="valley" then
+    if s.stair then
+        x0,x1,z0,z1=Stair.x-4.2,Stair.x+4.2,Stair.z-4.2,Stair.z+4.2
+        for i=0,Stair.steps do road[#road+1]={Stair.point(i*Stair.turn/Stair.steps)} end
+    elseif s.field.kind~="valley" then
         local p=RealmArt.points
         road={{p.entrance.x,p.entrance.z},{150,-174},{150,-184},{p.threshold.x,p.threshold.z}}
         x0,x1,z0,z1=144,156,-194,-168
@@ -49,6 +53,10 @@ function Survey.read(s,ui,t)
         return {x=math.max(0,math.min(1,(x-x0)/(x1-x0))),y=math.max(0,math.min(1,(z-z0)/(z1-z0)))}
     end
     local markers,lines,readings={},{},{t("map.player")}
+    if s.stair then
+        local y=Stair.floor(s.stair.angle)
+        readings[#readings+1]=string.format(t("stair.plan"),-y,CraftCatalog.lift.height_m+y)
+    end
     for _,node in ipairs(points) do
         local mark=position(node[2],node[3])
         mark.name=t(Survey.label(s,node[1]));markers[#markers+1]=mark

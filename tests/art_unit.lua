@@ -37,12 +37,17 @@ eng = {
             entities[n] = {name = name}
             return n
         end,
+        register_pocket=function(name) assert(name=="tower_stair");return 1 end,
+        set_pocket=function(n,pocket) entities[n].pocket=pocket end,
         set_pos = function(n,x,y,z) entities[n].x=x; entities[n].y=y; entities[n].z=z end,
         set_scale = function(n,x,y,z) entities[n].scale={x,y,z} end,
         set_rot_deg = function(n,x,y,z) entities[n].yaw=y end,
         set_mesh = function(n,mesh,material) assert(mesh>0 and material); entities[n].mesh=mesh end,
         despawn = function(n) assert(entities[n]); entities[n]=nil end
     },
+    portal={link=function(a,b,w,h,scale,passable,bidir)
+        assert(entities[a].pocket==1 and entities[b].pocket==nil and w>0 and h>0 and scale==1 and not passable and not bidir)
+    end},
     render = {
         set_retro = function() end, set_sky_fx = function() end,
         add_light = function(data) local n=id(); lights[n]=data; return n end,
@@ -163,4 +168,15 @@ TowerArt.reset()
 assert(alive()==room_count and next(TowerArt.landmarks)==nil)
 for _,emitter in pairs(emitters) do assert(emitter.rate==0) end
 assert(not named("hearth_water") and not named("glassmaker"))
+local remaining=alive()
+Stair.enter(mage,false);StairArt.sync(mage,0);assert(StairArt.pocket()==1 and alive()>remaining)
+local bucket=named("cistern_bucket");local surface=named("bucket_water");local drum=named("lower_drum")
+assert(named("shaft").pocket==1 and bucket.y< -7.7 and surface.y< -90 and drum)
+mage.hoist.height=2;mage.hoist.water=.5;mage.hoist.falls=2;mage.stair.angle=2
+StairArt.sync(mage,.1);assert(bucket.y> -7.6 and bucket.y< -7.4 and surface.y>bucket.y)
+StairArt.sync(mage,1);assert(math.abs(bucket.y+5.78)<.00001)
+assert(named("reeved_pulley").y>-7 and math.abs(named("return_fall").scale[2]-6.48)<.00001)
+mage.works.well=0;mage.life.seconds=mage.life.seconds+3600;StairArt.sync(mage,1.1);assert(named("well_surface").y< -90)
+StairArt.sync(nil,2);mage.hoist.height=8;StairArt.sync(mage,2.1);assert(math.abs(bucket.y-.22)<.00001)
+mage.hoist.falls=1;StairArt.sync(mage,2.2);assert(named("reeved_pulley").y< -90)
 eng = saved_engine

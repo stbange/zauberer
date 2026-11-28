@@ -3,6 +3,7 @@ Workshop={}
 
 function Workshop.install(s)
     CraftCatalog.extend(s.world)
+    Stair.install(s)
     Observatory.install(s)
     if s.stock.linen==nil then s.stock.linen=2 end
     if s.works then
@@ -53,7 +54,7 @@ local function service(s)
             b.pot.mass=b.pot.mass+.25;b.pot.energy=b.pot.energy+Life.water(.25,4).energy
         end
         if not b.oats and b.pot.mass>=.12 and Practice.take(s.stock,"grain",1) then b.oats=true end
-        if not s.outside and b.cooked and b.nutrition<.80 and b.pot.mass>=.12 then
+        if not s.outside and not s.stair and b.cooked and b.nutrition<.80 and b.pot.mass>=.12 then
             Life.serve(b);w.daily_meals=w.daily_meals+1
         end
     end
@@ -87,6 +88,7 @@ function Workshop.before(s)
         local axis=s.field.passage and s.field.passage.axis or s.field.axis
         b.field_temperature=b.outdoor+1+s.world.sites[axis].influence[1]*1.5
     end
+    b.stair_air=s.stair and Stair.temperature(s) or nil
     service(s)
     local driving=w.drive_seconds>0 and w.cell>=8 and w.linkage
     s.life.airflow=w.linkage and ((w.stroke_seconds>0 or driving) and 1 or 0) or 0

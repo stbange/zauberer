@@ -12,6 +12,8 @@ The equatorial sight and its independently turning vernier pointers are original
 
 The lunar basin painting, brass volvelle, staff, sliding marker and graduated field rule are original CC BY 4.0 work by the Zauberer contributors. The lunar gallery shows the working instruments and the same snowy village before and after moonrise. [Lunar observations](../../docs/lunar-observations.jpg)
 
+The spiral ashlar stair, clay lamps, oak windlass, sheaves, rope, cistern and one-litre bucket are original glTF models by the Zauberer contributors, licensed under CC BY 4.0. The north embrasure looks into the current parish. [Well-house gallery](../../docs/well-house.jpg)
+
 The halfway survey stop uses original `survey-road.glb`, `parish-gnomon.glb` and `road-mileposts.glb` models. The one-metre brass staff stands on a graduated dial beside the snowy ridge road.
 
 The four tower lighting views were captured in-game from the same campaign. The upper right view uses the player’s receiver inspection position. The lower pair shows the same hearth before and after the last billet burns out. [Tower lighting and receiver scale](../../docs/tower-light.jpg)

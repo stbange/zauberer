@@ -164,6 +164,20 @@ def copyist_visit(binary, web, seed, profile, witness_dir, images=False):
     print("Copying house · two parishes · same tuned bell · two strikes and one occupied reply per parish", flush=True)
 
 
+def water_stair(binary, web, seed, profile, witness_dir, images=False):
+    trial=profile/"stair"
+    shutil.copytree(profile/"saves",trial/"saves")
+    script=trial/"stair.lua"
+    for leg in ("descend","draw","ascend"):
+        script.write_text(f'stair_leg="{leg}"\nstair_images={str(images).lower()}\n'+field_fixture("stair_journey.lua"),encoding="utf-8")
+        run_script(binary,web,seed,script,trial,"5200")
+    row=saved_record(trial/"saves","stair_outcome")
+    assert row["work_millijoules"]==142196 and row["line_mm"]==16000 and row["water_grams"]==1000
+    if witness_dir:
+        (witness_dir/"stair.json").write_text(json.dumps(row,indent=2,sort_keys=True)+"\n")
+    print("Well house · walked 8 m below the chamber · 16 m of rope hauled · 1 litre delivered on two falls",flush=True)
+
+
 def lunar_field(binary, web, profile, witness_dir):
     fixture = field_fixture("lunar_journey.lua")
     outcomes = {}
@@ -344,6 +358,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             observatory_night(binary, web, seed, profile, witness_dir)
             lunar_field(binary, web, profile, witness_dir)
             copyist_visit(binary, web, seed, profile, witness_dir)
+            water_stair(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

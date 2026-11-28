@@ -54,7 +54,8 @@ end
 
 function Circle.distance(s)
     if s.field.kind~="valley" then return s.world.sites[s.field.axis].km*1000 end
-    return math.sqrt((s.x+3.2)^2+(s.z+.7)^2+(s.outside and 8^2 or 0))
+    local height=s.stair and Stair.floor(s.stair.angle) or s.outside and -8 or 0
+    return math.sqrt((s.x+3.2)^2+(s.z+.7)^2+height^2)
 end
 
 function Circle.edit(s,action,index)

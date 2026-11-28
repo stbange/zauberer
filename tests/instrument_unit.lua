@@ -23,6 +23,7 @@ eng = {
             by_name[name]=p; ids[h]=p; edits=edits+1; return h
         end,
         set_mesh=function(h,m,mat) assert(loaded[m] and mat); ids[h].mesh=loaded[m]; ids[h].mat=mat; edits=edits+1 end,
+        set_pocket=function(h,p) ids[h].pocket=p end,
         set_pos=function(h,x,y,z) ids[h].x=x; ids[h].y=y; ids[h].z=z; edits=edits+1 end,
         set_rot_deg=function(h,x,y,z) assert(z==0); ids[h].yaw=y; ids[h].pitch=x; edits=edits+1 end,
         set_scale=function(h,x,y,z)
@@ -49,7 +50,9 @@ local measure={x=0,z=0,yaw=0,lab={measure={at="rack",ml=100}}}
 InstrumentArt.sync(measure,0);assert(close(object("measure_glass").x,2.70))
 measure.lab.measure.at="pan";InstrumentArt.sync(measure,0);assert(close(object("measure_glass").y,1.160))
 measure.lab.measure.at="hand";InstrumentArt.sync(measure,0);assert(close(object("measure_glass").x,.25))
-assert(close(object("measure_water").x,object("measure_glass").x));InstrumentArt.sync(nil,0)
+assert(close(object("measure_water").x,object("measure_glass").x))
+measure.stair={angle=math.pi};InstrumentArt.sync(measure,0);assert(object("measure_glass").pocket==1 and close(object("measure_glass").y,-2.57))
+measure.stair=nil;InstrumentArt.sync(measure,0);assert(object("measure_water").pocket==0);InstrumentArt.sync(nil,0)
 local blank_edits=edits
 InstrumentArt.build(); InstrumentArt.sync(nil); assert(edits==blank_edits)
 local s={batch={mass=0,water=0,stage=0,receiver=1,collected={0,0},cuts={0,0}},

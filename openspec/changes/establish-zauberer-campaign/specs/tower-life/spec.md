@@ -20,6 +20,13 @@ The tower SHALL start cold, with an unlit hearth, a bed, a cooking vessel, water
 - **WHEN** the fire exhausts its fuel with the room warmer than outdoors
 - **THEN** the flame subsides, the room cools over time and the player can gather supplies and relight it.
 
+#### Scenario: Fetching water from the well house
+
+- **WHEN** the mage walks down the tower stair and saves on a tread
+- **THEN** the camera and any carried measuring glass follow the actual floor height. Reloading preserves the landing, heading and depth. The stair windows open onto the generated parish.
+- **WHEN** the mage dips the one-litre bucket, rigs one or two supporting falls and hauls the line
+- **THEN** the water leaves the same finite cistern that serves the workshop. Doubling the falls halves the pull and doubles the line needed for a given lift. Work includes the bucket tare, height and efficiency. Decanting at kitchen level transfers only what the tank can hold.
+
 ### Requirement: Ordinary science is repeatable
 
 The game SHALL give ordinary materials, bodies, plants and celestial observations consistent behaviour across magic seeds. The player SHALL be able to measure quantities and compare them with a written prediction. Any magical energy or material contribution SHALL be explicitly accounted for.

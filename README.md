@@ -34,6 +34,8 @@ The glassmakers offer a winter commission for the first verified measurement of 
 
 Follow the footprints beyond the winter bank to a rival’s copying house. A witnessed calorimetry reading buys the scholar’s bell-working notes. Leave a stick of binder as a pledge, carry the monochord back to the tower and compare its string against the reference pipe. A correctly marked bridge can ring the copying-house bell from home. The scholar can answer while at the desk. [The scholar, the empty desk and the instrument](docs/copying-house.jpg)
 
+The tower has forty winding steps between the bedchamber and the well house. The north slit overlooks the parish halfway down. At the foot, dip an oak bucket and try the single and double tackle. The windlass, the workshop pump and a summoned water keeper all draw from the same cistern. Water tipped from the upper landing reaches the kitchen. [The stair, village window and working windlass](docs/well-house.jpg)
+
 ## Beyond the winter bank
 
 The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence. If another mage takes the register first, the keeper can sell a copy or direct you to the matching impression in the field. The 620 g condenser must fit in your satchel on the journey home.

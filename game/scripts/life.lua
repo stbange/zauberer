@@ -111,6 +111,7 @@ local function interval(body, dt, burning, outside, magical)
     body.hydration = math.max(0, body.hydration - dt / 96000)
     body.nutrition = math.max(0, body.nutrition - dt / 150000)
     local ambient = outside and ((body.field_temperature or body.outdoor)+(body.coat and 6 or 0)) or body.room
+    if body.stair_air then ambient=body.stair_air+(body.coat and 6 or 0) end
     if (body.shelter_seconds or 0)>0 then
         ambient=15;body.shelter_seconds=math.max(0,body.shelter_seconds-dt)
     end
