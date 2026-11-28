@@ -4,7 +4,7 @@
 
 You wake in the highest room of a cold tower. The hearth is out, the water is cold, and the instrument you need belongs to someone in the valley. Your first act is to choose what you want power for, and what you will give up to obtain it. Then the shutters open on the world that choice helped create.
 
-![Looking across the winter valley from the tower bedchamber](docs/screenshots/winter-sunrise.jpg)
+![The tower bedchamber on a winter morning, with a lit hearth, an alchemy bench, and snowy mountains beyond the open shutters](docs/screenshots/winter-morning.jpg)
 
 [Screenshot tour](docs/screenshots.md) · [300 field workings](docs/expanded-magic.md) · [Original magical effects](docs/magical-effects.md)
 
