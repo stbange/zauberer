@@ -302,6 +302,7 @@ jobs:
 
   deploy:
     name: Publish playable game
+    if: github.ref == 'refs/heads/main'
     needs: [engine, native, web, parity, browsers]
     runs-on: ubuntu-24.04
     permissions:

@@ -106,6 +106,6 @@ Source changes SHALL use the game's `main` branch. A passing web build SHALL dep
 
 #### Scenario: Visiting the release
 
-- **WHEN** a player opens the README's first link after a successful deployment
+- **WHEN** a player opens the README's first link after a successful deployment from `refs/heads/main`
 - **THEN** the HTTPS project URL boots Zauberer, its assets resolve under the repository subpath, and the distributed credits identify creators, sources, licenses and modifications.
 - **AND** release qualification compares the published WASM, scripts, realm meshes, audio and notices byte for byte with the artifact that passed the campaign tests. It checks the WASM media type and plays and resumes a campaign through that public address on desktop and touch.
