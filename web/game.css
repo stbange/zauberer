@@ -22,6 +22,7 @@ h1{font-family:Cormorant,Georgia,serif;font-weight:500;letter-spacing:-.035em;li
 #folio,dialog{pointer-events:auto;color:var(--ivory);background:var(--panel);border:1px solid #c0aa784f;box-shadow:0 12px 44px #04081077}
 #folio{position:absolute;left:4vw;top:50%;transform:translateY(-47%);width:min(29rem,46vw);max-height:calc(100% - 9rem);overflow:auto;padding:1.15rem 1.45rem 1.4rem;border-top:2px solid var(--metal);scrollbar-color:#8f8565 transparent}
 .folio-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+#survey-map{display:block;width:100%;height:auto;margin:.45rem 0 1rem}
 #back{border:0;background:transparent;padding:.18rem .35rem;font-size:.84rem;color:#cdd2c3}
 #folio h1{font-size:clamp(2rem,3.2vw,3rem);margin-top:.7rem}
 #body{white-space:pre-line;color:#e0e0cf;margin:.25rem 0 1.15rem;line-height:1.52}

@@ -7,6 +7,7 @@ local models, shutters = {}, {}
 local flames, flame_frame = {}, 1
 local outdoors, trees, buildings, trunks = {}, {}, {}, {}
 local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface
+local sunlight,solar_minute
 local current_seed, last_fire
 
 local flat = {roughness = 0.86, cast_shadow = true}
@@ -48,6 +49,7 @@ function TowerArt.reset()
     outdoors, trees, buildings, trunks = {}, {}, {}, {}
     TowerArt.landmarks = {}
     current_seed = nil
+    solar_minute=nil
     alignment(0)
     if chimney then eng.particles.set_rate(chimney, 0) end
     eng.render.set_light(daylight, {color = {0.48, 0.73, 1.06}})
@@ -82,7 +84,7 @@ function TowerArt.build()
         sun_dir = {-0.37, -0.24, 0.90}, sun_color = {1.00, 0.78, 0.53},
         sun_size = 0.033, sun_glow = 0.75, clouds = 0.33, cloud_speed = 0.006,
         cloud_scale = 2.7, cloud_color = {0.71, 0.75, 0.78}})
-    eng.render.add_light({type = "dir", dir = {-0.39, -0.41, 0.82},
+    sunlight=eng.render.add_light({type = "dir", dir = {-0.39, -0.41, 0.82},
         color = {2.60, 2.15, 1.77}, shadow = true})
     daylight = eng.render.add_light({type = "point", pos = {0.05, 2.12, -3.29},
         color = {0.48, 0.73, 1.06}, range = 6.2})
@@ -231,6 +233,25 @@ function TowerArt.walkable(x, z, is_outside, radius)
         end
     end
     return true
+end
+
+function TowerArt.solar(world,seconds,force)
+    local minute=math.floor(seconds/60)
+    if solar_minute==minute and not force then return end
+    solar_minute=minute
+    local sun=Sky.read(world,seconds)
+    local a,h=math.rad(sun.azimuth),math.rad(sun.altitude)
+    local direction={-math.sin(a)*math.cos(h),-math.sin(h),math.cos(a)*math.cos(h)}
+    local day=math.min(1,math.max(0,(sun.altitude+10)/23))
+    local twilight=math.max(0,1-math.abs(sun.altitude+1)/11)
+    eng.render.set_sky_fx({sun_dir=direction,stars=(1-day)*.78,
+        zenith={.045+.17*day,.075+.28*day,.16+.37*day},
+        horizon={.16+.58*day+.19*twilight,.20+.51*day+.07*twilight,.30+.41*day},
+        sun_glow=.18+.53*day,clouds=.33})
+    local brightness=.48+1.95*day
+    eng.render.set_light(sunlight,{dir={direction[1],math.min(-.10,direction[2]),direction[3]},
+        color={brightness*(1+.21*twilight),brightness*.91,brightness*(1.02-.17*twilight)}})
+    eng.render.set_light(daylight,{color={.66+.55*day,.87+.76*day,1.15+.76*day}})
 end
 
 function TowerArt.update(lit, time, water_fraction)

@@ -66,6 +66,9 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(write_file(root,"scripts/unit.lua","function broken(") && !za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"scripts/unit.lua","Interface={look=function(x,y) seen=x+y end, ray=function(x,z,dx,dz) pointed=x+z+dx+dz end,"
         "choose=function(i) return i==1 end,snapshot=function() return screen end}; screen='{}'"));
+    snprintf(dir,sizeof(dir),"%s/assets/audio",root); CHECK(SDL_CreateDirectory(dir));
+    CHECK(write_file(root,"assets/audio/clips.list","broken line") && !za_boot(rt,error,sizeof(error)));
+    CHECK(write_file(root,"assets/audio/clips.list","wind|assets/wind.wav"));
     CHECK(write_file(root,"scripts/main.lua","function init() error('fixture init') end") && !za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"scripts/main.lua","function init() end function update(dt) ticks=(ticks or 0)+1 end function draw() end"));
     CHECK(za_profile_open(root));
@@ -88,6 +91,8 @@ static int test_runtime(const char *root, const char *repo) {
     const char *documents[] = {"{}", "not-json",
         "{\"panel\":true,\"place\":\"Tower\",\"title\":\"Still\",\"body\":\"Mass\\n0.5 kg\","
         "\"options\":[\"Boil\",\"Mix\"],\"focus\":2,\"notice\":\"Measured\"}",
+        "{\"panel\":true,\"map\":{\"road\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}],"
+        "\"markers\":[{\"x\":0.5,\"y\":0.5}],\"player\":{\"yaw\":45},\"north\":\"N\"}}",
         "{\"panel\":false,\"title\":\"Case\",\"options\":[\"Open\"]}"};
     for (size_t i=0;i<sizeof(documents)/sizeof(documents[0]);i++) {
         char set[1024]; snprintf(set,sizeof(set),"screen=[[%s]]",documents[i]);

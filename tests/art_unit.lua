@@ -60,8 +60,11 @@ eng = {
     }
 }
 if not World then dofile("game/scripts/world.lua") end
+if not Sky then dofile("game/scripts/sky.lua") end
 if not TowerArt then dofile("game/scripts/tower_art.lua") end
 TowerArt.build()
+local orbit={orbit={latitude=49,epoch=350,moon_day=12}}
+TowerArt.solar(orbit,0);TowerArt.solar(orbit,5);TowerArt.solar(orbit,18000);TowerArt.solar(orbit,64800,true)
 local room_count=alive()
 assert(named("west_frosted_shutter").yaw == 0 and not named("winter_valley"))
 TowerArt.draw()

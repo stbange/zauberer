@@ -2,6 +2,7 @@ scripts/codec.lua
 scripts/world.lua
 scripts/sky.lua
 scripts/craft_catalog.lua
+scripts/atlas.lua
 scripts/life.lua
 scripts/practice.lua
 scripts/workshop.lua
@@ -9,5 +10,8 @@ scripts/campaign.lua
 scripts/notebook.lua
 scripts/tower_art.lua
 scripts/instrument_art.lua
+scripts/realm_art.lua
 scripts/workshop_ui.lua
+scripts/atlas_ui.lua
+scripts/map.lua
 scripts/interface.lua

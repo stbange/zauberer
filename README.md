@@ -10,9 +10,17 @@ You wake in the highest room of a cold tower. The hearth is out, the water is co
 
 Choose a keepsake, commit to a vow, and make yourself breakfast. The handwritten folio and a copper plate offer different pieces of a working spell. Try it on the vessel at the bench. To pursue the still’s second distillation, walk down to the village, visit the glassmaker and bring the borrowed instrument back. Your journal keeps the order of your trials and their results. The procedures change with every campaign.
 
-You can move with **WASD**, turn with the mouse or **Q/R**, and inspect a nearby object with **E**. Click an option or use the arrow keys and **Enter**. **J** opens the journal, **F2** opens the controls and **Esc** steps back. Touch devices show a thumb pad and an inspect button. Reading and choosing pause the campaign clock. Walking and committed actions advance the needs of your mage and the work of your rival.
+You can move with **WASD**, turn with the mouse or **Q/R**, and inspect a nearby object with **E**. Click an option or use the arrow keys and **Enter**. **J** opens the journal, **M** opens the survey map, **F2** opens the controls and **Esc** steps back. Touch devices show a thumb pad and an inspect button. Reading and choosing pause the campaign clock. Walking and committed actions advance the needs of your mage and the work of three rival mages.
 
-Campaigns save in the local device profile. Cold, thirst and hunger can kill the mage. Death ends that campaign. The current build covers the tower, its village, casting, alchemy, a hearth ritual, summoning and a working herbarium. From the window you can read solar altitude and the moon. The glassmaker’s workshop papers describe signs for the specimen press, bellows and lifting wheel. The six realms and personal vow endings are in the [implementation plan](openspec/changes/establish-zauberer-campaign/tasks.md).
+Campaigns save on the device. Cold, thirst and hunger can kill the mage. Death ends the campaign. From the tower window you can read the altitude of the sun, observe the moon or tend a specimen bed. The glassmaker’s pattern book describes the specimen press, the bellows and the lifting wheel. A summoning can keep an apparatus working while its terms hold.
+
+## Beyond the winter bank
+
+The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence.
+
+![Engine views of the bell court of Heaven, the forge gallery of Hell, the clock of Order, the drowned waterfront of Chaos, the observatory of Magic and the mill lane of Mundane](docs/realms.jpg)
+
+Each vow has an ending. Bring a loved one home from the third circle, secure the allegiance of two realms, have the glassmaker reproduce a celestial observation, or sustain the ward that protects the kingdom. Bring the evidence to your village witness. You can keep living and experimenting in the same tower afterwards.
 
 ## Build and run
 
@@ -57,6 +65,6 @@ python3 tests/browser_game.py --dist dist/zauberer
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```
 
-The browser game tests use Python Playwright and Chromium. The native journey walks to the glassmaker and back with ordinary controls on two different seeds. [Game design](openspec/changes/establish-zauberer-campaign/design.md) · [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) · [Behaviour specifications](openspec/changes/establish-zauberer-campaign/specs)
+The browser game tests use Python Playwright and Chromium. The native tests walk to the glassmaker and back on two seeds, then play four more campaigns through their distinct endings and back to the tower. [Game design](openspec/changes/establish-zauberer-campaign/design.md) · [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) · [Behaviour specifications](openspec/changes/establish-zauberer-campaign/specs)
 
 Original code uses MIT. Original visual art, the screenshot and audio use CC BY 4.0. Third-party fonts retain their OFL notices. [Code license](LICENSE) · [Art license](LICENSE-ART.md) · [Art credits](game/assets/ART-CREDITS.md) · [Audio credits](game/assets/audio/CREDITS.md)

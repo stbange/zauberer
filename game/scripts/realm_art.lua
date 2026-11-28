@@ -1,0 +1,191 @@
+-- SPDX-License-Identifier: MIT
+-- The physical crossing runs north from an arrival marker to the far gate.
+-- Both its paving and its walk surface use the grade set out for each place.
+RealmArt = {points={}}
+
+local root = "assets/realms/visual/"
+local origin_x, baseline, origin_z = 150, -8, -180
+local style = {
+    frontier = {rise=.50, curve=.12},
+    heaven = {rise=1.60, curve=.15, zenith={.22,.42,.57}, horizon={.92,.72,.46}, ground={.51,.62,.66},
+        sun={1,.77,.42}, clouds=.28, fog={.60,.65,.62}, density=.0075, light={2.00,1.55,.75}},
+    hell = {rise=-1.08, curve=-.20, zenith={.043,.031,.045}, horizon={.26,.085,.051}, ground={.08,.042,.036},
+        sun={.76,.21,.06}, clouds=.62, fog={.16,.069,.049}, density=.025, light={3.65,.86,.19}},
+    order = {rise=.42, curve=0, zenith={.13,.30,.50}, horizon={.64,.70,.70}, ground={.24,.28,.29},
+        sun={1,.83,.61}, clouds=.11, fog={.44,.54,.60}, density=.009, light={1.83,1.38,.63}},
+    chaos = {rise=.30, curve=.34, zenith={.12,.21,.26}, horizon={.45,.53,.42}, ground={.19,.27,.24},
+        sun={.87,.55,.36}, clouds=.71, fog={.27,.37,.35}, density=.013, light={1.08,1.80,1.25}},
+    magic = {rise=.68, curve=.16, zenith={.018,.033,.115}, horizon={.21,.16,.32}, ground={.11,.10,.20},
+        sun={.43,.53,.81}, clouds=.10, stars=.98, fog={.21,.18,.34}, density=.016, light={1.30,.88,2.35}},
+    mundane = {rise=.21, curve=.09, zenith={.17,.36,.47}, horizon={.75,.69,.52}, ground={.29,.32,.24},
+        sun={.96,.81,.60}, clouds=.35, fog={.53,.58,.48}, density=.007, light={.84,.79,.59}}
+}
+local axis_number = {heaven=1, hell=2, order=3, chaos=4, magic=5, mundane=6}
+local atlas, mesh, items, obstacles, lamps = nil, {}, {}, {}, {}
+local current, current_kind, current_axis, current_seed, motion, emission
+local stone = {roughness=.84, cast_shadow=true}
+local bronze = {roughness=.48, metallic=.40, cast_shadow=true}
+local glow = {
+    hell={roughness=.67, emissive={.89,.16,.013}, cast_shadow=false},
+    magic={roughness=.54, emissive={.21,.13,.55}, cast_shadow=false}
+}
+
+local function surface(k, z)
+    local t = math.max(0,math.min(1,(9-z)/20))
+    return baseline + k.rise*t + k.curve*math.sin(t*math.pi)
+end
+
+function RealmArt.ground(x,z)
+    return current and surface(current,z-origin_z) or baseline
+end
+
+local function bounds(x,z,w,d,yaw)
+    local a=math.rad(yaw or 0)
+    obstacles[#obstacles+1] = {x=x,z=z,w=w,d=d,c=math.cos(a),s=math.sin(a)}
+end
+
+function RealmArt.walkable(x,z,radius)
+    if not current then return false end
+    local m=math.max(0,radius or .20)
+    x,z=x-origin_x,z-origin_z
+    if math.abs(x)>4.78-m or z < -12.64+m or z > 10.66-m then return false end
+    for _,b in ipairs(obstacles) do
+        local dx,dz=x-b.x,z-b.z
+        if math.abs(b.c*dx-b.s*dz)<b.w+m and math.abs(b.s*dx+b.c*dz)<b.d+m then return false end
+    end
+    return true
+end
+
+local function place(name,shape,material,x,y,z,yaw,scale)
+    if not mesh[shape] then
+        mesh[shape]=eng.asset.load_mesh(root..shape..".glb")
+        assert(mesh[shape]>0,"Missing realm model "..shape)
+    end
+    local id=eng.scene.spawn("crossing_"..name)
+    eng.scene.set_pos(id,origin_x+x,y,origin_z+z)
+    eng.scene.set_rot_deg(id,0,yaw or 0,0)
+    if scale then eng.scene.set_scale(id,scale,scale,scale) end
+    eng.scene.set_mesh(id,mesh[shape],material)
+    items[#items+1]=id
+    return id
+end
+
+local function clear()
+    for _,id in ipairs(items) do eng.scene.despawn(id) end
+    items,obstacles={},{}
+    current,current_kind,current_axis,current_seed,motion,emission=nil,nil,nil,nil,nil,nil
+    RealmArt.points={}
+end
+
+local function winter_light()
+    eng.render.set_sky_fx({reset=true,zenith={.16,.29,.46},horizon={.76,.66,.57},ground={.21,.26,.30},
+        sun_dir={-.37,-.24,.90},sun_color={1,.78,.53},sun_size=.033,sun_glow=.75,
+        clouds=.33,cloud_speed=.006,cloud_scale=2.7,cloud_color={.71,.75,.78}})
+    eng.render.set_retro({fog_density=.0030,fog_height=11,fog_color={.42,.51,.59}})
+end
+
+function RealmArt.hide()
+    if not current then return end
+    local restore=current_kind=="realm"
+    clear()
+    for _,id in ipairs(lamps) do eng.render.set_light(id,{color={0,0,0}}) end
+    if restore then winter_light() end
+end
+
+local function lights(k,rx,ry,rz,gx,gy,gz)
+    for i=1,2 do
+        if not lamps[i] then lamps[i]=eng.render.add_light({type="point",color={0,0,0},range=6,shadow=false}) end
+    end
+    local col=k.light or {1.02,.81,.53}
+    eng.render.set_light(lamps[1],{pos={origin_x+rx,ry+1.60,origin_z+rz+.40},color=col,range=5.5})
+    eng.render.set_light(lamps[2],{pos={origin_x+gx,gy+2.00,origin_z+gz+1.15},color=col,range=8.0})
+end
+
+local function point(x,z)
+    return {x=origin_x+x,y=surface(current,z),z=origin_z+z}
+end
+
+function RealmArt.show(kind,axis,seed)
+    if (kind~="frontier" and kind~="realm") or not axis_number[axis] then return nil end
+    seed=math.floor(tonumber(seed) or 1)
+    if kind==current_kind and axis==current_axis and seed==current_seed then return RealmArt.points end
+    local was_realm=current_kind=="realm"
+    clear()
+    if not atlas then
+        atlas=eng.asset.load_texture(root.."realm-atlas.png",true)
+        assert(atlas>0,"Missing realm surface atlas")
+        stone.tex,bronze.tex,glow.hell.tex,glow.magic.tex=atlas,atlas,atlas,atlas
+    end
+    local name=kind=="frontier" and "frontier" or axis
+    current,current_kind,current_axis,current_seed=style[name],kind,axis,seed
+    local pick=World.stream(seed,267+axis_number[axis]*7+(kind=="realm" and 1 or 0))
+    local sx=(pick(9)-5)*.09
+    local side=pick(2)==1 and -1 or 1
+    local rx,rz=side*(2.51+pick(13)*.037),-1.28+pick(15)*.095
+    local gx,gz=(pick(15)-8)*.061,-10.27+(pick(9)-5)*.055
+    local ry,gy=surface(current,rz),surface(current,gz)
+    place("land",name.."-land",stone,0,baseline,0)
+    if glow[name] then place("glow",name.."-light",glow[name],0,baseline,0) end
+    place("head","trail-head",stone,sx,surface(current,9.82),9.82)
+    for _,a in ipairs({-1,1}) do bounds(sx+a*1.9,9.82,.18,.18) end
+    place("record",name.."-record",stone,rx,ry,rz,side*16)
+    place("record_seal",axis.."-arms",stone,rx,ry+.54,rz+.34,side*16,.55)
+    bounds(rx,rz,.60,.38,side*16)
+    place("gate",name.."-gate",stone,gx,gy,gz)
+    place("gate_seal",axis.."-arms",stone,gx+1.63,gy+1.57,gz+.46,0,.81)
+    for _,a in ipairs({-1,1}) do bounds(gx+a*1.66,gz,.51,.50) end
+    if kind=="frontier" then
+        local wx,wz=-side*(3.46+pick(7)*.057),-3.85+(pick(7)-4)*.10
+        place("wayside",axis.."-wayside",stone,wx,surface(current,wz),wz,side*21)
+        bounds(wx,wz,1.02,.86,side*21)
+    end
+    for _,a in ipairs({-1,1}) do
+        for j,z in ipairs({-7.75,-4.70,3.55,6.86}) do
+            if kind~="frontier" or a==side or j~=2 then
+                local x=a*(3.75+pick(12)*.044)
+                z=z+(pick(11)-6)*.093
+                local size=.78+pick(12)*.031
+                place("marker_"..(a==1 and "east" or "west")..j,axis.."-relic",stone,x,surface(current,z),z,pick(360),size)
+                bounds(x,z,.35*size,.34*size)
+            end
+        end
+    end
+    if kind=="realm" then
+        eng.render.set_sky_fx({reset=true,zenith=current.zenith,horizon=current.horizon,ground=current.ground,
+            sun_dir={-.37,-.24,.90},sun_color=current.sun,sun_size=.031,sun_glow=axis=="hell" and .28 or .65,
+            clouds=current.clouds,cloud_speed=axis=="chaos" and .024 or .006,cloud_scale=2.6,
+            stars=current.stars or 0,cloud_color=current.horizon})
+        eng.render.set_retro({fog_density=current.density,fog_height=12,fog_color=current.fog})
+        if axis=="mundane" then
+            motion=place("sails","mill-sails",stone,7.29,baseline+3.74,-6.42)
+        elseif axis=="order" then
+            motion=place("pendulum","clock-pendulum",bronze,gx-1.64,gy+2.73,gz+.52)
+        elseif axis=="chaos" then
+            motion=place("schist","loose-schist",stone,5.78,baseline+1.18,-2.40)
+        elseif axis=="magic" then
+            motion=place("resonator","resonator",bronze,gx,gy+3.64,gz+.04)
+        elseif axis=="hell" then
+            emission=current.light
+        end
+    elseif was_realm then
+        winter_light()
+    end
+    lights(current,rx,ry,rz,gx,gy,gz)
+    RealmArt.points={entrance=point(sx,9.11),record=point(rx,rz+.86),threshold=point(gx,gz-.69)}
+    return RealmArt.points
+end
+
+function RealmArt.update(time)
+    if motion then
+        if current_axis=="mundane" then eng.scene.set_rot_deg(motion,0,0,(time*8)%360)
+        elseif current_axis=="order" then eng.scene.set_rot_deg(motion,0,0,14*math.sin(time*2.6))
+        elseif current_axis=="magic" then eng.scene.set_rot_deg(motion,0,(time*24)%360,11)
+        else
+            eng.scene.set_pos(motion,origin_x+5.78,baseline+1.18+.15*math.sin(time*1.03),origin_z-2.40)
+            eng.scene.set_rot_deg(motion,0,(time*13)%360,9*math.sin(time*.42))
+        end
+    elseif emission then
+        local f=1+.08*math.sin(time*5.02)+.05*math.sin(time*7.87)
+        eng.render.set_light(lamps[2],{color={emission[1]*f,emission[2]*f,emission[3]*f}})
+    end
+end

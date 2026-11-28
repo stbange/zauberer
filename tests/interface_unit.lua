@@ -1,6 +1,9 @@
 -- Exercise the game UI as an engine client with deterministic physical inputs.
 local ui=Interface
 InstrumentArt={build=function()end,sync=function()end}
+local staged={entrance={x=150,z=-171},record={x=148,z=-180},threshold={x=150,z=-190}}
+RealmArt={points=staged,show=function()return staged end,hide=function()end,draw=function()end,
+    ground=function()return -8 end,walkable=function()return true end,update=function()end}
 local saved,pressed,down={}, {}, {}
 local delta_x,delta_z,immersive=0,0,false
 local last_cam,played
@@ -14,11 +17,17 @@ eng={
     audio={play=function(id) played=id end},math={range=function()return 2435 end},
     i18n={t=function(k)error("Untranslated label "..k)end}
 }
-TowerArt={build=noop,reset=noop,reveal=noop,update=noop,draw=noop,
+TowerArt={build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,
     ground=function()return -8 end,walkable=function(x,z)return math.abs(x)<30 and math.abs(z)<80 end,
     landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,z=-33},specimen={x=-16,z=-59}}}
 local function key(k) pressed[k]=true;update(.03);pressed[k]=nil end
+local function finish_time()
+    while ui.run and ui.run.pending do
+        assert(ui.snapshot():find('"mode":"working"',1,true));assert(not ui.choose(-2));update(.03)
+    end
+end
 local function mode(id)
+    finish_time()
     ui.mode=id;ui.focus=1;ui.page=1
     assert(ui.snapshot():find('"mode":"'..id..'"',1,true))
 end
@@ -32,6 +41,11 @@ assert(ui.mode=="price");ui.choose(1);assert(ui.mode=="oath");ui.choose(2);asser
 ui.choose(1);ui.choose(1);assert(calls==0);ui.choose(1);local s=assert(ui.run);assert(calls==1)
 assert(not s.outside and s.world.vow=="rescue");local birth_rev=s.rev
 mode("case");ui.choose(1);assert(ui.mode=="journal");ui.choose(-2)
+key("read_map");assert(ui.mode=="map");local map=ui.view().map
+assert(#map.markers==7 and #map.road==0 and map.player.x>0 and map.north=="N");ui.choose(-2)
+assert(Survey.bearing(0,-1)=="n" and Survey.bearing(1,1)=="se" and Survey.bearing(-1,0)=="w")
+s.outside=true;assert(#Survey.read(s,ui,function(k)return k end).road>5);s.outside=false
+s.field.kind="frontier";assert(#Survey.read(s,ui,function(k)return k end).markers==3);s.field.kind="valley"
 for _,id in ipairs({"window","hearth","pantry","bed","bench","folio","plate","spell","alchemy","samples","circle","door","help"}) do mode(id) end
 mode("window");ui.choose(1);assert(#s.notes>0 and s.rev>birth_rev)
 ui.choose(2);assert(ui.mode=="armillary");ui.snapshot();ui.choose(1);assert(s.notes[#s.notes].kind=="sky_read")
@@ -55,6 +69,20 @@ assert(ui.mode=="entrance");ui.choose(-2);ui.camera();assert(last_cam[2]==-8+1.6
 mode("bridge");mode("custodian");ui.choose(1);ui.choose(2);assert(ui.mode=="register")
 ui.snapshot();ui.choose(-2);ui.choose(3);mode("specimen");ui.choose(1)
 mode("entrance");ui.choose(1);assert(not s.outside and s.trip==1)
+mode("chronicle");mode("delegation");ui.choose(1);assert(s.field.seal)
+mode("satchel");ui.choose(1);mode("routes");ui.choose(2);finish_time();assert(s.field.kind=="frontier" and ui.mode=="walk")
+ui.ray(0,0,0,-1);ui.choose(-1);assert(ui.mode=="r_entry");ui.snapshot();ui.choose(-2)
+mode("r_record");ui.choose(1);ui.choose(2);mode("r_gate");ui.choose(1);assert(s.field.kind=="realm")
+mode("r_record");ui.choose(1);ui.choose(2);mode("r_gate");ui.choose(2);ui.snapshot();ui.choose(1)
+mode("r_gate");ui.choose(3);assert(s.field.kind=="frontier");mode("r_entry");ui.choose(1);finish_time();assert(s.field.kind=="valley")
+for _,axis in ipairs(Atlas.axes) do
+    s.field.axis=axis;s.field.kind="frontier";mode("r_record");mode("r_gate");ui.camera();update(.03)
+    if axis=="order" then ui.choose(2);ui.snapshot();ui.choose(1) end
+    s.field.kind="realm";mode("r_gate");draw();ui.wind=0;update(.03)
+end
+s.field.axis="";s.field.kind="valley";s.outside=false
+for _,vow in ipairs(World.vows) do s.world.vow=vow;mode("delegation");mode("chronicle") end
+s.world.vow="rescue";mode("victory");ui.choose(1);ui.x=.15;ui.z=2;ui.yaw=0
 key("journal");assert(ui.mode=="journal");local page=ui.page
 for i=1,8 do Practice.note(s,"observation","a"..i) end
 ui.choose(1);assert(ui.page>page);ui.snapshot();ui.choose(2);assert(ui.page==page)

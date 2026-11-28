@@ -66,6 +66,18 @@ static bool load_script(eng_runtime_t *rt, const char *path, char *error, size_t
 
 typedef bool (*resource_loader)(eng_runtime_t *, const char *, char *, size_t);
 
+static bool load_sound(eng_runtime_t *rt, const char *row, char *error, size_t cap) {
+    size_t count=strspn(row,"abcdefghijklmnopqrstuvwxyz0123456789_");
+    if (count==0 || count>60 || row[count]!='|' || !row[count+1]) {
+        snprintf(error,cap,"Invalid sound manifest entry");
+        return false;
+    }
+    unsigned clip=eng_audio_load_vfs(eng_runtime_audio(rt),eng_runtime_vfs(rt),row+count+1);
+    char command[160];
+    snprintf(command,sizeof(command),"Sounds=Sounds or {} Sounds['%.*s']=%u",(int)count,row,clip);
+    return eng_runtime_exec_lua(rt,"audio assets",command,error,cap);
+}
+
 static bool load_manifest(eng_runtime_t *rt, const char *path, resource_loader load, char *error, size_t cap) {
     eng_vfs_t *vfs = eng_runtime_vfs(rt);
     char *manifest = eng_vfs_read_all(vfs, path, NULL);
@@ -95,22 +107,14 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
     if (!load_manifest(rt, "locales/catalogs.list", load_language, error, cap) ||
         !load_manifest(rt, "scripts/modules.list", load_script, error, cap)) return false;
     static const struct { const char *name; SDL_Scancode key; } bindings[] = {
-        {"journal", SDL_SCANCODE_J}, {"back", SDL_SCANCODE_ESCAPE},
+        {"journal", SDL_SCANCODE_J}, {"read_map", SDL_SCANCODE_M}, {"back", SDL_SCANCODE_ESCAPE},
         {"next", SDL_SCANCODE_DOWN}, {"previous", SDL_SCANCODE_UP},
         {"confirm", SDL_SCANCODE_RETURN}, {"look_left", SDL_SCANCODE_Q},
         {"look_right", SDL_SCANCODE_R}, {"read_help", SDL_SCANCODE_F2}
     };
     for (size_t i = 0; i < sizeof(bindings)/sizeof(bindings[0]); i++)
         eng_input_bind_key(eng_runtime_input(rt), bindings[i].name, bindings[i].key);
-    static const char *const names[] = {"winter_wind","hearth_crackle","pour_water","glass_set_down","magic_resonance","light_hearth"};
-    char command[160];
-    for (size_t i = 0; i < sizeof(names)/sizeof(names[0]); i++) {
-        char path[80];
-        snprintf(path, sizeof(path), "assets/audio/%s.wav", names[i]);
-        unsigned clip = eng_audio_load_vfs(eng_runtime_audio(rt), eng_runtime_vfs(rt), path);
-        snprintf(command, sizeof(command), "Sounds=Sounds or {} Sounds.%s=%u", names[i], clip);
-        if (!eng_runtime_exec_lua(rt, "audio assets", command, error, cap)) return false;
-    }
+    if (!load_manifest(rt,"assets/audio/clips.list",load_sound,error,cap)) return false;
     if (!eng_runtime_boot_game(rt, error, cap)) return false;
     int window_count = 0;
     SDL_Window **windows = SDL_GetWindows(&window_count);

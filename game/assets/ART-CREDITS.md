@@ -7,3 +7,5 @@ The bedchamber, furniture, alchemical apparatus, buildings, glassmaker, shrine a
 Each original sound has its own credit and source entry. [Sound credits](audio/CREDITS.md)
 
 The working slate, condenser, receivers and bellows have their own material and texture credits. [Workshop art](workbench/CREDITS.md)
+
+The frontier sites and six realms include 46 original glTF models, a surface atlas, six environment recordings and two interaction cues. Their credits also cover the in-engine views in the repository. [Realm art](realms/visual/CREDITS.md) · [Realm audio](realms/audio/CREDITS.md)

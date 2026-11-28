@@ -1,0 +1,89 @@
+AtlasUI={}
+function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
+    local function lead(s)
+        if s.world.vow=="rescue" then return fmt("kin.lead",t("kin."..s.world.kin)) end
+        return t(s.world.vow..".lead")
+    end
+    local function report(s)
+        local f,site=s.field,Atlas.site(s)
+        if f.kind=="realm" then return t("realmstudy."..f.axis) end
+        if f.axis=="order" then return fmt("study.order",t("part."..site.sigil),t("bearing."..site.bearing)) end
+        if f.axis=="chaos" then return fmt("study.chaos",t("bearing."..(f.drift or 1))) end
+        return t("study."..f.axis)
+    end
+    function m.satchel()
+        local s=ui.run;local f=s.field
+        return t("loc.satchel"),fmt("pack.body",f.packed_water,f.packed_food,t(f.coat and "coat.on" or "coat.off"),Atlas.load(s)),
+            {action("pack_water"),action("pack_food"),action("coat"),action("unpack"),link("map")}
+    end
+    function m.routes()
+        local s=ui.run;local options={}
+        for _,id in ipairs(Atlas.axes) do
+            local axis=id;local site=s.world.sites[axis]
+            options[#options+1]=button(fmt("route.label",t("frontier."..axis),site.km,Atlas.danger(s,axis)),
+                function() act("route",axis) end)
+        end
+        options[#options+1]=link("satchel")
+        return t("loc.routes"),t("atlas.routes"),options
+    end
+    function m.chronicle()
+        local s=ui.run
+        local lines={fmt("chronicle.header",s.world.year,t("frontier."..s.world.lead),s.field.samples),lead(s)}
+        for _,r in ipairs(s.opponents) do
+            lines[#lines+1]=fmt("rival.read",t("rival."..r.id),t("rival.phase."..r.phase),t("frontier."..r.site),r.supplies,r.debt,r.claims)
+        end
+        return t("loc.chronicle"),table.concat(lines,"\n\n"),{}
+    end
+    function m.r_entry()
+        local f=ui.run.field
+        return t("loc.r_entry"),t("return.body"),{f.kind=="realm" and action("back_realm","do.leave_realm") or action("valley")}
+    end
+    function m.r_record()
+        local s=ui.run;local f,site=s.field,Atlas.site(s)
+        local a=site.influence
+        local prose=fmt("field.read",report(s),site.km,site.baseline,a[1],a[2],a[3],site.dated,t("person."..site.person),t("faction."..site.faction))
+        local opts={action("field_note","do.inspect_sky")}
+        if f.kind=="realm" then opts[#opts+1]=action("take_proof") end
+        if f.kind=="frontier" then opts[#opts+1]=action("field_crop") end
+        return t((f.kind=="realm" and "realm." or "frontier.")..f.axis),prose,opts
+    end
+    function m.r_gate()
+        local s=ui.run;local f=s.field
+        if f.kind=="realm" and f.axis=="hell" then
+            return t("loc.r_gate"),fmt("deep.read",f.depth),{action("descend"),link("travellers"),action("back_realm","do.leave_realm")}
+        end
+        if f.kind=="realm" then return t("loc.r_gate"),report(s),{action("back_realm","do.leave_realm")} end
+        local opts={action("threshold","do.enter_gate")}
+        if f.axis=="heaven" then opts[#opts+1]=action("offer") end
+        if f.axis=="order" then opts[#opts+1]=link("gate_signs") end
+        if f.axis=="order" or f.axis=="chaos" then opts[#opts+1]=action("gate_turn") end
+        if f.axis=="mundane" then opts[#opts+1]=action("hand_release") end
+        return t("loc.r_gate"),fmt("gate.read",report(s),t("bearing."..f.bearing),t(f.glyph=="" and "blank" or "part."..f.glyph)),opts
+    end
+    function m.gate_signs()
+        local opts={}
+        for _,g in ipairs(World.glyphs) do local sign=g;opts[#opts+1]=button(t("part."..sign),function() act("gate_sign",sign);menu("r_gate") end) end
+        return t("loc.gate_signs"),"",opts
+    end
+    function m.travellers()
+        local opts={}
+        for i=1,4 do local id=i;opts[i]=button(t("kin."..i),function() act("recognise",id) end) end
+        return t("loc.travellers"),"",opts
+    end
+    function m.delegation()
+        local s=ui.run;local opts={action("petition")}
+        if s.world.vow=="rule" then opts[#opts+1]=action("council")
+        elseif s.world.vow=="research" then opts[#opts+1]=action("reproduce")
+        elseif s.world.vow=="defend" then opts[#opts+1]=action("ward") end
+        opts[#opts+1]=action("fulfil")
+        opts[#opts+1]=action("watch")
+        if s.world.vow=="research" then opts[#opts+1]=action("until_prediction") end
+        local body=fmt("council.body",lead(s),t("person."..s.world.witness))
+        if s.field.wards>0 then body=body.."\n"..fmt("status.ward",s.field.ward_charge/60) end
+        return t("loc.delegation"),body,opts
+    end
+    function m.victory()
+        return t("loc.victory"),t("vow."..ui.run.world.vow..".ending").."\n\n"..t("vow_kept.note"),
+            {button(t("do.continue"),function() menu("walk") end)}
+    end
+end

@@ -1,0 +1,230 @@
+-- The human tower is the origin. A site's unrelated influences can coexist.
+Atlas={}
+Atlas.axes={"heaven","hell","order","chaos","magic","mundane"}
+Atlas.terms={"mercy","toll","measure","drift","resonance","weight"}
+local kinds={heaven=1,hell=2,order=3,chaos=4,magic=5,mundane=6}
+local focus={rescue="hell",rule="order",research="magic",defend="heaven"}
+
+function Atlas.generate(world)
+    if world.sites then return end
+    local pick=World.stream(world.seed,89)
+    local history=World.stream(world.seed,97)
+    world.sites={}
+    for i,axis in ipairs(Atlas.axes) do
+        local signs={(pick(101)-51)/100,(pick(101)-51)/100,(pick(101)-51)/100}
+        signs[math.ceil(i/2)]=(i%2==1 and 1 or -1)*(.65+pick(30)/100)
+        local distance=2+pick(25)/5
+        world.sites[axis]={id=axis,km=distance,baseline=1+math.floor(distance/2),influence=signs,
+            person=history(8),faction=history(8),dated=1430-history(35),sigil=World.glyphs[pick(3)],
+            bearing=pick(4),phase=pick(4)-1,rank=pick(3),herb=signs[3]>=0 and "emberseed" or "frostsalt"}
+    end
+    -- A concrete connection between the chosen motive, a person, a dated event and a site.
+    world.lead=focus[world.vow]
+    world.kin=history(4);world.dynasty=history(4);world.year=1430
+    world.sites[world.lead].person=world.witness
+    world.sites[world.lead].faction=world.faction
+end
+
+function Atlas.install(s)
+    Atlas.generate(s.world)
+    if s.field then return end
+    s.field={kind="valley",axis="",packed_water=0,packed_food=0,coat=false,
+        observed={},evidence={},stamped={},settled={},opened={},visited={},route_cost=0,trace={},
+        seal=false,offering=false,glyph="",bearing=1,counter=0,depth=0,companion=false,
+        council=0,wards=0,won=false,reproduced=false,ward_charge=0,solar=false,
+        weather_read=false,manual=false,samples=0,minutes=0,provenance={}}
+    s.opponents={}
+    local identities={s.world.rival,s.world.rival%4+1,(s.world.rival+1)%4+1}
+    for i,id in ipairs(identities) do
+        s.opponents[i]={id=id,goal=World.vows[(id+i-1)%4+1],leg=0,phase=0,supplies=3+i,
+            claims=0,site=Atlas.axes[(id+i-1)%6+1],next=(i+2)*3600,debt=0}
+    end
+end
+
+function Atlas.site(s) return s.world.sites[s.field.axis] end
+function Atlas.load(s) return s.field.packed_water+s.field.packed_food*.16+(s.field.coat and .8 or 0) end
+
+function Atlas.advance(s,dt)
+    local f=s.field
+    if f.kind~="valley" then f.minutes=f.minutes+dt/60 end
+    for i,r in ipairs(s.opponents) do
+        while s.life.seconds>=r.next do
+            r.leg=r.leg+1;r.phase=r.leg%4
+            if r.phase==1 then r.claims=r.claims+1; r.debt=r.debt+1
+            elseif r.phase==2 then r.supplies=math.max(0,r.supplies-1)
+            elseif r.phase==3 then r.site=Atlas.axes[(r.id+r.leg)%6+1]
+            else r.supplies=r.supplies+2;r.debt=math.max(0,r.debt-1) end
+            r.next=r.next+(i+2)*3600
+        end
+    end
+    if f.wards>0 and f.wards<3 then
+        if s.life.charge<20*dt then f.wards=0;f.ward_charge=0
+        else s.life.charge=s.life.charge-20*dt;f.ward_charge=f.ward_charge+dt
+            if f.ward_charge>=3600 then f.wards=3 end
+        end
+    end
+end
+
+local function log(s,kind,value)
+    Practice.note(s,kind,value)
+    local f=s.field;f.trace[#f.trace+1]={event=kind,axis=f.axis,time=math.floor(s.life.seconds)}
+    if #f.trace>16 then table.remove(f.trace,1) end
+end
+
+local function cross(s,kind,axis)
+    local f=s.field
+    f.kind=kind;f.axis=axis or "";f.manual=false;f.offering=false;f.counter=0;f.glyph="";f.bearing=1
+    f.weather_read=false;f.solar=false
+    s.outside=true
+    if kind=="valley" then s.life.field_temperature=nil
+    else
+        local site=s.world.sites[axis]
+        local heat={heaven=1,hell=12,order=2,chaos=-5,magic=-2,mundane=-6}
+        s.life.field_temperature=kind=="realm" and heat[axis] or -6+site.influence[1]*3
+    end
+end
+
+function Atlas.danger(s,axis)
+    local site=s.world.sites[axis]
+    return site.baseline+(s.life.injury>0 and 1 or 0)+(s.field.coat and -1 or 0)
+end
+
+function Atlas.trip(s,axis,returning)
+    local f=s.field
+    if not kinds[axis] or (returning and (f.kind~="frontier" or f.axis~=axis)) or
+        (not returning and f.kind~="valley") then return "route_closed",0 end
+    local site=s.world.sites[axis]
+    local load=Atlas.load(s)
+    local seconds=math.floor(site.km*1000*(1-site.influence[2]*.08)/((s.life.injury>0 and .85 or 1.35)/(1+load*.045)))
+    if not returning and f.packed_water<.2 then return "need_pack",0 end
+    if f.packed_water>=.2 then f.packed_water=f.packed_water-.2;s.life.hydration=math.min(1,s.life.hydration+.16) end
+    if f.packed_food>0 then f.packed_food=f.packed_food-1;s.life.nutrition=math.min(1,s.life.nutrition+.18) end
+    local danger=Atlas.danger(s,axis)
+    local sky=Sky.read(s.world,s.life.seconds)
+    if danger>=3 and (not f.coat or sky.altitude<-6) then s.life.injury=math.max(s.life.injury,43200) end
+    f.route_cost=f.route_cost+seconds
+    if returning then cross(s,"valley")
+    else cross(s,"frontier",axis);f.visited[axis]=true end
+    log(s,returning and "road_home" or "frontier_reached",axis)
+    return returning and "road_home" or "frontier_reached",seconds
+end
+
+local function pass(s)
+    local f,site=s.field,Atlas.site(s)
+    if f.axis=="heaven" then return f.offering
+    elseif f.axis=="hell" then return f.seal
+    elseif f.axis=="order" then return f.glyph==site.sigil and f.bearing==site.bearing
+    elseif f.axis=="chaos" then return f.weather_read and f.bearing==f.drift
+    elseif f.axis=="magic" then return s.discoveries.cast and s.life.charge>=1000
+    else return f.manual end
+end
+
+function Atlas.enter(s)
+    local f=s.field
+    if f.kind~="frontier" then return "route_closed",0 end
+    if not pass(s) then return "gate_"..f.axis,90 end
+    if f.axis=="magic" then s.life.charge=s.life.charge-1000 end
+    local axis=f.axis
+    f.opened[axis]=true;cross(s,"realm",axis);log(s,"realm_entered",axis)
+    return "realm_entered",180
+end
+
+function Atlas.leave(s)
+    if s.field.kind~="realm" then return "route_closed",0 end
+    local axis=s.field.axis;cross(s,"frontier",axis);log(s,"frontier_return",axis)
+    return "frontier_return",150
+end
+
+function Atlas.fulfil(s)
+    local f,v=s.field,s.world.vow
+    if f.won then return "vow_kept",0 end
+    local ready=(v=="rescue" and f.companion and f.seal) or
+        (v=="rule" and f.council>=2 and f.evidence.order and f.evidence.mundane) or
+        (v=="research" and f.reproduced) or (v=="defend" and f.wards==3)
+    if f.kind~="valley" or not ready then return "unfinished",0 end
+    f.won=true;log(s,"vow_kept",v);return "vow_kept",180
+end
+
+function Atlas.act(s,id,v)
+    local f=s.field;local site=Atlas.site(s)
+    if id=="pack_water" then
+        if Atlas.load(s)+.25>3 then return "pack_full",0 end
+        if not Practice.take(s.stock,"water",.25) then return "empty",0 end
+        f.packed_water=f.packed_water+.25;return "packed_water",15
+    elseif id=="pack_food" then
+        if Atlas.load(s)+.16>3 then return "pack_full",0 end
+        if not s.life.meal or not Practice.take(s.stock,"grain",1) then return "need_breakfast",0 end
+        f.packed_food=f.packed_food+1;return "packed_food",150
+    elseif id=="coat" then
+        if not f.coat and Atlas.load(s)+.8>3 then return "pack_full",0 end
+        f.coat=not f.coat;s.life.coat=f.coat;return "coat_changed",20
+    elseif id=="unpack" then
+        s.stock.water=s.stock.water+f.packed_water;s.stock.grain=s.stock.grain+f.packed_food
+        f.packed_water=0;f.packed_food=0;return "unpacked",40
+    elseif id=="petition" then f.seal=true;log(s,"seal_given",s.world.vow);return "seal_given",300
+    elseif id=="route" then return Atlas.trip(s,v,false)
+    elseif id=="valley" then return Atlas.trip(s,f.axis,true)
+    elseif id=="threshold" then return Atlas.enter(s)
+    elseif id=="back_realm" then return Atlas.leave(s)
+    elseif id=="field_note" and site then
+        f.observed[f.axis]=true;f.weather_read=true
+        local sky=Sky.read(s.world,s.life.seconds)
+        f.drift=(math.floor((sky.phase*4+sky.hour/6))%4)+1
+        f.solar=sky.altitude>0;log(s,"field_measured",f.axis);return "field_measured",120
+    elseif id=="offer" and site then
+        if f.offering or not Practice.take(s.stock,"grain",1) then return "empty",0 end
+        f.offering=true;return "offered_grain",20
+    elseif id=="gate_sign" then f.glyph=v;return "scribed",35
+    elseif id=="gate_turn" then f.bearing=f.bearing%4+1;return "turn_marker",6
+    elseif id=="hand_release" then f.manual=true;return "hand_release",25
+    elseif id=="take_proof" and f.kind=="realm" then
+        if not f.weather_read then return "inspect_first",0 end
+        if f.evidence[f.axis] then return "already_copied",0 end
+        f.evidence[f.axis]=true;f.samples=f.samples+1;f.provenance[f.axis]=math.floor(s.life.seconds)
+        log(s,"realm_evidence",f.axis);return "realm_evidence",240
+    elseif id=="field_crop" and f.kind=="frontier" then
+        local today=math.floor(s.life.seconds/86400)+1
+        if f.stamped[f.axis]==today then return "already_copied",0 end
+        local item=site.herb.."_fine";s.stock[item]=(s.stock[item] or 0)+1;f.stamped[f.axis]=today
+        return "gathered",300
+    elseif id=="descend" and f.kind=="realm" and f.axis=="hell" then
+        if not f.evidence.hell or not s.tools.anchor then return "need_lantern",0 end
+        if f.depth>=3 then return "deepest",0 end
+        if not Practice.take(s.life,"charge",6000) then return "no_charge",0 end
+        f.depth=f.depth+1;return f.depth==3 and "deepest" or "deep_step",420
+    elseif id=="recognise" then
+        if f.depth<3 or s.world.vow~="rescue" or not f.seal or f.axis~="hell" or f.kind~="realm" then return "unfinished",0 end
+        if v~=s.world.kin then return "stranger",35 end
+        f.companion=true;log(s,"found_kin",tostring(v));return "found_kin",120
+    elseif id=="council" then
+        if s.world.vow~="rule" or not f.evidence.order or not f.evidence.mundane then return "unfinished",0 end
+        if not f.vote_time then f.vote_time=s.life.seconds;f.council=1;return "council_called",300 end
+        if s.life.seconds-f.vote_time<10800 then return "council_wait",0 end
+        f.council=2;return "allegiance",600
+    elseif id=="reproduce" then
+        if s.world.vow~="research" or not f.evidence.magic or not f.evidence.chaos or not s.discoveries.cast then return "unfinished",0 end
+        if not f.prediction then return "need_prediction",0 end
+        local predicted_hour=math.floor(Sky.read(s.world,s.life.seconds).hour)
+        if predicted_hour~=f.prediction then return "wrong_hour",60 end
+        f.reproduced=true;log(s,"reproduced");return "reproduced",600
+    elseif id=="predict" then
+        local sky=Sky.read(s.world,s.life.seconds)
+        f.prediction=math.floor((sky.sunrise+sky.sunset)/2)
+        log(s,"predicted",tostring(f.prediction));return "predicted",120
+    elseif id=="ward" then
+        if s.world.vow~="defend" or not f.evidence.heaven or not f.evidence.hell or not s.tools.anchor then return "unfinished",0 end
+        if f.wards==3 then return "ward_held",0 end
+        if s.life.charge<72000 then return "no_charge",0 end
+        f.wards=1;f.ward_charge=0
+        return "ward_laid",120
+    elseif id=="watch" then
+        s.life.shelter_seconds=3600;return "kept_watch",3600
+    elseif id=="until_prediction" then
+        if not f.prediction then return "need_prediction",0 end
+        local h=Sky.read(s.world,s.life.seconds).hour
+        local seconds=math.floor(((f.prediction+.02-h)%24)*3600)
+        s.life.shelter_seconds=seconds;return "kept_watch",seconds
+    elseif id=="fulfil" then return Atlas.fulfil(s)
+    end
+    return nil,0
+end

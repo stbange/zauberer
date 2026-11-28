@@ -50,7 +50,7 @@ async def exercise(browser, url, mobile, screenshot_dir):
     page.on("console", lambda m: print("browser:", m.text) if m.type in ("warning", "error") else None)
     await boot(page, url)
     assert await page.title() == "Zauberer"
-    assert await page.locator("canvas").evaluate("el => !!el.getContext('webgl2')")
+    assert await page.locator("#canvas").evaluate("el => !!el.getContext('webgl2')")
     if screenshot_dir:
         await page.screenshot(path=str(screenshot_dir / ("touch-opening.png" if mobile else "desktop-opening.png")))
     if mobile:
@@ -66,6 +66,11 @@ async def exercise(browser, url, mobile, screenshot_dir):
         await page.locator("#choices button").first.click()
         await page.locator("#choices button").first.click()
         await page.locator("#choices button").first.click()
+    await page.locator("#map").wait_for()
+    await (page.locator("#map").tap() if mobile else page.locator("#map").click())
+    assert await page.locator("#survey-map").is_visible()
+    assert "Stone hearth" in await page.locator("#body").inner_text()
+    await page.locator("#back").click()
     await page.locator("#journal").wait_for()
     await page.locator("#journal").click()
     await page.wait_for_function("() => document.getElementById('title').textContent === 'Journal'")

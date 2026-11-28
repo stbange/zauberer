@@ -1,0 +1,54 @@
+-- Survey coordinates are sampled from the scene used by the first-person camera.
+Survey={}
+local rooms={{"window",0,-3.75},{"hearth",-3.2,-.7},{"bench",3.04,-1.3},{"case",0,1},
+    {"pantry",-2.6,2.25},{"bed",2.45,2.3},{"door",0,3.78}}
+local octants={"n","ne","e","se","s","sw","w","nw"}
+
+function Survey.bearing(dx,dz)
+    return octants[math.floor((math.deg(math.atan2(dx,-dz))+22.5)/45)%8+1]
+end
+
+function Survey.landmarks(s)
+    if s and s.field.kind~="valley" then
+        local p=RealmArt.points
+        return {{"r_entry",p.entrance.x,p.entrance.z},{"r_record",p.record.x,p.record.z},{"r_gate",p.threshold.x,p.threshold.z}}
+    end
+    if s and s.outside then
+        local sites={}
+        for _,id in ipairs({"entrance","bridge","custodian","specimen"}) do
+            local p=TowerArt.landmarks[id]
+            sites[#sites+1]={id,p.x,p.z}
+        end
+        return sites
+    end
+    return rooms
+end
+
+function Survey.read(s,ui,t)
+    local points,road=Survey.landmarks(s),{}
+    local x0,x1,z0,z1=-4.6,4.6,-4.5,4.5
+    if s.field.kind~="valley" then
+        local p=RealmArt.points
+        road={{p.entrance.x,p.entrance.z},{150,-174},{150,-184},{p.threshold.x,p.threshold.z}}
+        x0,x1,z0,z1=144,156,-194,-168
+    elseif s.outside then
+        local p=TowerArt.landmarks
+
+        road={{0,5.9},{-6.6,5.9},{-6.6,-12.5},{-5,-13.7},{-5,-20.3},{.1,-24.4},
+            {.1,p.custodian.z+.8},{-.5,-40},{-.5,-56},{p.specimen.x,p.specimen.z}}
+        x0,x1,z0,z1=-17,16,-66,12
+    end
+    local function position(x,z)
+        return {x=math.max(0,math.min(1,(x-x0)/(x1-x0))),y=math.max(0,math.min(1,(z-z0)/(z1-z0)))}
+    end
+    local markers,lines,readings={},{},{t("map.player")}
+    for _,node in ipairs(points) do
+        local mark=position(node[2],node[3])
+        mark.name=t("loc."..node[1]);markers[#markers+1]=mark
+        local dx,dz=node[2]-ui.x,node[3]-ui.z
+        readings[#readings+1]=string.format(t("map.distance"),#markers,mark.name,math.sqrt(dx*dx+dz*dz),t("map."..Survey.bearing(dx,dz)))
+    end
+    for _,p in ipairs(road) do lines[#lines+1]=position(p[1],p[2]) end
+    local player=position(ui.x,ui.z);player.yaw=ui.yaw
+    return {markers=markers,road=lines,player=player,north=t("map.n")},table.concat(readings,"\n")
+end

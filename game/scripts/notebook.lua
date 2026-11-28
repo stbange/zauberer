@@ -61,7 +61,13 @@ end
 
 function Notebook.reading(entry,t)
     local value=entry.value
-    if entry.kind=="observation" and tonumber(value) then return t("place."..value)
+    if entry.kind=="predicted" then return string.format(t("note.hour"),tonumber(value))
+    elseif entry.kind=="found_kin" then return string.format(t("note.person"),t("kin."..value))
+    elseif entry.kind=="seal_given" or entry.kind=="vow_kept" then return string.format(t("note.vow"),t("vow."..value..".name"))
+    elseif entry.kind=="frontier_reached" or entry.kind=="road_home" or entry.kind=="frontier_return" or entry.kind=="field_measured" then
+        return string.format(t("notes.region"),t("frontier."..value))
+    elseif entry.kind=="realm_entered" or entry.kind=="realm_evidence" then return string.format(t("notes.region"),t("realm."..value))
+    elseif entry.kind=="observation" and tonumber(value) then return t("place."..value)
     elseif entry.kind=="sky_read" then
         local a,z,l=value:match("^([%d%.%-]+),([%d%.%-]+),([%d%.%-]+)$")
         if a then return string.format(t("note.sky"),tonumber(a),tonumber(z),tonumber(l)) end

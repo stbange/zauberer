@@ -1,0 +1,84 @@
+-- SPDX-License-Identifier: MIT
+-- Invoke from the repository root with Lua 5.1. The fixture validates real art
+-- signatures, world-space elevations, route clearance and renderer ownership.
+local before_eng,before_realm,before_world=eng,RealmArt,World
+local by_name,entities,assets,lamps={}, {}, {}, {}
+local next_id,spawns,edits=0,0,0
+local sky,fog
+local function id() next_id=next_id+1;return next_id end
+local function asset(path,sig)
+    local f=assert(io.open('game/'..path,'rb'),path);assert(f:read(#sig)==sig,path);f:close()
+    local i=id();assets[i]=path;return i
+end
+local function named(s) return by_name['crossing_'..s] end
+local function equal(a,b) return math.abs(a-b)<.00001 end
+eng={
+    asset={load_mesh=function(p)return asset(p,'glTF') end,load_texture=function(p,n)assert(n);return asset(p,'\137PNG') end},
+    scene={
+        spawn=function(s) assert(not by_name[s],s); local i=id();local e={name=s};by_name[s]=e;entities[i]=e;spawns=spawns+1;return i end,
+        set_pos=function(i,x,y,z) assert(entities[i]);entities[i].x=x;entities[i].y=y;entities[i].z=z;edits=edits+1 end,
+        set_scale=function(i,x,y,z)assert(entities[i] and math.min(x,y,z)>.005 and math.max(x,y,z)<500);edits=edits+1 end,
+        set_rot_deg=function(i,x,y,z) assert(entities[i]);entities[i].rot={x,y,z};edits=edits+1 end,
+        set_mesh=function(i,shape,material) assert(entities[i] and assets[shape] and material.tex);entities[i].shape=assets[shape] end,
+        despawn=function(i) assert(entities[i]);by_name[entities[i].name]=nil;entities[i]=nil end
+    },
+    render={
+        add_light=function(config) lamps[#lamps+1]=config;return #lamps end,
+        set_light=function(i,config) assert(lamps[i]);for k,v in pairs(config)do lamps[i][k]=v end;edits=edits+1 end,
+        set_sky_fx=function(config) sky=config end,set_retro=function(config) fog=config end
+    }
+}
+if not World then dofile('game/scripts/world.lua') end
+dofile('game/scripts/realm_art.lua')
+local function night() return sky and sky.zenith[1]==.018 end
+local function cross(x,z,xx,zz)
+    local steps=math.max(1,math.ceil(math.max(math.abs(xx-x),math.abs(zz-z))*5))
+    for j=0,steps do
+        local t=j/steps;assert(RealmArt.walkable(x+(xx-x)*t,z+(zz-z)*t,.22),'Blocked crossing')
+    end
+end
+assert(not RealmArt.walkable(150,-180) and RealmArt.ground(150,-180)==-8)
+assert(not RealmArt.show('invalid','hell',2) and not RealmArt.show('realm','invalid',2));RealmArt.hide();RealmArt.update(0)
+local names={'heaven','hell','order','chaos','magic','mundane'}
+local count=tonumber(os.getenv('ZA_REALM_TEST_SEEDS')) or 8
+local samples={}
+for seed=1,count do
+    for _,axis in ipairs(names) do
+        for _,kind in ipairs({'frontier','realm'}) do
+            local p=RealmArt.show(kind,axis,seed);local initial=spawns
+            assert(RealmArt.show(kind,axis,seed)==p and spawns==initial and RealmArt.points==p)
+            assert(named('land') and named('record') and named('gate') and named('gate_seal'))
+            if kind=='frontier' then
+                assert(named('wayside').shape:match('/'..axis..'%-wayside'))
+                assert(not RealmArt.walkable(named('wayside').x,named('wayside').z))
+            else assert(not named('wayside')) end
+            assert(named('land').shape:match('/'..(kind=='realm' and axis or 'frontier')..'%-land'))
+            for _,loc in pairs(p) do
+                assert(RealmArt.walkable(loc.x,loc.z,.22));assert(equal(RealmArt.ground(loc.x,loc.z),loc.y))
+            end
+            assert(p.entrance.z-p.threshold.z>19 and p.entrance.z-p.threshold.z<22)
+            cross(p.entrance.x,p.entrance.z,150,p.record.z)
+            cross(150,p.record.z,p.record.x,p.record.z)
+            cross(150,p.record.z,p.threshold.x,p.threshold.z)
+            assert(not RealmArt.walkable(named('record').x,named('record').z,.22))
+            assert(not RealmArt.walkable(named('gate').x+1.66,named('gate').z,.22))
+            assert(not RealmArt.walkable(named('marker_east1').x,named('marker_east1').z,.22))
+            assert(not RealmArt.walkable(158,-181) and not RealmArt.walkable(150,-199))
+            if kind=='realm' and axis=='magic' then assert(night()) end
+            if kind=='frontier' and seed>1 then assert(fog and equal(fog.fog_density,.003)) end
+            local hit=edits;RealmArt.update(1.2)
+            if kind=='realm' and axis~='heaven' then assert(edits>hit) else assert(edits==hit) end
+            local key=axis..kind
+            if seed==1 then samples[key]={p.record.x,p.record.z,p.threshold.x}
+            elseif seed==2 then assert(p.record.x~=samples[key][1] or p.record.z~=samples[key][2] or p.threshold.x~=samples[key][3]) end
+        end
+    end
+end
+local p=RealmArt.show('realm','magic',1)
+assert(equal(p.record.x,samples.magicrealm[1]) and equal(p.record.z,samples.magicrealm[2]))
+assert(not RealmArt.show('bad','heaven',3) and RealmArt.points==p)
+assert(#lamps==2 and lamps[1].color[1]>0)
+RealmArt.hide();assert(next(entities)==nil and next(RealmArt.points)==nil and not RealmArt.walkable(150,-180))
+assert(equal(sky.zenith[1],.16) and equal(fog.fog_density,.003) and lamps[1].color[1]==0 and lamps[2].color[3]==0)
+RealmArt.show('frontier','order');RealmArt.hide();RealmArt.hide()
+eng,RealmArt,World=before_eng,before_realm,before_world

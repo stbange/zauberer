@@ -49,9 +49,12 @@ function refresh() {
     byId("field").hidden = s.panel;
     byId("reticle").hidden = s.panel;
     byId("touch-use").hidden = !coarse || s.panel || !s.options.length;
-    byId("journal").hidden = !s.alive;
-    byId("help").hidden = s.mode === "death";
-    byId("back").hidden = s.mode === "death";
+    const busy = s.mode === "working";
+    byId("map").hidden = byId("journal").hidden = !s.alive || busy;
+    byId("help").hidden = byId("back").hidden = busy || s.mode === "death";
+    const chart=byId("survey-map");
+    chart.hidden=!s.map;
+    if (s.map) drawSurvey(chart.getContext("2d"),s.map,0,0,chart.width,chart.height);
     document.body.classList.toggle("walk",!s.panel);
     byId("place").textContent = byId("field-place").textContent = s.place;
     byId("title").textContent = byId("field-title").textContent = s.title;
@@ -61,6 +64,7 @@ function refresh() {
     setButtons(byId("field-choices"),s.panel?[]:s.options,0);
     if (s.panel && document.pointerLockElement === canvas) document.exitPointerLock();
 }
+byId("map").onclick = () => command(-8);
 byId("journal").onclick = () => command(-3);
 byId("help").onclick = () => command(-4);
 byId("back").onclick = () => command(-2);

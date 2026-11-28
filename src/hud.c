@@ -23,6 +23,45 @@ static void paragraph(struct nk_context *nk, const char *text, float width) {
     nk_label_wrap(nk, text);
 }
 
+static struct nk_vec2 map_point(const eng_json_val_t *point, struct nk_rect box) {
+    return nk_vec2(box.x + 12 + (box.w - 24) * (float)eng_json_get_num(point,"x",0),
+                   box.y + 12 + (box.h - 24) * (float)eng_json_get_num(point,"y",0));
+}
+
+static void survey(struct nk_context *nk, const eng_json_val_t *map) {
+    if (!map) return;
+    struct nk_rect box;
+    nk_layout_row_dynamic(nk,180,1);
+    if (nk_widget(&box,nk) == NK_WIDGET_INVALID) return;
+    struct nk_command_buffer *canvas=nk_window_get_canvas(nk);
+    struct nk_color ink=nk_rgb(67,65,52), paper=nk_rgb(213,198,159);
+    nk_fill_rect(canvas,box,0,paper);
+    const eng_json_val_t *road=eng_json_get(map,"road"), *marks=eng_json_get(map,"markers");
+    if (road && road->type==ENG_JSON_ARR) {
+        for (size_t i=1; i<road->u.arr.len; i++) {
+            struct nk_vec2 a=map_point(road->u.arr.items[i-1],box);
+            struct nk_vec2 b=map_point(road->u.arr.items[i],box);
+            nk_stroke_line(canvas,a.x,a.y,b.x,b.y,2,nk_rgb(131,107,73));
+        }
+    }
+    if (marks && marks->type==ENG_JSON_ARR) {
+        for (size_t i=0; i<marks->u.arr.len; i++) {
+            struct nk_vec2 p=map_point(marks->u.arr.items[i],box);
+            char label[16];
+            int len=snprintf(label,sizeof(label),"%u",(unsigned)i+1);
+            nk_fill_circle(canvas,nk_rect(p.x-8,p.y-8,16,16),ink);
+            nk_draw_text(canvas,nk_rect(p.x-4,p.y-8,12,16),label,len,nk->style.font,nk_rgba(0,0,0,0),paper);
+        }
+    }
+    const eng_json_val_t *player=eng_json_get(map,"player");
+    struct nk_vec2 p=map_point(player,box);
+    float a=(float)eng_json_get_num(player,"yaw",0)*0.017453293f, dx=-sinf(a),dy=-cosf(a);
+    nk_fill_triangle(canvas,p.x+8*dx,p.y+8*dy,p.x-5*dx-5*dy,p.y-5*dy+5*dx,
+        p.x-5*dx+5*dy,p.y-5*dy-5*dx,nk_rgb(140,49,40));
+    const char *north=eng_json_get_str(map,"north","");
+    nk_draw_text(canvas,nk_rect(box.x+box.w-24,box.y+2,20,16),north,(int)strlen(north),nk->style.font,paper,ink);
+}
+
 static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
     struct nk_context *nk = eng_ui_nk(ui);
     float w = (float)eng_ui_width(ui), h = (float)eng_ui_height(ui);
@@ -35,6 +74,7 @@ static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
     if (nk_begin(nk, "Zauberer", nk_rect(12.0f, top, width, height), NK_WINDOW_BORDER)) {
         paragraph(nk, eng_json_get_str(doc,"place",""), width);
         paragraph(nk, eng_json_get_str(doc,"title",""), width);
+        survey(nk,eng_json_get(doc,"map"));
         if (panel) paragraph(nk, eng_json_get_str(doc,"body",""), width);
         const eng_json_val_t *options = eng_json_get(doc, "options");
         if (options && options->type == ENG_JSON_ARR) {

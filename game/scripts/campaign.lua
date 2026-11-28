@@ -27,14 +27,17 @@ function Campaign.resume(store)
     local head=newest(store)
     local s=head and Codec.load(head.bytes)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
-    if s and not s.life.dead then Workshop.install(s) end
+    if s and not s.life.dead then Workshop.install(s);Atlas.install(s) end
     return s
 end
 
 function Campaign.birth(seed, vow, price, store)
     local previous = newest(store)
     local rev = previous and previous.rev or 0
-    if previous and seed==previous.seed then seed=seed%1000000000+1 end
+    if previous then
+        seed=World.stream(seed,previous.rev+previous.seed)(1000000000)
+        if seed==previous.seed then seed=seed%1000000000+1 end
+    end
     local s = {version=1, id=tostring(seed) .. "_" .. (rev+1), rev=rev,
         world=World.generate(seed, vow, price), life=Life.start(),
         stock={wood=4, tinder=3, water=0.75, grain=3, frostsalt=3, emberseed=3,
@@ -45,6 +48,7 @@ function Campaign.birth(seed, vow, price, store)
         kettle=Life.water(0.25, 20), rival_claim=false, loans=0}
     s.life.charge = 4320000 + 6000
     Workshop.install(s)
+    Atlas.install(s)
     return s
 end
 
@@ -76,15 +80,28 @@ function Campaign.spend(s, seconds)
         if s.pulse.remaining <= 0 then s.pulse = nil end
     end
     Life.spend(s.life, seconds, s.outside, function() Workshop.before(s) end,
-        function(dt) Workshop.elapse(s,dt) end)
+        function(dt) Workshop.elapse(s,dt);Atlas.advance(s,dt) end)
     if s.life.rival_seconds >= 10800 and not s.rival_claim then
         s.rival_claim = true
         Practice.note(s, "rival_claim")
     end
 end
 
-function Campaign.act(s, action, value)
+local function finish(s,message)
+    if message=="ritual_ok" and not s.life.dead then s.life.ritual_seconds=s.world.laws[3].duration_s end
+end
+
+function Campaign.continue(s,limit)
+    local p=s.pending
+    if not p then return end
+    local seconds=math.min(p.remaining,limit)
+    Campaign.spend(s,seconds);p.remaining=p.remaining-seconds
+    if p.remaining<=0 or s.life.dead then finish(s,p.message);s.pending=nil end
+end
+
+function Campaign.act(s, action, value, limit)
     if s.life.dead then return "ended", 0 end
+    if s.pending then return "busy",0 end
     local b, stock, msg, seconds = s.life, s.stock, "not_ready", 0
     if action == "wood" then
         if Practice.take(stock, "wood", 1) then b.fuel=b.fuel+0.6; msg,seconds="wood_added",20 else msg="empty" end
@@ -151,9 +168,13 @@ function Campaign.act(s, action, value)
         end
     elseif action == "injure" then
         b.injury=172800; msg,seconds="wrist",60
-    else msg,seconds=Workshop.act(s,action,value)
+    else
+        msg,seconds=Atlas.act(s,action,value)
+        if not msg then msg,seconds=Workshop.act(s,action,value) end
     end
-    Campaign.spend(s,seconds)
-    if msg == "ritual_ok" then b.ritual_seconds=s.world.laws[3].duration_s end
+    if limit and seconds>limit then
+        s.pending={remaining=seconds,total=seconds,message=msg}
+        Campaign.continue(s,limit)
+    else Campaign.spend(s,seconds);finish(s,msg) end
     return msg,seconds
 end

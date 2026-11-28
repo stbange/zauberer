@@ -6,6 +6,7 @@ local function step() coroutine.yield() end
 local function choice(index)
     assert(ui.choose(index), stage.." invalid choice "..index.." in "..ui.mode)
     step()
+    while ui.run and ui.run.pending do step() end
 end
 local function face(x,z)
     local target=math.deg(math.atan2(ui.x-x,ui.z-z))
@@ -42,10 +43,76 @@ local function component(entry)
     choice(entry.index)
 end
 local function back() choice(-2) end
+local function labelled(key)
+    local label=assert(Words[key],key)
+    for i,v in ipairs(ui.view().options) do if v==label then choice(i);return end end
+    error(stage.." missing visible choice "..label.." in "..ui.mode)
+end
+
+local function expedition(s,axis)
+    stage="crossing "..axis
+    local m=TowerArt.landmarks
+    inspect(m.specimen.x,m.specimen.z,"specimen");labelled("loc.routes")
+    for i,v in ipairs(Atlas.axes) do if v==axis then choice(i);break end end
+    assert(s.field.kind=="frontier",stage.." "..ui.notice)
+    local function approach(id,menu)
+        local p=RealmArt.points[id]
+        -- The central aisle is clear, with the record stands just off to the side.
+        walk(150,ui.z);walk(150,p.z);walk(p.x,p.z);inspect(p.x,p.z,menu)
+    end
+    approach("record","r_record");labelled("do.inspect_sky");local field_page=ui.view().body;back()
+    approach("threshold","r_gate")
+    if axis=="heaven" then labelled("do.offer")
+    elseif axis=="order" then
+        labelled("loc.gate_signs")
+        for _,sign in ipairs(World.glyphs) do if field_page:find(Words["part."..sign],1,true) then labelled("part."..sign);break end end
+        for i=1,4 do if field_page:find(Words["bearing."..s.field.bearing],1,true) then break end;labelled("do.gate_turn") end
+    elseif axis=="chaos" then
+        for i=1,4 do if field_page:find(Words["bearing."..s.field.bearing],1,true) then break end;labelled("do.gate_turn") end
+    elseif axis=="mundane" then labelled("do.hand_release") end
+    labelled("do.enter_gate");assert(s.field.kind=="realm",axis.." gate: "..ui.notice)
+    approach("record","r_record");labelled("do.inspect_sky");labelled("do.take_proof");back()
+    assert(s.field.evidence[axis]);approach("threshold","r_gate")
+    if axis=="hell" and s.world.vow=="rescue" then
+        for i=1,3 do labelled("do.descend") end
+        labelled("loc.travellers");labelled("kin."..s.world.kin);assert(s.field.companion);back()
+    end
+    labelled("do.leave_realm");approach("entrance","r_entry");labelled("do.valley");assert(s.field.kind=="valley")
+    stage="return to the bank";assert(not s.life.dead,stage)
+end
+
+local function fulfil(s)
+    stage="return to the village council"
+    local m=TowerArt.landmarks
+    back();walk(.95,0);walk(.95,2.65);inspect(0,3.78,"door");labelled("do.depart")
+    walk(-6.6,5.9);walk(-6.6,-12.5);walk(-5,-13.7);walk(-5,-20.3);walk(.1,-24.4)
+    walk(.1,m.custodian.z+.8);walk(m.custodian.x,m.custodian.z+.8)
+    inspect(m.custodian.x,m.custodian.z,"custodian");labelled("do.trade");labelled("loc.delegation");labelled("do.petition");back();back()
+    walk(.1,m.custodian.z+.8);walk(-.5,-40);walk(-.5,-56);walk(m.specimen.x,m.specimen.z)
+    inspect(m.specimen.x,m.specimen.z,"specimen");labelled("loc.satchel");labelled("do.coat")
+    for i=1,4 do labelled("do.pack_water") end
+    labelled("do.pack_food");labelled("do.pack_food");back()
+    local routes={rescue={"hell"},research={"magic","chaos"},rule={"order","mundane"},defend={"heaven","hell"}}
+    for _,axis in ipairs(routes[s.world.vow]) do expedition(s,axis) end
+    stage="vow evidence and witness"
+    walk(-.5,-56);walk(-.5,-40);walk(.1,m.custodian.z+.8);walk(m.custodian.x,m.custodian.z+.8)
+    inspect(m.custodian.x,m.custodian.z,"custodian");labelled("loc.delegation")
+    if s.world.vow=="rule" then labelled("do.council");for i=1,3 do labelled("do.watch") end;labelled("do.council")
+    elseif s.world.vow=="research" then labelled("do.until_prediction");labelled("do.reproduce")
+    elseif s.world.vow=="defend" then labelled("do.ward");labelled("do.watch") end
+    labelled("do.fulfil");assert(s.field.won and ui.mode=="victory",stage.." "..ui.notice);labelled("do.continue")
+    -- Continue the victorious campaign in the original tower.
+    walk(.1,m.custodian.z+.8);walk(.1,-24.4);walk(-5,-20.3);walk(-5,-13.7);walk(-6.6,-12.5);walk(-6.6,5.9);walk(0,5.9)
+    inspect(m.entrance.x,m.entrance.z,"entrance");choice(1);assert(not s.outside and s.field.won and not s.life.dead)
+end
+
 local function journey()
     stage="keepsake"
     assert(not ui.run and ui.mode=="walk")
-    choice(-1);choice(1);choice(1);choice(1)
+    choice(-1)
+    local vow_index=1
+    for i,name in ipairs(World.vows) do if name==test_vow then vow_index=i end end
+    choice(vow_index);choice(1);choice(1)
     local s=assert(ui.run);assert(s.world and s.life.room<4 and not s.life.lit)
     stage="hearth"
     adjacent(-1.25,2);adjacent(-1.4,-.58);inspect(-3.2,-.7,"hearth")
@@ -56,6 +123,9 @@ local function journey()
     assert(s.life.meal and s.life.room>1 and s.life.lit);back()
     stage="book and plate"
     adjacent(-1.3,-.1);adjacent(1.95,-.15);inspect(3.04,-1.3,"bench")
+    if test_stop_at_bench then
+        choice(-3);labelled("do.save");game.state.playtest_done=true;return
+    end
     choice(5);local first=read_pair(ui.snapshot());back()
     inspect(3.04,-1.3,"bench");choice(4);local last=read_pair(ui.snapshot());back()
     choice(1);local elapsed=s.life.seconds
@@ -90,7 +160,13 @@ local function journey()
     for _=1,l.turns do choice(8) end
     choice(9);assert(s.discoveries.alchemy,stage.." "..ui.notice);back();choice(8)
     assert(s.tools.anchor and s.life.meal and not s.life.dead)
-    choice(-3);assert(ui.mode=="journal" and #s.notes>=3)
+    if test_vow then
+        if test_vow=="research" then
+            back();walk(.9,-.5);walk(.45,-2.65);inspect(0,-3.75,"window");labelled("loc.armillary");labelled("do.predict");back();back()
+            walk(1.92,-.35);inspect(3.04,-1.3,"bench")
+        end
+        fulfil(s)
+    else choice(-3);assert(ui.mode=="journal" and #s.notes>=3) end
     game.state.playtest_done=true
 end
 

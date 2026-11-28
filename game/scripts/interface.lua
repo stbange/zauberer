@@ -6,7 +6,8 @@ local function fmt(key, ...) return string.format(t(key), ...) end
 local function part(key) return t("part." .. key) end
 local function notify(key) ui.notice = t("msg." .. key) end
 local function menu(id)
-    if ui.run and ui.run.life.dead then id="death" end
+    if ui.run and ui.run.life.dead then id="death"
+    elseif ui.run and ui.run.pending then id="working" end
     ui.mode, ui.focus, ui.page = id, 1, 1
     eng.input.set_mouse_lock(id == "walk")
 end
@@ -21,30 +22,43 @@ end
 
 local sound_for = {new_flame="light_hearth",poured="pour_water",drunk="pour_water",
     weighed="glass_set_down",swapped="glass_set_down",borrowed="glass_set_down",
-    blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance"}
+    blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance",
+    planted="greenhouse_work",fine_crop="greenhouse_work",realm_entered="threshold_arrival",frontier_return="threshold_arrival"}
+
+local function region(s) return s and s.field and s.field.kind~="valley" end
+local function set_region(s)
+    if region(s) then
+        local pts=RealmArt.show(s.field.kind,s.field.axis,s.world.scenery)
+        ui.x,ui.z,ui.yaw=pts.entrance.x,pts.entrance.z,0
+    else
+        RealmArt.hide()
+        local bank=TowerArt.landmarks.specimen
+        ui.x,ui.z,ui.yaw=bank.x,bank.z+0.5,180
+    end
+    ui.pitch=-3;s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
+    ui.wind=0;menu("walk")
+end
+
 local function act(name,value)
     local s = ui.run
-    local message, seconds = Campaign.act(s,name,value)
+    local was=s.field.kind
+    local origin=ui.mode
+    local message, seconds = Campaign.act(s,name,value,900)
     notify(message)
+    if s.field.kind~=was then set_region(s) end
+    if s.pending then
+        s.pending.return_to=s.field.kind~=was and "walk" or origin
+        menu("working")
+    end
+    if message=="vow_kept" then menu("victory") end
     local sound = sound_for[message]
     if sound and Sounds[sound] then eng.audio.play(Sounds[sound]) end
     if seconds > 0 or message=="terms_set" or message=="address_set" or message=="bed_picked" then commit() end
     if s.life.dead then menu("death") end
 end
 
-local points = {
-    {"case",0,1.0}, {"window",0,-3.75}, {"hearth",-3.2,-0.7},
-    {"bench",3.04,-1.30}, {"pantry",-2.60,2.25}, {"bed",2.45,2.30}, {"door",0,3.78}
-}
 local function target()
-    local candidates = points
-    if ui.run and ui.run.outside then
-        candidates = {}
-        for _, id in ipairs({"entrance","bridge","custodian","specimen"}) do
-            local p = TowerArt.landmarks[id]
-            candidates[#candidates+1] = {id,p.x,p.z}
-        end
-    end
+    local candidates=Survey.landmarks(ui.run)
     local fx,fz = -math.sin(math.rad(ui.yaw)), -math.cos(math.rad(ui.yaw))
     local ox,oz=ui.x,ui.z
     if ui.point and eng.xr.is_active() then
@@ -107,7 +121,7 @@ end
 
 function menus.case()
     if ui.run then
-        return t("loc.case"),t("vow."..ui.run.world.vow..".promise"),{link("journal")}
+        return t("loc.case"),t("vow."..ui.run.world.vow..".promise"),{link("journal"),link("chronicle"),link("map")}
     end
     local opts={}
     for _,v in ipairs(World.vows) do
@@ -142,7 +156,7 @@ function menus.window()
     local village=t("place."..s.world.village)
     return village,Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
         {button(t("do.observe"),function() Practice.note(s,"observation",tostring(s.world.village)); Campaign.spend(s,60); commit(); notify("observed") end),
-         link("armillary"),link("herbarium")}
+         link("armillary"),link("herbarium"),link("chronicle")}
 end
 
 function menus.hearth()
@@ -247,14 +261,14 @@ function menus.glyphs()
     return t("loc.glyphs"),fmt("circle.place",ui.socket),opts
 end
 
-function menus.door() return t("loc.door"),t("door.body"),{button(t("do.depart"),function() travel(true) end)} end
+function menus.door() return t("loc.door"),t("door.body"),{button(t("do.depart"),function() travel(true) end),link("satchel")} end
 function menus.entrance() return t("loc.entrance"),t("entrance.body"),{button(t("do.return"),function() travel(false) end)} end
 function menus.bridge() return t("loc.bridge"),t("village.road"),{} end
-function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather")} end
+function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("gather"),link("routes"),link("satchel")} end
 function menus.custodian()
     local s=ui.run
     return t("person."..s.world.witness),t("village.keeper").."\n"..t("village.ledger"),
-        {action("borrow"),link("register"),action("trade"),link("patternbook")}
+        {action("borrow"),link("register"),action("trade"),link("patternbook"),link("delegation"),link("chronicle")}
 end
 
 function menus.register()
@@ -283,29 +297,41 @@ function menus.journal()
     return t("loc.journal"),table.concat(lines,"\n\n"),opts
 end
 
+function menus.map()
+    local map,readings=Survey.read(ui.run,ui,t)
+    return t("loc.map"),readings,{},map
+end
 function menus.help() return t("loc.help"),t("help.body"),{} end
+function menus.working()
+    local p=ui.run.pending
+    return t("loc.working"),fmt("working.body",math.floor((p.total-p.remaining)/60),math.ceil(p.total/60)),{}
+end
 function menus.death()
     return t("death.title"),t("death.body"),{button(t("do.rebegin"),function()
         if not commit() then return end
         ui.run=nil; ui.vow=nil; ui.price=nil
         ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
-        TowerArt.reset(); ui.notice=""; menu("walk")
+        RealmArt.hide();TowerArt.reset(); ui.notice=""; menu("walk")
     end)}
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
     samples="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     armillary="window",herbarium="window",workshop="bench",fabricate="workshop",inscribe="fabricate",
-    tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian"}
+    tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
+    routes="specimen",delegation="custodian",gate_signs="r_gate",travellers="r_gate"}
 
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
+AtlasUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 
 function ui.choose(index)
+    if ui.run and ui.run.pending then return false end
     if index==-2 then
         if ui.mode=="death" then return false end
         menu(back_to[ui.mode] or "walk"); return true
     end
     if index==-3 and ui.run and not ui.run.life.dead then menu("journal"); return true end
+    if index==-8 and ui.run and not ui.run.life.dead then menu("map"); return true end
     if index==-4 and ui.mode~="death" then menu("help"); return true end
     if index==-1 and ui.mode=="walk" then interact(); return true end
     local _,_,opts=menus[ui.mode]()
@@ -319,17 +345,20 @@ function ui.choose(index)
     return true
 end
 
-function ui.snapshot()
-    local title,body,items=menus[ui.mode]()
+function ui.view()
+    local title,body,items,map=menus[ui.mode]()
     local labels={}
     for i,item in ipairs(items) do labels[i]=item.text end
     local s=ui.run
     local place=s and (s.outside and t("place."..s.world.village) or t("tower")) or t("bedchamber")
-    return Codec.json({mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,
+    if region(s) then place=t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis) end
+    return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s.life) or t("dawn"),
         alive=s and not s.life.dead or false, fire=s and s.life.lit or false,
-        hint=not s and t("help.start") or "",revision=s and s.rev or 0})
+        hint=not s and t("help.start") or "",revision=s and s.rev or 0}
 end
+
+function ui.snapshot() return Codec.json(ui.view()) end
 
 function ui.init()
     ui.run=Campaign.resume(eng.save)
@@ -340,6 +369,7 @@ function ui.init()
     InstrumentArt.build()
     if s and not s.life.dead then
         TowerArt.reveal(s.world.scenery)
+        if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery) end
         ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
     end
     menu(s and s.life.dead and "death" or "walk")
@@ -349,7 +379,7 @@ end
 
 function ui.camera()
     local s=ui.run
-    local floor=(s and s.outside) and TowerArt.ground(ui.x,ui.z) or 0
+    local floor=region(s) and RealmArt.ground(ui.x,ui.z) or (s and s.outside) and TowerArt.ground(ui.x,ui.z) or 0
     eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,0)
 end
 
@@ -372,9 +402,14 @@ end
 function ui.update(dt)
     ui.elapsed=ui.elapsed+dt
     local s=ui.run
-    if eng.input.pressed("back") then ui.choose(-2)
+    if s and s.pending then
+        local p=s.pending
+        Campaign.continue(s,900);ui.dirty=true
+        if not s.pending then notify(p.message);menu(s.life.dead and "death" or p.return_to or "walk");commit() end
+    elseif eng.input.pressed("back") then ui.choose(-2)
     elseif eng.input.pressed("read_help") then ui.choose(-4)
     elseif eng.input.pressed("journal") then ui.choose(-3)
+    elseif eng.input.pressed("read_map") then ui.choose(-8)
     elseif ui.mode=="walk" then
         if eng.input.pressed("interact") or eng.input.pressed("fire") then ui.choose(-1) end
         if ui.mode=="walk" then
@@ -385,8 +420,12 @@ function ui.update(dt)
             ui.yaw,ui.pitch=yaw,pitch
             local outside=s and s.outside or false
             local ox,oz=ui.x,ui.z
-            if TowerArt.walkable(ui.x+dx,ui.z,outside,0.18) then ui.x=ui.x+dx end
-            if TowerArt.walkable(ui.x,ui.z+dz,outside,0.18) then ui.z=ui.z+dz end
+            local function clear(x,z)
+                if region(s) then return RealmArt.walkable(x,z,.18) end
+                return TowerArt.walkable(x,z,outside,.18)
+            end
+            if clear(ui.x+dx,ui.z) then ui.x=ui.x+dx end
+            if clear(ui.x,ui.z+dz) then ui.z=ui.z+dz end
             if s then
                 if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
                 s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
@@ -403,10 +442,17 @@ function ui.update(dt)
     elseif eng.input.pressed("confirm") then ui.choose(-7) end
     ui.camera()
     TowerArt.update(s and s.life.lit or false,ui.elapsed,s and math.min(1,s.life.pot.mass) or 0.25)
+    if s and not s.life.dead and not region(s) then TowerArt.solar(s.world,s.life.seconds) end
     InstrumentArt.sync(s,ui.elapsed)
+    if region(s) and RealmArt.update then RealmArt.update(ui.elapsed) end
     ui.wind=ui.wind-dt
-    if ui.wind<=0 then eng.audio.play(Sounds.winter_wind); ui.wind=8 end
-    if s and s.life.lit then
+    if ui.wind<=0 then
+        if region(s) and s.field.kind=="realm" then
+            local periods={heaven=6,hell=6.25,order=6,chaos=7.5,magic=7,mundane=6.5}
+            eng.audio.play(Sounds["realm_"..s.field.axis]);ui.wind=periods[s.field.axis]
+        else eng.audio.play(Sounds.winter_wind); ui.wind=8 end
+    end
+    if s and s.life.lit and not s.outside then
         ui.crackle=ui.crackle-dt
         if ui.crackle<=0 then eng.audio.play(Sounds.hearth_crackle,-3.2,0.7,-0.7); ui.crackle=5.5 end
     end

@@ -142,8 +142,10 @@ assert(Notebook.cast_clue(s,tr,false)~=Notebook.cast_clue(s,tr,true))
 assert(Notebook.still_clue(s,tr));assert(Notebook.circle_clue(s,tr));assert(Notebook.history(s,tr))
 
 dofile("tests/workshop_unit.lua")
+dofile("tests/atlas_unit.lua")
 dofile("tests/art_unit.lua")
 dofile("tests/instrument_unit.lua")
+dofile("tests/realm_unit.lua")
 dofile("tests/interface_unit.lua")
 if report_path then
     debug.sethook()

@@ -1,0 +1,5 @@
+# The six crossings
+
+The Zauberer contributors created the original glTF models and `realm-atlas.png` for this game in 2026. The environmental artwork is licensed under Creative Commons Attribution 4.0 International. Credit the Zauberer contributors, link the source and license, and indicate changes when you adapt the artwork. [Project source](https://github.com/stbange/zauberer/tree/main/game/assets/realms/visual) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+The human frontier has a snowbound watchhouse and travel register. Along the road a small bell-house, charcoal kiln, regulating clock, broken arch, bound standing stone or farm gate shows the nearby realm’s influence. Heaven has a high bell court, Hell a low forge gallery, Order a measured aqueduct, Chaos a flooded ruin, Magic a resonant stone observatory and Mundane a mill lane. Each site has its own heraldry, gate and keeper’s record. The tower game assembles the route from these external models and animates the mill sails, clock pendulum, loose schist or resonator where present.

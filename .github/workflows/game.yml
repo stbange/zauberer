@@ -53,7 +53,7 @@ jobs:
         run: npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
       - name: Install loose-file distribution
         run: cmake --install build --config Release --prefix "${{ github.workspace }}/package"
-      - name: Start the installed game and exercise two journeys
+      - name: Start the installed game and play the expedition and four vows
         shell: python
         run: |
           from pathlib import Path

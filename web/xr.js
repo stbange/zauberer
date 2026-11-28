@@ -124,6 +124,7 @@ function makePanel(gl) {
         ctx.font="26px sans-serif";ctx.fillText(s.place,30,60);
         ctx.fillStyle="#fff1d4";ctx.font="43px serif";ctx.fillText(s.title,30,124,705);
         ctx.font="23px sans-serif";let y=164,line="";
+        if(s.map){drawSurvey(ctx,s.map,30,147,705,280);y=463}
         for(const segment of s.body.split(/\s+/)){
             if(ctx.measureText(line+segment).width>694){ctx.fillText(line,30,y);y+=27;line=""}
             line+=segment+" ";

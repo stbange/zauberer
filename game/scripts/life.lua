@@ -66,7 +66,10 @@ local function interval(body, dt, burning, outside, magical)
     end
     body.hydration = math.max(0, body.hydration - dt / 96000)
     body.nutrition = math.max(0, body.nutrition - dt / 150000)
-    local ambient = outside and body.outdoor or body.room
+    local ambient = outside and ((body.field_temperature or body.outdoor)+(body.coat and 6 or 0)) or body.room
+    if (body.shelter_seconds or 0)>0 then
+        ambient=15;body.shelter_seconds=math.max(0,body.shelter_seconds-dt)
+    end
     local cold = ambient < 3 and ((3 - ambient) / 12) or -0.9
     body.exposure = clamp(body.exposure + cold * dt / 25000, 0, 1)
     if body.injury > 0 and ambient > 6 and body.hydration > 0 then

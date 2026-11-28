@@ -52,9 +52,10 @@ end
 
 function Workshop.elapse(s,dt)
     local w=s.works
-    local reading=Sky.read(s.world,s.life.seconds-dt/2)
+    local reading
     for _,plant in ipairs(w.beds) do
         if plant.seeded then
+            reading=reading or Sky.read(s.world,s.life.seconds-dt/2)
             local light=math.max(0,math.sin(math.rad(reading.altitude)))
             local warm=math.max(0,math.min(23,s.life.room)-CraftCatalog.emberseed.base_c)
             if plant.moisture>.01 then plant.growth=plant.growth+dt/3600*warm*light*(w.shade and .2 or 1)
