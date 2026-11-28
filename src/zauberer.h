@@ -11,6 +11,7 @@ bool za_step(eng_runtime_t *rt, float dt, char *error, size_t capacity);
 void za_look(float dx, float dy);
 void za_ray(float x, float z, float dx, float dz);
 void za_mute(int muted);
+int za_flat_size(int width, int height);
 void za_xr_size(int width, int height);
 void za_xr_step(float dt);
 void za_ui_begin_frame(eng_ui_t *ui, int width, int height, float x, float y, bool down, float wheel);

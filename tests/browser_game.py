@@ -40,15 +40,25 @@ async def boot(page, url):
     assert await page.locator("#loading").is_hidden(), await page.locator("#load-label").inner_text()
 
 
+async def fitted_raster(page):
+    await page.wait_for_function("""() => {
+        const c=document.querySelector("#canvas"),g=c.getContext("webgl2");
+        const w=g.drawingBufferWidth,h=g.drawingBufferHeight,b=c.getBoundingClientRect();
+        return Math.abs((w/h)/(innerWidth/innerHeight)-1)<.012 && w*h<=265000 && h<=423
+            && b.width===innerWidth && b.height===innerHeight;
+    }""", timeout=10000)
+
+
 async def exercise(browser, url, profile, viewport, screenshot_dir):
     mobile = profile != "desktop"
     context = await browser.new_context(viewport=viewport,
-                                        is_mobile=mobile, has_touch=mobile, device_scale_factor=1)
+                                        is_mobile=mobile, has_touch=mobile, device_scale_factor=3 if profile == "portrait" else 1)
     page = await context.new_page()
     failures = []
     page.on("pageerror", lambda e: failures.append(str(e)))
     page.on("console", lambda m: print("browser:", m.text) if m.type in ("warning", "error") else None)
     await boot(page, url)
+    await fitted_raster(page)
     assert await page.title() == "Zauberer"
     assert await page.locator("#canvas").evaluate("el => !!el.getContext('webgl2')")
     if screenshot_dir:
@@ -73,6 +83,11 @@ async def exercise(browser, url, profile, viewport, screenshot_dir):
     await (page.locator("#map").tap() if mobile else page.locator("#map").click())
     assert await page.locator("#survey-map").is_visible()
     assert "Stone hearth" in await page.locator("#body").inner_text()
+    if profile == "portrait":
+        for size in ({"width": viewport["height"], "height": viewport["width"]}, viewport):
+            await page.set_viewport_size(size)
+            await fitted_raster(page)
+            assert await page.locator("#survey-map").is_visible()
     await page.locator("#back").click()
     await page.locator("#journal").wait_for()
     await page.locator("#journal").click()

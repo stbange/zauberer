@@ -87,6 +87,8 @@ python3 tests/browser_mortality.py --dist dist/zauberer --save artifacts/bed
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```
 
+The renderer benchmark compares ten reachable views and measures the tower and winter bank. The browser tests also rotate a three-times-density phone viewport and read the enamel graduations through the open controls. [Frame measurements and reference devices](docs/frame-measurements.md)
+
 Each desktop job unpacks the archive offered for download and launches it from a separate directory. It opens a genuine first-release campaign, recovers from a torn checkpoint, edits a player-facing inscription, and mixes the original and a replacement wind recording. The release report lists the archive, executable and engine hashes alongside the measurements.
 
 Failed journeys retain the seed, game and engine revisions, frame, recent controls, original checkpoint and replay script under `artifacts/playtest-failures/`. Use `python3 tools/replay_failure.py PATH --game build-test/zauberer` or supply `--web dist/zauberer`. The first-morning test pauses halfway through composing a spell and finishes it in a fresh process using the mage’s original observations.

@@ -172,6 +172,11 @@ void za_mute(int muted) {
     if (active_runtime) eng_audio_set_bus_gain(eng_runtime_audio(active_runtime), ENG_BUS_MASTER, muted ? 0.0f : 1.0f);
 }
 
+int za_flat_size(int width, int height) {
+    if (!active_runtime || eng_xr_is_active(eng_runtime_xr(active_runtime))) return 0;
+    return eng_platform_set_size(eng_runtime_platform(active_runtime), width, height);
+}
+
 void za_xr_size(int width, int height) {
     if (active_runtime && width > 0 && height > 0)
         eng_renderer_resize(eng_runtime_renderer(active_runtime), width, height);

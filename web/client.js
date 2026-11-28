@@ -46,6 +46,7 @@ function refresh() {
     previous = text; current = s;
     byId("hint").textContent = s.hint && coarse ? word("help.touch") : s.hint;
     byId("folio").hidden = !s.panel;
+    byId("folio").classList.toggle("at-gauge",s.mode==="gauge");
     byId("field").hidden = s.panel;
     byId("reticle").hidden = s.panel;
     byId("touch-use").hidden = !coarse || s.panel || !s.options.length;
@@ -194,6 +195,22 @@ async function mountProfile() {
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")checkpoint()});
     window.addEventListener("pagehide",checkpoint);
 }
+function flatSize() {
+    const aspect=innerWidth/Math.max(1,innerHeight);
+    const height=Math.min(420,Math.max(270,Math.round(innerHeight*.55)),Math.sqrt(260000/aspect));
+    const density=window.devicePixelRatio || 1;
+    return [Math.max(1,Math.round(height*aspect/density)),Math.max(1,Math.round(height/density))];
+}
+let resizeFrame=0;
+function fitFlatView() {
+    if(resizeFrame)return;
+    resizeFrame=requestAnimationFrame(()=>{
+        resizeFrame=0;
+        if(ready && !window.ZaubererXR.immersive?.())Module._za_flat_size(...flatSize());
+    });
+}
+window.addEventListener("resize",fitFlatView);
+
 async function boot() {
     try {
         const catalogs=await (await fetchOK("game/locales/catalogs.list")).text();
@@ -206,15 +223,14 @@ async function boot() {
             if(!lock){report(word("web.locked"));return}
             await loadFiles();
             await mountProfile();
-            const h=Math.min(420,Math.max(270,Math.round(innerHeight*.55)));
-            const w=Math.round(h*innerWidth/innerHeight);
+            const [w,h]=flatSize();
             canvas.width=w;canvas.height=h;
             Module.callMain(["--repo-root","/","--game","/game","--profile","/profile","--width",String(w),"--height",String(h)]);
-            ready=true;refresh();
+            ready=true;fitFlatView();refresh();
             if(!current)throw new Error(word("web.start_failed"));
             byId("loading").hidden=true;canvas.focus();
             setInterval(refresh,110);
-            window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,command,held,word});
+            window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,command,held,word,fitFlatView});
             await new Promise(resolve=>window.addEventListener("pagehide",resolve,{once:true}));
         });
     } catch(error){console.error(error);report(error.message)}

@@ -1,0 +1,38 @@
+# Frame measurements
+
+The reference desktop is an Intel Core i5-1135G7 with Iris Xe, driving a 1280 × 720 window at 60 Hz. The mobile reference is a Pixel 7 running Chrome with a 30 fps target. The headset reference is a Quest 3 in its browser at 90 Hz, with an 11.1 ms eye-pair budget. These are qualification targets. Measurements on those three physical devices are pending.
+
+## Seed 42
+
+A mage walked to the tower bench, bridge, village and winter bank, then travelled to each of the six frontier thresholds. Every reference starts from an ordinary campaign checkpoint with a saved camera. At 640 × 400 the bank had the most outdoor draw batches. The bank had 59 batches and 99 visible objects, the bridge had 24 and 47, and the village had 17 and 37. The populated tower had 25 and 30. The tower still took longer to shade.
+
+The native probe ran the game update, rendered the scene and native HUD, and swapped an SDL window through Mesa llvmpipe (LLVM 19.1.7). The table gives median and 95th-percentile frame time over 72 frames following 12 warm-up frames, with swap interval zero. The revised loose forward shader skips sources that emit zero light, fragments beyond the source radius and back-facing diffuse/specular evaluations.
+
+| Native view | Raster | Prior p50 / p95 | Revised p50 / p95 |
+| --- | --- | --- | --- |
+| Tower | 960 × 600 | 49.4 / 58.6 ms | 43.7 / 49.5 ms |
+| Tower | 640 × 400 | 31.8 / 37.6 ms | 29.7 / 32.7 ms |
+| Winter bank | 960 × 600 | 29.0 / 32.7 ms | 27.9 / 32.4 ms |
+| Winter bank | 640 × 400 | 19.7 / 25.9 ms | 16.3 / 21.3 ms |
+
+Chromium 156 used ANGLE SwiftShader. Its previous SDL window rendered the full CSS viewport and multiplied it by device pixel density. The new flat view budgets up to 260,000 world pixels, preserves the viewport aspect, presents the world with nearest-neighbour scaling and keeps type at CSS resolution. The samples below measured actual animation-frame intervals over 60 frames after warm-up, at device scale factor one to compare equal conditions. Timing varies with the browser compositor and host load.
+
+| WebGL view | CSS viewport | Revised world raster | Prior p50 / p95 | Revised p50 / p95 |
+| --- | --- | --- | --- | --- |
+| Tower | 960 × 600 | 528 × 330 | 400.0 / 766.6 ms | 150.1 / 183.3 ms |
+| Winter bank | 960 × 600 | 528 × 330 | 199.9 / 216.7 ms | 83.4 / 100.0 ms |
+| Tower | 390 × 844 | 194 × 420 | 249.9 / 283.4 ms | 83.3 / 149.9 ms |
+| Winter bank | 390 × 844 | 194 × 420 | 100.1 / 149.9 ms | 50.0 / 83.3 ms |
+
+The mobile test also rotates an open journal to 844 × 390 and back. At device scale factor three, a separate test taps through both receiver positions and counts the actual enamel marks with the control panel open. The same test checks the desktop panel. Immersive frames use the headset's supplied stereo viewports. The XR recovery test rotates the flat viewport during a session, reads both eyes, exits, and checks the flat drawing buffer again.
+
+## Reproduce
+
+Use a packaged native game and the bench checkpoint exported by the campaign test. The native measurement needs a working OpenGL display. The browser measurement needs Playwright, Chromium and the staged WebAssembly distribution. The coverage and browser jobs retain machine-readable results with the build.
+
+```sh
+python3 tests/profile_sites.py --game package/zauberer --save build/qa-bench --out build/profile-scenes
+python3 tests/frame_profile.py --probe build/tests/za_host_tests --distribution package --sites build/profile-scenes --out native-frames.json
+python3 tests/browser_frames.py --dist dist/zauberer --sites build/profile-scenes --touch-density 3 --out browser-frames.json
+python3 tests/browser_gauge.py --dist dist/zauberer --save build/qa-bench --out receiver-views
+```

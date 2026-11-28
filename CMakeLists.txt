@@ -41,7 +41,7 @@ endif()
 if(EMSCRIPTEN)
     target_link_options(zauberer PRIVATE -lidbfs.js -lwebsocket.js
         "-sFORCE_FILESYSTEM=1" "-sSTACK_SIZE=2097152" "-sINITIAL_MEMORY=67108864"
-        "-sEXPORTED_FUNCTIONS=['_main','_malloc','_free','_za_snapshot','_za_choose','_za_checkpoint','_za_look','_za_ray','_za_mute','_za_xr_size','_za_xr_step','_eng_web_wants_mouse_lock','_eng_web_set_mouse_lock_state','_eng_web_inject_action','_eng_web_inject_axis','_eng_web_submit_xr_frame','_eng_web_end_xr']"
+        "-sEXPORTED_FUNCTIONS=['_main','_malloc','_free','_za_snapshot','_za_choose','_za_checkpoint','_za_look','_za_ray','_za_mute','_za_flat_size','_za_xr_size','_za_xr_step','_eng_web_wants_mouse_lock','_eng_web_set_mouse_lock_state','_eng_web_inject_action','_eng_web_inject_axis','_eng_web_submit_xr_frame','_eng_web_end_xr']"
         "-sEXPORTED_RUNTIME_METHODS=['callMain','FS','IDBFS','ccall','HEAPF32','HEAP32','GL','UTF8ToString']")
 else()
     install(TARGETS zauberer RUNTIME DESTINATION .)

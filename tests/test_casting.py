@@ -13,7 +13,7 @@ from browser_game import boot
 from test_immersive import serve_package, state
 
 
-async def restore_checkpoint(page, url, save, target):
+async def restore_checkpoint(page, url, save, target=None):
     await boot(page, url)
     files = {p.name: base64.b64encode(p.read_bytes()).decode() for p in save.glob("*.engb")}
     assert "living_a.engb" in files and "living_b.engb" in files
@@ -25,7 +25,9 @@ async def restore_checkpoint(page, url, save, target):
     }""", files)
     await boot(page, url)
     initial = await state(page)
-    assert initial["alive"] and initial["options"] == [target], initial
+    assert initial["alive"], initial
+    if target is not None:
+        assert initial["options"] == [target], initial
 
 
 class Controls:

@@ -1,9 +1,10 @@
 /* MIT. Feed native stereo views into the same engine runtime used on the flat screen. */
 window.ZaubererXR = {
-    async init({module:m,canvas,button,getState,command,held,word}) {
+    async init({module:m,canvas,button,getState,command,held,word,fitFlatView}) {
         if(!navigator.xr || !(await navigator.xr.isSessionSupported("immersive-vr").catch(()=>false))) return;
         button.hidden=false;
         let session=null,starting=false;
+        this.immersive=()=>session!==null;
         button.onclick=async()=>{
             if(starting)return;
             if(session){await session.end().catch(()=>{});return}
@@ -19,7 +20,7 @@ window.ZaubererXR = {
                 if(fbo!==null){m._eng_web_end_xr();m.GL.framebuffers[fbo]=null}
                 pointers.forEach(p=>m._free(p));ui?.destroy();
                 ["up","down","left","right"].forEach(x=>held(x,false));
-                button.textContent=word("web.xr");canvas.focus();
+                button.textContent=word("web.xr");canvas.focus();fitFlatView();
             }
             try {
                 next=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","dom-overlay"],domOverlay:{root:document.getElementById("overlay")}});

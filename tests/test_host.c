@@ -49,7 +49,7 @@ static int test_runtime(const char *root, const char *repo) {
     cfg.width=640; cfg.height=360;
     eng_runtime_t *rt=eng_runtime_create(&cfg);
     CHECK(rt != NULL);
-    CHECK(!za_choose(1) && !*za_snapshot() && !za_checkpoint());
+    CHECK(!za_choose(1) && !*za_snapshot() && !za_checkpoint() && !za_flat_size(320, 180));
     za_mute(1); za_ray(0,0,0,1); za_look(0,0); za_xr_size(0,-4); za_xr_step(0);
     CHECK(!za_boot(rt,error,sizeof(error)));
     snprintf(dir,sizeof(dir),"%s/locales",root); CHECK(SDL_CreateDirectory(dir));
@@ -77,12 +77,17 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(za_choose(1) && !za_choose(2) && !za_choose(-9) && !za_choose(49) && za_checkpoint());
     za_look(NAN,0); za_look(4,8); za_ray(0,0,NAN,1); za_ray(2,3,4,5);
     CHECK(eng_runtime_exec_lua(rt,"look and ray","return tostring(seen+pointed)",reply,sizeof(reply)) && !strcmp(reply,"26"));
+    CHECK(!za_flat_size(0, 180) && za_flat_size(320, 180));
+    int width, height;
+    eng_platform_get_size(eng_runtime_platform(rt), &width, &height);
+    CHECK(width == 320 && height == 180);
     za_mute(0); za_mute(1); za_xr_step(.02f); za_xr_step(NAN); za_xr_size(640,360);
     CHECK(za_step(rt,.02f,error,sizeof(error)) && za_render(rt,error,sizeof(error)));
     eng_xr_pose_t head = {0};
     head.tracked=true; head.rot.w=1; head.pos.y=1.62f;
     eng_xr_eye_t eyes[2] = {0}; eng_xr_hand_t hands[2] = {0};
     eng_xr_submit_frame_state(eng_runtime_xr(rt),1,&head,eyes,hands);
+    CHECK(!za_flat_size(640, 400));
     CHECK(za_step(rt,.02f,error,sizeof(error)) && za_render(rt,error,sizeof(error)));
     eng_xr_end_session(eng_runtime_xr(rt));
     eng_ui_t *hud=eng_ui_create();
@@ -115,7 +120,10 @@ static int test_runtime(const char *root, const char *repo) {
 
 int za_mix_package_wind(const char *game_dir, const char *destination);
 
+int za_profile_scene(char **args);
+
 int main(int argc, char **argv) {
+    if (argc==8 && strcmp(argv[1],"--measure-frames")==0) return za_profile_scene(argv+2);
     if (argc==4 && strcmp(argv[1],"--mix-package-wind")==0) return za_mix_package_wind(argv[2],argv[3]);
     CHECK(argc==3);
     SDL_Time now;

@@ -123,6 +123,15 @@ jobs:
         with:
           name: tower-light-and-glass
           path: visual-reference/*.png
+      - name: Measure the tower and the busiest exterior
+        if: runner.os == 'Linux'
+        env:
+          SDL_VIDEODRIVER: x11
+          SDL_AUDIODRIVER: dummy
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          python tests/profile_sites.py --game package/zauberer --save build/qa-bench --out build/profile-scenes
+          xvfb-run -a -s '-screen 0 960x600x24' python tests/frame_profile.py --probe build/tests/za_host_tests --distribution package --sites build/profile-scenes --out artifacts/native-frames.json
       - name: Audit the procedural scene
         if: runner.os == 'Linux'
         run: package/zauberer --game game --repo-root engine --headless --doctor --fuzz-seeds 12 --profile .audit-profile
@@ -193,12 +202,15 @@ jobs:
         run: python3 tests/test_failure_replay.py --web dist/zauberer --out qualification-traces
       - name: Exercise the browser game under its production subpath
         run: |
-          python -m pip install playwright==1.56.0
+          python -m pip install playwright==1.56.0 'Pillow>=10,<14'
           python tests/browser_game.py --dist dist/zauberer --screenshots artifacts
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
           python tests/test_xr_recovery.py --dist dist/zauberer
           python tests/test_casting.py --dist dist/zauberer --save build-web/qa-bench
           python tests/handling_controls.py --web dist/zauberer --save build-web/qa-bench --surface touch --expect campaign-records/handling.json
+          python tests/browser_gauge.py --dist dist/zauberer --save build-web/qa-bench --out artifacts
+          python tests/profile_sites.py --web dist/zauberer --save build-web/qa-bench --out build-web/profile-scenes
+          python tests/browser_frames.py --dist dist/zauberer --sites build-web/profile-scenes --frames 40 --touch-density 3 --out artifacts/browser-frames.json
           python tests/browser_lantern.py --dist dist/zauberer --save build-web/qa-bench --screenshots artifacts
           python tests/browser_mortality.py --dist dist/zauberer --save build-web/qa-bed
       - uses: actions/upload-artifact@v4

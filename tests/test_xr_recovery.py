@@ -9,6 +9,7 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
+from browser_game import fitted_raster
 from test_immersive import serve_package
 
 
@@ -52,7 +53,13 @@ async def exercise(browser, package, reason):
         assert await page.locator("#folio").is_visible(), "Flat controls failed after rejected XR entry"
         await button.click()
         await page.wait_for_function("() => xrRequests === 2 && virtualXR.ready", timeout=5000)
-        await page.evaluate("() => { virtualXR.tick(2); return virtualXR.end(); }")
+        await page.evaluate("() => virtualXR.tick(2)")
+        await page.set_viewport_size({"width": 690, "height": 920})
+        await page.evaluate("() => virtualXR.tick(2)")
+        eyes = await page.evaluate("() => virtualXR.pixels()")
+        assert min(eyes["range"]) > 10 and eyes["differentPixels"] > 100, eyes
+        await page.evaluate("() => virtualXR.end()")
+        await fitted_raster(page)
         assert not errors, (reason, errors)
         print(reason + " · recovered and re-entered")
     finally:
