@@ -42,6 +42,12 @@ for i,axis in ipairs(Atlas.axes) do
     visit(s,axis);evidence(s);back(s);assert(f.route_cost>0 and f.samples==1 and f.provenance[axis])
     for _,entry in ipairs(s.notes) do assert(type(Notebook.reading(entry,function(k)return assert(Words[k],k) end))=="string") end
 end
+local original=make("rescue",1997).world
+local decoration=World.stream(original.seed,349)
+for i=1,80 do decoration(99) end
+local repeated=make("rescue",1997).world
+equal(Codec.save(original.laws),Codec.save(repeated.laws));equal(Codec.save(original.sites),Codec.save(repeated.sites))
+equal(original.witness,repeated.witness)
 local s=make();local f=s.field
 call(s,"pack_food",nil,"need_breakfast");s.life.meal=true;call(s,"pack_food",nil,"packed_food")
 call(s,"coat",nil,"coat_changed");assert(s.life.coat);s.stock.water=0;call(s,"pack_water",nil,"empty")

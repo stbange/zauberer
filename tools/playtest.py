@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Exercise the released player controls with a new profile for each game."""
+"""Drive normal campaign choices and movement through the native or WebAssembly host."""
 import argparse
+import json
 from pathlib import Path
+import shutil
+import struct
 import subprocess
 import tempfile
 
@@ -9,33 +12,87 @@ ROOT = Path(__file__).resolve().parents[1]
 VOWS = ["rescue", "rule", "research", "defend"]
 
 
-def exercise(binary, seed, profile, vow=None):
-    vpath = "tests/playtest.lua"
-    if vow:
-        vpath = "campaign_qualification.lua"
-        scenario = (ROOT / "game/tests/playtest.lua").read_text()
-        (Path(profile) / vpath).write_text('test_vow="' + vow + '"\n' + scenario)
-    command = [str(binary), "--game", str(ROOT / "game"), "--repo-root", str(ROOT / "engine"),
-               "--profile", str(profile), "--headless", "--seed", str(seed),
-               "--test", vpath, "--frames", "39000" if vow else "13000"]
-    result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if result.returncode or "[PLAYTEST PASS]" not in result.stdout:
-        print(f"Seed {seed}, campaign {vow or 'first morning'}")
-        print(result.stdout[-8000:])
-        raise SystemExit(result.returncode or 1)
-    print(f"Seed {seed} passed the {vow + ' vow and return home' if vow else 'winter research expedition'}.", flush=True)
+def run_script(binary, web, seed, script, profile, frames):
+    saves = profile / "saves"
+    if web:
+        command = ["node", str(ROOT / "tests/wasm_journey.cjs"), "--dist", str(web), "--seed", str(seed),
+                   "--script", str(script), "--export-save", str(saves), "--frames", frames]
+        if saves.is_dir():
+            command.extend(["--import-save", str(saves)])
+        success = "WASM game journey passed"
+    else:
+        command = [str(binary)]
+        if not (binary.parent / "game/scripts/modules.list").is_file():
+            command.extend(["--game", str(ROOT / "game"), "--repo-root", str(ROOT / "engine")])
+        command.extend(["--profile", str(profile), "--headless", "--seed", str(seed),
+                        "--test", script.name, "--frames", frames])
+        success = "[PLAYTEST PASS]"
+    result = subprocess.run(command, cwd=profile, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if result.returncode or success not in result.stdout:
+        raise RuntimeError(f"Seed {seed}, {script.name}\n{result.stdout[-8000:]}")
+
+
+def exercise(binary, web, seed, mode, witness_dir, bench_save):
+    with tempfile.TemporaryDirectory(prefix="zauberer-journey-") as tmp:
+        profile = Path(tmp)
+        scenario = profile / "campaign_qualification.lua"
+        content = (ROOT / "game/tests/playtest.lua").read_text(encoding='utf-8')
+        prefix = 'test_vow="' + mode + '"\n' if mode in VOWS else ""
+        if mode == "bench":
+            prefix = "test_stop_at_bench=true\n"
+        scenario.write_text(prefix + content + "\n" + (ROOT / "tests/campaign_witness.lua").read_text(encoding='utf-8'))
+        saves = profile / "saves"
+        frames = "39000" if mode in VOWS else "13000"
+        run_script(binary,web,seed,scenario,profile,frames)
+        data = (saves / "campaign_witness.engb").read_bytes()
+        length, = struct.unpack_from("<I", data, 8)
+        assert length == len(data) - 12, "Incomplete campaign record"
+        facts = json.loads(data[12:])
+        assert facts["alive"] and facts["home"] and facts["won"] == (mode in VOWS)
+        if witness_dir:
+            witness_dir.mkdir(parents=True, exist_ok=True)
+            (witness_dir / f"{mode}-{seed}.json").write_text(json.dumps(facts, indent=2, sort_keys=True) + "\n")
+        if mode == "bench" and bench_save:
+            bench_save.mkdir(parents=True, exist_ok=True)
+            for src in saves.glob("*.engb"):
+                if src.name != "campaign_witness.engb":
+                    shutil.copyfile(src, bench_save / src.name)
+        print(f"{'WASM' if web else 'Native'} · {mode} · seed {seed} passed.", flush=True)
+
+
+def mortality(binary, web, bed_save):
+    with tempfile.TemporaryDirectory(prefix="zauberer-mortality-") as tmp:
+        profile = Path(tmp)
+        fixture = (ROOT / "tests/mortality.lua").read_text(encoding='utf-8')
+        for stage in ("before", "die", "rebirth"):
+            script = profile / f"{stage}.lua"
+            script.write_text(f'mortality_stage="{stage}"\n' + fixture)
+            run_script(binary,web,42,script,profile,"500")
+            if stage == "before" and bed_save:
+                bed_save.mkdir(parents=True,exist_ok=True)
+                for src in (profile / "saves").glob("living_*.engb"):
+                    shutil.copyfile(src, bed_save / src.name)
+        print("Terminal campaign survived restart and the next mage received a new world.", flush=True)
 
 
 if __name__ == "__main__":
-    p=argparse.ArgumentParser()
-    p.add_argument("game",type=Path)
-    p.add_argument("--seeds",nargs="*",type=int,default=[42,1234567])
-    p.add_argument("--vows",nargs="*",choices=VOWS,default=VOWS)
-    args=p.parse_args()
-    game=args.game.resolve()
-    for seed in args.seeds:
-        with tempfile.TemporaryDirectory(prefix="zauberer-journey-") as profile:
-            exercise(game,seed,profile)
-    for i,vow in enumerate(args.vows):
-        with tempfile.TemporaryDirectory(prefix="zauberer-vow-") as profile:
-            exercise(game,7201 + VOWS.index(vow)*1877,profile,vow)
+    p = argparse.ArgumentParser()
+    host = p.add_mutually_exclusive_group(required=True)
+    host.add_argument("game", nargs="?", type=Path)
+    host.add_argument("--web", type=Path, help="Packaged Emscripten distribution")
+    p.add_argument("--seeds", nargs="*", type=int, default=[42, 1234567])
+    p.add_argument("--vows", nargs="*", choices=VOWS, default=VOWS)
+    p.add_argument("--witness-dir", type=Path, help="Write quantized world and outcome records")
+    p.add_argument("--bench-save", type=Path, help="Also prepare a real checkpoint for browser input tests")
+    p.add_argument("--mortality", action="store_true", help="Exercise death and rebirth across three processes")
+    p.add_argument("--bed-save", type=Path, help="Export a living bedchamber checkpoint for a browser death test")
+    args = p.parse_args()
+    scenarios = [(seed, "expedition") for seed in args.seeds]
+    scenarios.extend((7201 + VOWS.index(vow) * 1877, vow) for vow in args.vows)
+    if args.bench_save:
+        scenarios.append((42, "bench"))
+    if args.mortality or args.bed_save:
+        mortality(args.game.resolve() if args.game else None,args.web.resolve() if args.web else None,args.bed_save)
+    for seed, mode in scenarios:
+        exercise(args.game.resolve() if args.game else None, args.web.resolve() if args.web else None,
+                 seed, mode, args.witness_dir, args.bench_save)

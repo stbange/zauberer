@@ -61,7 +61,12 @@ jobs:
           game = Path('package', 'zauberer.exe' if os.name=='nt' else 'zauberer').resolve()
           with tempfile.TemporaryDirectory() as work:
               subprocess.run([str(game),'--profile',str(Path(work,'save')),'--headless','--frames','5'],cwd=work,check=True)
-          subprocess.run([sys.executable,'tools/playtest.py',str(game)],check=True)
+          subprocess.run([sys.executable,'tools/playtest.py',str(game),'--mortality',
+                          '--witness-dir','campaign-records','--bench-save',str(Path('build','qa-bench'))],check=True)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campaign-records-${{ runner.os }}
+          path: campaign-records
       - name: Audit the procedural scene
         if: runner.os == 'Linux'
         run: package/zauberer --game game --repo-root engine --headless --doctor --fuzz-seeds 12 --profile .audit-profile
@@ -100,12 +105,19 @@ jobs:
           emcmake cmake -S . -B build-web -G Ninja -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build-web --target zauberer --parallel 4
           python3 tools/package_web.py --build build-web --out dist/zauberer
+          python3 tools/playtest.py --web dist/zauberer --witness-dir campaign-records --bench-save build-web/qa-bench --bed-save build-web/qa-bed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campaign-records-WASM
+          path: campaign-records
       - name: Exercise the browser game under its production subpath
         run: |
           python -m pip install playwright==1.56.0
           python tests/browser_game.py --dist dist/zauberer --screenshots artifacts
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
           python tests/test_xr_recovery.py --dist dist/zauberer
+          python tests/test_casting.py --dist dist/zauberer --save build-web/qa-bench
+          python tests/browser_mortality.py --dist dist/zauberer --save build-web/qa-bed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -115,9 +127,21 @@ jobs:
         with:
           path: dist/zauberer
 
+  parity:
+    name: Compare campaign outcomes on four platforms
+    needs: [native, web]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: campaign-records-*
+          path: evidence
+      - run: python3 tests/compare_campaigns.py evidence/campaign-records-{Linux,Windows,macOS,WASM}
+
   deploy:
     name: Publish playable game
-    needs: [native, web]
+    needs: [native, web, parity]
     runs-on: ubuntu-24.04
     permissions:
       pages: write

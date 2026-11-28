@@ -60,8 +60,11 @@ cmake -S . -B build-test -DZA_COVERAGE=ON -DENG_USE_LUAJIT=OFF
 cmake --build build-test --parallel
 python3 tools/c_coverage.py build-test --report artifacts/c-coverage.json
 python3 tools/lua_units.py --report artifacts/lua-coverage.json
-python3 tools/playtest.py build-test/zauberer
+python3 tools/playtest.py build-test/zauberer --mortality --witness-dir artifacts/native
+python3 tools/playtest.py --web dist/zauberer --bench-save artifacts/bench --bed-save artifacts/bed --witness-dir artifacts/wasm
 python3 tests/browser_game.py --dist dist/zauberer
+python3 tests/test_casting.py --dist dist/zauberer --save artifacts/bench
+python3 tests/browser_mortality.py --dist dist/zauberer --save artifacts/bed
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```
 

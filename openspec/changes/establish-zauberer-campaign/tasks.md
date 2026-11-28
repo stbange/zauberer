@@ -62,7 +62,7 @@ The first public build covers one morning in the tower. The next major checkpoin
 
 ## 6. M5 · Make distance, history and rivals matter
 
-- [ ] 6.1 Expand from the tutorial region to seeded settlements, routes, terrain, factions, kinship and dated events constrained by the vow. Test coherence, reference integrity and the same logical snapshot across native and WASM. Confirm an extra cosmetic draw cannot change a law or NPC.
+- [x] 6.1 Expand from the tutorial region to seeded settlements, routes, terrain, factions, kinship and dated events constrained by the vow. Test coherence, reference integrity and the same logical snapshot across native and WASM. Confirm an extra cosmetic draw cannot change a law or NPC.
 - [x] 6.2 Assign rising baseline danger by travel distance from the starting tower. Use three independent signed influences for encounters, ecology, materials and anomalies. Compare two equally distant sites with different influences and a farther band with greater baseline danger.
 - [ ] 6.3 Add astronomy and field navigation using latitude, season, the day/night cycle and lunar phase. Test the equinox gnomon reference and use an observation to predict an actual journey or ritual window.
 - [ ] 6.4 Give AI mages their own research, travel, inventory, obligations and motives. Advance them from spent simulation time. Test a week of study against the same elapsed travel time, then pause and close the game. Verify neither real-world wait advances a rival.
@@ -74,7 +74,7 @@ The first public build covers one morning in the tower. The next major checkpoin
 - [x] 7.1 Build a complete human-world threshold and return path, then apply it to Heaven, Hell, Order, Chaos, Magic and Mundane. Each realm needs a learnable local rule, influence visible in the human world, a reason to visit and evidence or material the mage can bring home. Exercise safe passage and a failed crossing for each.
 - [x] 7.2 Implement the rescue vow through the deepest circle of Hell and a return with the loved one. Test identity, passage, supply and recognition back in the generated home settlement.
 - [x] 7.3 Implement dominion through allegiance and a sustained claim, investigation through an independent reproduction, and defence through maintaining wards during a breach. Finish each from a normal generated start with the prerequisites enforced.
-- [ ] 7.4 Exercise winning and continuing in the tower. Then exercise a death, restart the application and begin as another mage. Verify a fresh motive interaction, world identity, history, magical procedures and novice journal on the new run.
+- [x] 7.4 Exercise winning and continuing in the tower. Then exercise a death, restart the application and begin as another mage. Verify a fresh motive interaction, world identity, history, magical procedures and novice journal on the new run.
 
 ## 8. M7 · Qualify the full release
 
@@ -100,3 +100,5 @@ The headset fixture drives two real WebGL eye images from the C renderer. It exe
 The second cross-platform run passed the native distribution and WebGL, touch and simulated WebXR jobs. The GitHub Pages configuration step returned HTTP 403 when the workflow requested enablement. [Workflow and deployment log](https://github.com/stbange/zauberer/actions/runs/46090802807)
 
 Four generated campaigns now reach distinct witnessed endings by walking, using the worktable, preparing a satchel and crossing the appropriate frontiers. Each continues in the original tower. The art fixtures exercise 1,920 seeded frontier and realm paths. Native OpenGL captures show all six destinations. [Rendered realm views](../../../docs/realms.jpg)
+
+Native Linux and the Emscripten release produced identical quantized world and outcome records for both expeditions, all four vows and the saved worktable. Mouse, touch, keyboard and simulated immersive pointer play independently assembled the four selections from the two in-world sources, delivering a measured 1.0 °C rise in 250 g of water. Sleeping through an unheated morning killed the mage. Reopening the application preserved the terminal record. Accepting the very same vow under the same launch seed produced a new world. That sequence also passed a real browser close and fresh-tab resume.

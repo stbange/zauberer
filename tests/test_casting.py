@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Read both in-world sources and cast using the released UI in four input modes."""
+import argparse
+import asyncio
+import base64
+import os
+from pathlib import Path
+import re
+import shutil
+
+from playwright.async_api import async_playwright
+from browser_game import boot
+from test_immersive import serve_package, state
+
+
+async def restore_checkpoint(page, url, save, target):
+    await boot(page, url)
+    files = {p.name: base64.b64encode(p.read_bytes()).decode() for p in save.glob("*.engb")}
+    assert "living_a.engb" in files and "living_b.engb" in files
+    await page.evaluate("""async files => {
+        const fs=Module.FS;
+        for(const [name,bytes] of Object.entries(files))
+            fs.writeFile("/profile/saves/"+name,Uint8Array.from(atob(bytes), c=>c.charCodeAt(0)));
+        await new Promise((resolve,reject)=>fs.syncfs(false,e=>e?reject(e):resolve()));
+    }""", files)
+    await boot(page, url)
+    initial = await state(page)
+    assert initial["alive"] and initial["options"] == [target], initial
+
+
+class Controls:
+    def __init__(self, page, mode):
+        self.page, self.mode = page, mode
+
+    async def select(self, label):
+        page, mode = self.page, self.mode
+        before = await state(page)
+        assert label in before["options"], (label, before)
+        if mode == "xr":
+            await page.evaluate("""label => {
+                virtualXR.tick(2);virtualXR.pointToLabel(label);virtualXR.tick(2);virtualXR.select();
+            }""", label)
+        elif mode == "keyboard":
+            index = before["options"].index(label) + 1
+            count = (index - before["focus"]) % len(before["options"])
+            for _ in range(count):
+                await page.keyboard.press("ArrowDown")
+            assert (await state(page))["focus"] == index
+            await page.keyboard.press("Enter")
+        else:
+            button = page.locator("#choices").get_by_role("button",name=label,exact=True)
+            await (button.tap() if mode == "touch" else button.click())
+
+    async def inspect(self):
+        page = self.page
+        if self.mode == "xr":
+            await page.evaluate("() => {virtualXR.point(true);virtualXR.tick(2);virtualXR.select()}")
+        elif self.mode == "keyboard":
+            await page.keyboard.press("e")
+        elif self.mode == "touch":
+            await page.locator("#touch-use").tap()
+        else:
+            await page.locator("#field-choices button").click()
+        assert (await state(page))["mode"] == "bench", await state(page)
+
+    async def back(self):
+        if self.mode == "xr":
+            await self.page.evaluate("""() => {
+                virtualXR.tick(2);virtualXR.pointToLabel("‹");virtualXR.tick(2);virtualXR.select();
+            }""")
+        elif self.mode == "keyboard":
+            await self.page.keyboard.press("Escape")
+        elif self.mode == "touch":
+            await self.page.locator("#back").tap()
+        else:
+            await self.page.locator("#back").click()
+
+
+async def exercise(browser, dist, remote, save, mode):
+    touch = mode == "touch"
+    context = await browser.new_context(is_mobile=touch,has_touch=touch,viewport={
+        "width":844 if touch else 1024,"height":460 if touch else 670})
+    if mode == "xr":
+        mock = Path(__file__).with_name("virtual_xr.js").read_text()
+        await context.add_init_script("window.__xrProfile={overlay:false,floor:true};\n" + mock)
+    url = await serve_package(context,dist) if dist else remote
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda err:errors.append(str(err)))
+    try:
+        await restore_checkpoint(page,url,save,"Inspect the worktable")
+        if mode == "xr":
+            await page.locator("#vr").click()
+            await page.wait_for_function("() => virtualXR.ready")
+        controls = Controls(page,mode)
+        await controls.inspect()
+        order = []
+        for source in ("Handwritten book","Engraved copper plate"):
+            await controls.select(source)
+            reading = (await state(page))["body"]
+            order.extend(re.findall(r"(?m)^\d+\. ([^·\n]+) · (.+)$", reading))
+            await controls.back()
+            if (await state(page))["mode"] == "walk":
+                await controls.inspect()
+        assert len(order) == 4 and len({step[0] for step in order}) == 4, order
+        first_reading = (await state(page))["body"]
+        await controls.select("Compose a spell")
+        start_clock = (await state(page))["status"]
+        for kind, part in order:
+            await controls.select(kind)
+            alternatives = (await state(page))["options"]
+            assert len(alternatives) == (2 if kind == "Ingredient" else 3)
+            await controls.select(part)
+        assert (await state(page))["status"] == start_clock
+        await controls.select("Release the spell")
+        assert "thermometer rises" in (await state(page))["notice"]
+        await controls.back()
+        after_reading = (await state(page))["body"]
+        temp = lambda reading: float(re.search(r"([0-9.]+) °C",reading)[1])
+        assert .8 < temp(after_reading)-temp(first_reading) < 1.1, (first_reading,after_reading)
+        if mode == "xr":
+            await page.evaluate("() => virtualXR.end()")
+        assert not errors, errors
+        print(f"{mode} · two clues, four component choices, 250 g vessel warmed to {temp(after_reading):.1f} °C",flush=True)
+    finally:
+        await context.close()
+
+
+async def run(args):
+    async with async_playwright() as api:
+        exe = os.environ.get("ZA_BROWSER") or shutil.which("chromium") or shutil.which("google-chrome")
+        browser = await api.chromium.launch(executable_path=exe,headless=True,args=[
+            "--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
+        try:
+            for mode in args.modes:
+                await exercise(browser,args.dist.resolve() if args.dist else None,args.url,args.save,mode)
+        finally:
+            await browser.close()
+
+
+if __name__ == "__main__":
+    p=argparse.ArgumentParser()
+    src=p.add_mutually_exclusive_group(required=True)
+    src.add_argument("--dist",type=Path)
+    src.add_argument("--url")
+    p.add_argument("--save",required=True,type=Path)
+    p.add_argument("--modes",nargs="+",choices=["mouse","touch","keyboard","xr"],default=["mouse","touch","keyboard","xr"])
+    asyncio.run(run(p.parse_args()))

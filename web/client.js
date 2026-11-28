@@ -64,6 +64,20 @@ function refresh() {
     setButtons(byId("field-choices"),s.panel?[]:s.options,0);
     if (s.panel && document.pointerLockElement === canvas) document.exitPointerLock();
 }
+function keyChoice(event) {
+    if (!ready || failure || event.ctrlKey || event.altKey || event.metaKey || byId("credits-dialog").open) return;
+    const global={Escape:-2, KeyJ:-3, KeyM:-8, F2:-4};
+    const panel={ArrowUp:-5, ArrowDown:-6, Enter:-7, NumpadEnter:-7};
+    const index=global[event.code] ?? (current.panel ? panel[event.code] : event.code==="KeyE" ? -1 : undefined);
+    if (index===undefined || (index===-7 && event.target.closest?.("button,a"))) return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(event.type==="keydown" && (!event.repeat || index===-5 || index===-6)){
+        if(index===-5 || index===-6) canvas.focus({preventScroll:true});
+        command(index);
+    }
+}
+window.addEventListener("keydown",keyChoice,true);
+window.addEventListener("keyup",keyChoice,true);
 byId("map").onclick = () => command(-8);
 byId("journal").onclick = () => command(-3);
 byId("help").onclick = () => command(-4);

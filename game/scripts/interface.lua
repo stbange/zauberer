@@ -14,6 +14,7 @@ end
 
 local function commit()
     if not ui.run then return true end
+    ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
     local ok, why = Campaign.persist(ui.run, eng.save)
     if not ok then notify(why) end
     if ok then ui.dirty=false;ui.distance_since_save=0 end
