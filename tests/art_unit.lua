@@ -136,6 +136,16 @@ TowerArt.scribe(mage);TowerArt.scribe(mage)
 local resident=named("resident_copyist");local lute=named("portable_monochord");local peg=named("monochord_moving_bridge")
 assert(resident.y> -8 and lute.y> -8 and named("travelling_original").y< -90)
 mage.manuscript.owner=mage.opponents[1].id;TowerArt.scribe(mage);assert(named("travelling_original").y> -8)
+mage.life.seconds=6*3600+5
+TowerArt.scribe(mage)
+local outside_x,outside_z=resident.x,resident.z
+assert(outside_z>h.z+2 and resident.y>=TowerArt.ground(outside_x,outside_z))
+assert(TowerArt.walkable(outside_x,outside_z,true,.20))
+TowerArt.scribe(mage);assert(resident.x==outside_x and resident.z==outside_z)
+mage.life.seconds=mage.life.seconds+7
+TowerArt.scribe(mage)
+assert(math.abs(resident.x-outside_x)>2 and TowerArt.walkable(resident.x,resident.z,true,.20))
+assert(named("travelling_original").y< -90 and not Scriptorium.resident(mage))
 mage.scriptorium.where="pack";mage.life.seconds=7*3600;TowerArt.scribe(mage)
 assert(lute.y< -90 and resident.y< -90 and named("travelling_original").y< -90)
 mage.scriptorium.where="bench";mage.scriptorium.length=240;TowerArt.scribe(mage)

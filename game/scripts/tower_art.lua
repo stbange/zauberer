@@ -276,13 +276,24 @@ function TowerArt.scribe(s)
     local c=s.scriptorium
     local home,owner=Scriptorium.resident(s)
     local book=Scriptorium.original(s)
+    local x,z,heading,distance=Scriptorium.departure(s)
+    local p=s.world.copyhouse
+    if x then
+        local step=distance*(2*math.pi/.86)
+        eng.scene.set_pos(scholar,x,TowerArt.ground(x,z)+.034*math.abs(math.sin(step)),z)
+        eng.scene.set_rot_deg(scholar,2,heading,1.8*math.cos(step))
+    elseif not last_desk or last_desk.home~=home or last_desk.departing then
+        eng.scene.set_pos(scholar,p.x+1.03,home and -7.94 or -108,p.z-1.03)
+        eng.scene.set_rot_deg(scholar,0,-18,0)
+    end
     if last_desk and home==last_desk.home and book==last_desk.book and c.where==last_desk.where
-        and c.length==last_desk.length and c.lever==last_desk.lever then return end
+        and c.length==last_desk.length and c.lever==last_desk.lever then
+        last_desk.departing=x~=nil
+        return
+    end
     if not last_desk then eng.scene.set_mesh(scholar,model(scholar_models[owner.id]),flat) end
     eng.particles.set_rate(scribe_smoke,home and 3 or 0)
-    last_desk={home=home,book=book,where=c.where,length=c.length,lever=c.lever}
-    local p=s.world.copyhouse
-    eng.scene.set_pos(scholar,p.x+1.03,home and -7.94 or -108,p.z-1.03)
+    last_desk={home=home,book=book,where=c.where,length=c.length,lever=c.lever,departing=x~=nil}
     eng.scene.set_pos(register,p.x-.35,book and -7.09 or -108,p.z-.84)
     local x,y,z=p.x+.14,-7.09,p.z-.57
     if c.where=="pack" then y=-108

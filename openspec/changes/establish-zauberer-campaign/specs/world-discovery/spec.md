@@ -73,3 +73,9 @@ The generated parish SHALL contain an enterable copying house occupied by a name
 - **THEN** the resident can exchange a private acoustic leaf, permit a direct copy of the alchemical and ritual entries and lend a 620 g instrument against one binder.
 - **AND** while the resident is travelling the room is empty, the original travels with the resident and its location is reflected by the village clerk.
 - **AND** returning the instrument to its owner refunds the one pledge and removes the carried mass.
+
+#### Scenario: The copyist sets out for fieldwork
+
+- **WHEN** the resident's fieldwork phase starts while the player is at the copying house
+- **THEN** the same named figure leaves through the doorway and follows the snowy path around the house. The manuscript travels with its borrower and the desk is unoccupied.
+- **AND** walking advances the departure along the route. Reading or choosing holds the figure at the current position. Reopening a saved campaign during the departure shows the figure at the saved time along the same path.

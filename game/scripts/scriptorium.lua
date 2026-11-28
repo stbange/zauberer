@@ -32,11 +32,39 @@ function Scriptorium.install(s)
     end
 end
 
-function Scriptorium.resident(s,when)
+local itinerary_interval=10800
+local function itinerary(s,when)
     local r=s.opponents[1]
-    -- The first rival's existing three-hour itinerary drives the actual door and replies.
-    local phase=(r.phase+1+math.floor(((when or s.life.seconds)-r.next)/10800))%4
+    local intervals=((when or s.life.seconds)-r.next)/itinerary_interval
+    local phase=(r.phase+1+math.floor(intervals))%4
+    return phase,r,(intervals%1)*itinerary_interval
+end
+
+function Scriptorium.resident(s,when)
+    local phase,r=itinerary(s,when)
     return phase<2,r
+end
+
+-- The copyist follows the lane around the outer wall during the departure.
+function Scriptorium.departure(s)
+    local phase,_,elapsed=itinerary(s)
+    if phase~=2 or elapsed>=35 then return end
+    local house=s.world.copyhouse
+    local side=house.x<0 and -1 or 1
+    local waypoints={{1.03,-1.03},{.87,-.10},{.60,.91},{0,2.40},
+        {0,4.45},{side*4.2,4.45},{side*5.3,-2.40},{side*8,-69.8-house.z}}
+    local distance=elapsed*1.10
+    local remaining=distance
+    for i=2,#waypoints do
+        local a,b=waypoints[i-1],waypoints[i]
+        local dx,dz=b[1]-a[1],b[2]-a[2]
+        local length=math.sqrt(dx*dx+dz*dz)
+        if remaining<length then
+            local along=remaining/length
+            return house.x+a[1]+dx*along,house.z+a[2]+dz*along,math.deg(math.atan2(dx,dz)),distance
+        end
+        remaining=remaining-length
+    end
 end
 
 function Scriptorium.original(s)
