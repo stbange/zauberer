@@ -72,6 +72,17 @@ static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
     nk->style.window.fixed_background = nk_style_item_color(nk_rgba(19, 25, 29, 238));
     nk->style.text.color = nk_rgb(231, 226, 207);
     if (nk_begin(nk, "Zauberer", nk_rect(12.0f, top, width, height), NK_WINDOW_BORDER)) {
+        const eng_json_val_t *toolbar=eng_json_get(doc,"toolbar");
+        if (panel && toolbar) {
+            bool alive=eng_json_get_bool(doc,"alive",false);
+            nk_layout_row_dynamic(nk,26.0f,alive ? 4 : 2);
+            if (nk_button_label(nk,eng_json_get_str(toolbar,"back",""))) za_choose(-2);
+            if (alive) {
+                if (nk_button_label(nk,eng_json_get_str(toolbar,"map",""))) za_choose(-8);
+                if (nk_button_label(nk,eng_json_get_str(toolbar,"journal",""))) za_choose(-3);
+            }
+            if (nk_button_label(nk,eng_json_get_str(toolbar,"help",""))) za_choose(-4);
+        }
         paragraph(nk, eng_json_get_str(doc,"place",""), width);
         paragraph(nk, eng_json_get_str(doc,"title",""), width);
         survey(nk,eng_json_get(doc,"map"));

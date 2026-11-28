@@ -36,7 +36,7 @@ window.ZaubererXR = {
                 m.GL.framebuffers[fbo]=layer.framebuffer;
                 for(const count of [7,64,8,24])pointers.push(m._malloc(count*4));
                 const [head,eyes,ports,hands]=pointers;
-                ui=session.domOverlayState ? null : makePanel(gl);
+                ui=session.domOverlayState ? null : makePanel(gl,word);
                 button.textContent=word("web.leave");
                 let last=0,arm=true;
                 document.getElementById("overlay").addEventListener("beforexrselect",e=>{
@@ -44,7 +44,7 @@ window.ZaubererXR = {
                 },{signal:events.signal});
                 const onSelect=e=>{
                     if(next.domOverlayState && getState()?.panel)return;
-                    if(ui && getState()?.panel) {if(ui.hit!==null)command(ui.hit)}
+                    if(ui && getState()?.panel) ui.select(command);
                     else command(-1);
                 };
                 next.addEventListener("select",onSelect);
@@ -103,7 +103,7 @@ window.ZaubererXR = {
 
 // A head-relative reading surface for headsets without WebXR DOM Overlay.
 // Choices are ray-tested in the same local coordinates as the rendered page.
-function makePanel(gl) {
+function makePanel(gl,word) {
     const surface=document.createElement("canvas");surface.width=768;surface.height=960;
     const ctx=surface.getContext("2d");
     const program=gl.createProgram();
@@ -113,55 +113,94 @@ function makePanel(gl) {
     const shaders=sources.map(([type,source])=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(program,s);return s});
     gl.linkProgram(program);
     const matrix=gl.getUniformLocation(program,"mvp"),tex=gl.createTexture(),vao=gl.createVertexArray();
-    let sig="",rows=[],cursor=null;
+    let pages=[],rows=[],page=0,lastScreen=null,drawnHover=null,dirty=true;
     function mul(a,b){
         const d=new Float32Array(16);
         for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)d[4*c+r]+=a[4*k+r]*b[4*c+k];
         return d;
     }
-    function paint(s){
-        ctx.fillStyle="#18252a";ctx.fillRect(0,0,768,960);ctx.fillStyle="#dfc18b";ctx.fillRect(16,14,736,3);
-        ctx.font="26px sans-serif";ctx.fillText(s.place,30,60);
-        ctx.fillStyle="#fff1d4";ctx.font="43px serif";ctx.fillText(s.title,30,124,705);
-        ctx.font="23px sans-serif";let y=164,line="";
-        if(s.map){drawSurvey(ctx,s.map,30,147,705,280);y=463}
-        for(const segment of s.body.split(/\s+/)){
-            if(ctx.measureText(line+segment).width>694){ctx.fillText(line,30,y);y+=27;line=""}
-            line+=segment+" ";
+    function paginate(s) {
+        const blocks=[];
+        if(s.map)blocks.push({map:s.map,h:284});
+        ctx.font="23px sans-serif";
+        if(s.body)for(const paragraph of s.body.split("\n")){
+            let line="";
+            for(const word of paragraph.split(/\s+/).filter(Boolean)){
+                const proposed=line ? line+" "+word : word;
+                if(line && ctx.measureText(proposed).width>690){
+                    blocks.push({text:line,h:29});line=word;
+                }else line=proposed;
+            }
+            blocks.push({text:line,h:line?29:15});
         }
-        if(line){ctx.fillText(line,30,y);y+=38}
-        rows=[];const options=[...s.options,"‹"];
-        const h=Math.min(62,Math.max(36,(925-y)/options.length));
-        options.forEach((label,i)=>{
-            rows.push({y,h,index:i===s.options.length?-2:i+1});
-            ctx.fillStyle=cursor===i?"#5a6250":"#29393e";ctx.fillRect(26,y,716,h-4);
-            ctx.fillStyle="#fff0d7";ctx.fillText(label,45,y+h*.62,680);y+=h;
+        s.options.forEach((label,i)=>blocks.push({label,value:i+1,h:56}));
+        const result=[[]];let height=0;
+        for(const block of blocks){
+            if(height+block.h>632){result.push([]);height=0}
+            result[result.length-1].push(block);height+=block.h;
+        }
+        return result;
+    }
+    function layout(s){
+        rows=[];let y=147;
+        for(const block of pages[page]){rows.push({...block,y});y+=block.h}
+        if(pages.length>1){
+            if(page>0)rows.push({label:word("web.prev"),value:"prev",y:793,h:44});
+            if(page+1<pages.length)rows.push({label:word("web.next"),value:"next",y:841,h:44});
+        }
+        if(s.mode!=="working" && s.mode!=="death")
+            rows.push({label:word("web.back"),value:-2,y:896,h:48});
+    }
+    function paint(s,hover){
+        ctx.fillStyle="#18252a";ctx.fillRect(0,0,768,960);ctx.fillStyle="#dfc18b";ctx.fillRect(16,14,736,3);
+        ctx.font="26px sans-serif";ctx.fillText(s.place,30,60,520);
+        if(pages.length>1){
+            ctx.font="20px sans-serif";ctx.textAlign="right";
+            ctx.fillText(word("web.page").replace("%d",page+1).replace("%d",pages.length),737,58,210);
+            ctx.textAlign="left";
+        }
+        ctx.fillStyle="#fff1d4";ctx.font="43px serif";ctx.fillText(s.title,30,124,705);
+        ctx.font="23px sans-serif";
+        rows.forEach((row,i)=>{
+            if(row.map){drawSurvey(ctx,row.map,30,row.y,705,row.h-8);return}
+            if(row.value===undefined){ctx.fillStyle="#e2e0ce";ctx.fillText(row.text,30,row.y+24,698);return}
+            ctx.fillStyle=hover===i?"#5a6250":"#29393e";ctx.fillRect(26,row.y,716,row.h-4);
+            ctx.fillStyle="#fff0d7";ctx.fillText(row.label,45,row.y+row.h*.62,680);
         });
     }
-    const api={hit:null,draw(s,pose,views,ray,fbo){
-        if(!s?.panel){api.hit=null;return}
+    const api={hit:null,select(command){
+        if(api.hit===null)return;
+        if(api.hit==="next"||api.hit==="prev"){
+            page+=api.hit==="next"?1:-1;layout(lastScreen);dirty=true;api.hit=null;
+        }else command(api.hit);
+    },draw(s,pose,views,ray,fbo){
+        if(!s?.panel){api.hit=null;lastScreen=null;return}
+        if(s!==lastScreen){
+            if(s.mode!==lastScreen?.mode || s.title!==lastScreen?.title)page=0;
+            pages=paginate(s);page=Math.min(page,pages.length-1);layout(s);lastScreen=s;dirty=true;
+        }
         let pointed=null;
         if(ray){
             const r=mul(pose.transform.inverse.matrix,ray.matrix);
             const z=(-.87-r[14])/(-r[10]);
             const x=(r[12]-r[8]*z)/.68+.5,y=.5-(r[13]-r[9]*z)/.85;
-            if(z>0 && x>=0 && x<=1){
-                const idx=rows.findIndex(row=>y*960>=row.y && y*960<=row.y+row.h);if(idx>=0)pointed=idx;
+            if(z>0 && x*768>=26 && x*768<=742){
+                const index=rows.findIndex(row=>row.value!==undefined && y*960>=row.y && y*960<=row.y+row.h-4);
+                if(index>=0)pointed=index;
             }
         }
-        const state=JSON.stringify([s,pointed]);
         const previousProgram=gl.getParameter(gl.CURRENT_PROGRAM),previousVAO=gl.getParameter(gl.VERTEX_ARRAY_BINDING);
         const active=gl.getParameter(gl.ACTIVE_TEXTURE);gl.activeTexture(gl.TEXTURE0);
         const previousTexture=gl.getParameter(gl.TEXTURE_BINDING_2D), previousFbo=gl.getParameter(gl.FRAMEBUFFER_BINDING);
         const depth=gl.isEnabled(gl.DEPTH_TEST),cull=gl.isEnabled(gl.CULL_FACE),blend=gl.isEnabled(gl.BLEND);
         gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
         gl.useProgram(program);gl.bindVertexArray(vao);gl.bindTexture(gl.TEXTURE_2D,tex);
-        if(sig!==state){
-            cursor=pointed;paint(s);sig=state;
+        if(dirty || drawnHover!==pointed){
+            paint(s,pointed);dirty=false;drawnHover=pointed;
             gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         }
-        api.hit=pointed===null?null:rows[pointed]?.index??null;
+        api.hit=pointed===null?null:rows[pointed]?.value??null;
         views.forEach(({v,viewport})=>{
             gl.viewport(viewport.x,viewport.y,viewport.width,viewport.height);
             gl.uniformMatrix4fv(matrix,false,mul(v.projectionMatrix,mul(v.transform.inverse.matrix,pose.transform.matrix)));

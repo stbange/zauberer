@@ -232,6 +232,7 @@
   "web.mute": "Mute sound",
   "web.unmute": "Unmute sound",
   "web.fullscreen": "Full screen",
+  "web.prev": "Previous page", "web.next": "Next page", "web.page": "Page %d of %d",
   "web.back": "Back",
   "web.walk": "Walk",
   "web.controls": "Controls",

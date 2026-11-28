@@ -91,7 +91,8 @@ static int test_runtime(const char *root, const char *repo) {
     const char *documents[] = {"{}", "not-json",
         "{\"panel\":true,\"place\":\"Tower\",\"title\":\"Still\",\"body\":\"Mass\\n0.5 kg\","
         "\"options\":[\"Boil\",\"Mix\"],\"focus\":2,\"notice\":\"Measured\"}",
-        "{\"panel\":true,\"map\":{\"road\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}],"
+        "{\"panel\":true,\"alive\":true,\"toolbar\":{\"back\":\"Back\",\"map\":\"Map\",\"help\":\"Help\",\"journal\":\"Journal\"},"
+        "\"map\":{\"road\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}],"
         "\"markers\":[{\"x\":0.5,\"y\":0.5}],\"player\":{\"yaw\":45},\"north\":\"N\"}}",
         "{\"panel\":false,\"title\":\"Case\",\"options\":[\"Open\"]}"};
     for (size_t i=0;i<sizeof(documents)/sizeof(documents[0]);i++) {

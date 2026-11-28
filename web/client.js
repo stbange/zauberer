@@ -196,7 +196,9 @@ async function mountProfile() {
 }
 async function boot() {
     try {
-        language=await (await fetchOK("game/locales/en.json")).json();
+        const catalogs=await (await fetchOK("game/locales/catalogs.list")).text();
+        const first=catalogs.split(/\r?\n/).map(line=>line.trim()).find(line=>line && !line.startsWith("#"));
+        language=await (await fetchOK("game/"+first)).json();
         document.querySelectorAll("[data-key]").forEach(el=>el.textContent=word(el.dataset.key));
         byId("load-label").textContent=word("web.loading");
         if(!navigator.locks) throw new Error(word("web.storage"));

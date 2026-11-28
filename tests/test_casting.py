@@ -66,7 +66,7 @@ class Controls:
     async def back(self):
         if self.mode == "xr":
             await self.page.evaluate("""() => {
-                virtualXR.tick(2);virtualXR.pointToLabel("‹");virtualXR.tick(2);virtualXR.select();
+                virtualXR.tick(2);virtualXR.pointToLabel("Back");virtualXR.tick(2);virtualXR.select();
             }""")
         elif self.mode == "keyboard":
             await self.page.keyboard.press("Escape")
@@ -119,6 +119,12 @@ async def exercise(browser, dist, remote, save, mode):
         temp = lambda reading: float(re.search(r"([0-9.]+) °C",reading)[1])
         assert .8 < temp(after_reading)-temp(first_reading) < 1.1, (first_reading,after_reading)
         if mode == "xr":
+            await controls.select("Distilling apparatus")
+            await page.evaluate("""() => {
+                virtualXR.tick(2);virtualXR.pointToLabel("Next page");virtualXR.tick(2);virtualXR.select();
+            }""")
+            await controls.select("Read the still instruments")
+            assert "Barometer" in (await state(page))["body"]
             await page.evaluate("() => virtualXR.end()")
         assert not errors, errors
         print(f"{mode} · two clues, four component choices, 250 g vessel warmed to {temp(after_reading):.1f} °C",flush=True)

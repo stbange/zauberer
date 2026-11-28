@@ -43,3 +43,4 @@ header{top:max(.65rem,env(safe-area-inset-top));left:3vw;right:3vw}.brand{font-s
 #folio h1{margin:.4rem 0;font-size:2.05rem}#body{line-height:1.37}#notice{bottom:2rem;font-size:.9rem}footer{font-size:.78rem;left:3vw;right:3vw}
 }
 @media(max-height:440px) and (orientation:landscape){#folio{width:55vw;top:3rem;max-height:calc(100% - 4.6rem)}.touch.walk #field{bottom:2.9rem;left:22vw}.touch.walk #touchpad{width:4.5rem;height:4.5rem;bottom:1.8rem}#touch-use{bottom:2rem}}
+@media(max-width:380px){.brand{font-size:1.55rem}.brand .seal{display:none}.tools button{padding:.36rem .32rem}.tools{gap:1px}}

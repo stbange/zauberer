@@ -40,9 +40,9 @@ async def boot(page, url):
     assert await page.locator("#loading").is_hidden(), await page.locator("#load-label").inner_text()
 
 
-async def exercise(browser, url, mobile, screenshot_dir):
-    context = await browser.new_context(viewport={"width": 844 if mobile else 1280,
-                                                  "height": 390 if mobile else 760},
+async def exercise(browser, url, profile, viewport, screenshot_dir):
+    mobile = profile != "desktop"
+    context = await browser.new_context(viewport=viewport,
                                         is_mobile=mobile, has_touch=mobile, device_scale_factor=1)
     page = await context.new_page()
     failures = []
@@ -52,7 +52,7 @@ async def exercise(browser, url, mobile, screenshot_dir):
     assert await page.title() == "Zauberer"
     assert await page.locator("#canvas").evaluate("el => !!el.getContext('webgl2')")
     if screenshot_dir:
-        await page.screenshot(path=str(screenshot_dir / ("touch-opening.png" if mobile else "desktop-opening.png")))
+        await page.screenshot(path=str(screenshot_dir / f"{profile}-opening.png"))
     if mobile:
         await page.locator("#touch-use").tap()
     else:
@@ -67,6 +67,9 @@ async def exercise(browser, url, mobile, screenshot_dir):
         await page.locator("#choices button").first.click()
         await page.locator("#choices button").first.click()
     await page.locator("#map").wait_for()
+    for control in await page.locator("header button:visible").all():
+        bounds = await control.bounding_box()
+        assert bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= viewport["width"], profile
     await (page.locator("#map").tap() if mobile else page.locator("#map").click())
     assert await page.locator("#survey-map").is_visible()
     assert "Stone hearth" in await page.locator("#body").inner_text()
@@ -86,7 +89,7 @@ async def exercise(browser, url, mobile, screenshot_dir):
     if mobile:
         assert await page.locator("#touchpad").is_visible()
     if screenshot_dir:
-        await page.screenshot(path=str(screenshot_dir / ("touch-village.png" if mobile else "desktop-village.png")))
+        await page.screenshot(path=str(screenshot_dir / f"{profile}-village.png"))
     other = await context.new_page()
     await other.goto(url)
     await other.wait_for_selector("#retry", state="visible", timeout=60000)
@@ -102,9 +105,9 @@ async def run(url, screenshots):
             args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader",
                   "--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
         try:
-            for touch in (False, True):
-                await exercise(browser, url, touch, screenshots)
-                print(("Touch" if touch else "Desktop") + " browser journey passed")
+            for profile, width, height in (("desktop", 1280, 760), ("touch", 844, 390), ("portrait", 360, 740)):
+                await exercise(browser, url, profile, {"width": width, "height": height}, screenshots)
+                print(f"{profile} browser journey passed", flush=True)
         finally:
             await browser.close()
 

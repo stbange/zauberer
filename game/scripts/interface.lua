@@ -418,6 +418,7 @@ function ui.view()
     if region(s) then place=t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis) end
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s.life) or t("dawn"),
+        toolbar=ui.mode~="working" and ui.mode~="death" and {back=t("web.back"),journal=t("web.journal"),map=t("web.map"),help=t("web.help")} or nil,
         alive=s and not s.life.dead or false, fire=s and s.life.lit or false,
         hint=not s and t("help.start") or "",revision=s and s.rev or 0}
 end
