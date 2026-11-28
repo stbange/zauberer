@@ -14,7 +14,7 @@ end
 function Lab.install(s)
     s.world.elevation=s.world.elevation or (75+World.stream(s.world.seed,107)(560))
     s.lab=s.lab or {setting=2,coolant={mass=1.15,energy=0,escaped=0}}
-    s.lots=s.lots or {}
+    Handling.install(s);s.lots=s.lots or {}
     local b=s.batch
     b.lots=b.lots or {}
     if not b.energy then

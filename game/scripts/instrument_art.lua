@@ -92,6 +92,8 @@ function InstrumentArt.build()
     for i,z in ipairs(seat_z) do
         place("gauge_"..i,"receiver-gauge",paint,2.735,1.026,z)
     end
+    place("glass_rack","glass-rack",paint,2.70,.968,-1.0)
+    place("measuring_stop","measuring-stopcock",hardware,2.95,1.15,-1.543)
     place("serving_stand","serving-stand",paint,-2.88,.883,1.82)
     place("serving_glass","liquid-column",glass,-2.912,.934,1.753,0,.046,1.23,.046)
     place("slate", "slate-dial", paint, cx, 0.003, cz)
@@ -182,6 +184,20 @@ local function vessels(batch, stage)
     contents("product", 2.736, 0.997, -0.836, 0.028, 0.099, product, blue and fluid.clear or fluid.mixed)
 end
 
+local function measuring_glass(s)
+    local m=s and s.lab and s.lab.measure
+    local x,y,z,yaw=2.70,.989,-1.0,0
+    if m and m.at=="pan" then x,y,z=2.95,1.160,-1.543
+    elseif m and m.at=="hand" then
+        local a=math.rad(s.yaw)
+        local floor=s.outside and (s.field.kind=="valley" and TowerArt.ground(s.x,s.z) or RealmArt.ground(s.x,s.z)) or 0
+        x,y,z,yaw=s.x+.25*math.cos(a)-.38*math.sin(a),floor+1.43,s.z-.25*math.sin(a)-.38*math.cos(a),s.yaw
+    end
+    place("measure_glass","measuring-glass",glass,x,y,z,yaw)
+    place("measure_marks","measuring-graduations",paint,x,y,z,yaw)
+    contents("measure_water",x,y+.010,z,.029,.082,m and m.ml/1000,fluid.water)
+end
+
 local function garden(works)
     for i=1,2 do
         local x=-.72+(i-1)*.57
@@ -200,7 +216,7 @@ end
 
 function InstrumentArt.sync(s, elapsed)
     elapsed = elapsed or 0
-    garden(s and s.works)
+    garden(s and s.works);measuring_glass(s)
     local d=s and s.works and s.works.serving
     contents("serving_water",-2.912,.938,1.753,.042,.115,d and d.water,fluid.water)
     if d and d.porridge>0 then place("serving_lid","serving-lid",paint,-2.900,.983,1.891)

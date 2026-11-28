@@ -45,6 +45,11 @@ InstrumentArt.sync({works={serving={water=.20,porridge=.12,mounted="clay",armed=
 local cup=assert(object("serving_water"));assert(close(math.pi*cup.sx^2*cup.sy*.1*1000,.2))
 assert(object("serving_lid") and object("serving_seal"));InstrumentArt.sync(nil,0)
 assert(not object("serving_water") and not object("serving_lid") and not object("serving_seal"))
+local measure={x=0,z=0,yaw=0,lab={measure={at="rack",ml=100}}}
+InstrumentArt.sync(measure,0);assert(close(object("measure_glass").x,2.70))
+measure.lab.measure.at="pan";InstrumentArt.sync(measure,0);assert(close(object("measure_glass").y,1.160))
+measure.lab.measure.at="hand";InstrumentArt.sync(measure,0);assert(close(object("measure_glass").x,.25))
+assert(close(object("measure_water").x,object("measure_glass").x));InstrumentArt.sync(nil,0)
 local blank_edits=edits
 InstrumentArt.build(); InstrumentArt.sync(nil); assert(edits==blank_edits)
 local s={batch={mass=0,water=0,stage=0,receiver=1,collected={0,0},cuts={0,0}},

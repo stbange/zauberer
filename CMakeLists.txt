@@ -17,6 +17,7 @@ target_compile_definitions(za_runner PRIVATE
     eng_runtime_step=za_step
     eng_runtime_render=za_render
     eng_ui_draw_help=za_help
+    eng_ui_begin_frame=za_ui_begin_frame
     eng_ui_render=za_hud_render)
 
 add_library(za_host STATIC src/host.c src/hud.c src/profile.c src/launch.c)

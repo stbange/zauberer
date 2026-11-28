@@ -63,7 +63,7 @@ local function act(name,value)
     if message=="vow_kept" then menu("victory") end
     local sound = sound_for[message]
     if sound and Sounds[sound] then eng.audio.play(Sounds[sound]) end
-    if seconds > 0 or message=="terms_set" or message=="address_set" or message=="bed_picked" or message=="plate_selected" or message=="drawer_selected" then commit() end
+    if seconds > 0 or name=="handle" or message=="terms_set" or message=="address_set" or message=="bed_picked" or message=="plate_selected" or message=="drawer_selected" then commit() end
     if s.life.dead then menu("death") end
 end
 
@@ -194,7 +194,18 @@ end
 function menus.bench()
     local s=ui.run
     return t("loc.bench"),fmt("bench.body",Life.temperature(s.kettle),s.life.charge/1000),
-        {link("spell"),link("alchemy"),link("circle"),link("plate"),link("folio"),action("cover"),action("charge"),action("use_distillate"),link("workshop")}
+        {link("spell"),link("alchemy"),link("circle"),link("plate"),link("folio"),action("cover"),action("charge"),action("use_distillate"),link("workshop"),link("measure")}
+end
+
+function menus.measure()
+    local s,m=ui.run,ui.run.lab.measure
+    local options={}
+    for _,command in ipairs(Handling.commands(s)) do
+        local c=command
+        options[#options+1]=button(fmt(Handling.label(c),c.amount or 0),function() act("handle",c) end)
+    end
+    local mass=m.at=="pan" and m.tare_g+m.ml or 0
+    return t("loc.measure"),fmt("measure.read",t("measure.at_"..m.at),m.ml,mass,m.stop_ml,s.stock.water*1000,s.batch.water*1000),options
 end
 
 function menus.folio()
@@ -397,7 +408,7 @@ function menus.death()
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
-    serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
+    measure="bench",serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
     routes="specimen",scout_routes="routes",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
@@ -446,6 +457,7 @@ function ui.view()
             or t((s.field.kind=="realm" and "realm." or "frontier.")..s.field.axis)
     end
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
+        handling=ui.mode=="measure" and s.lab.measure.ledger or nil,
         options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s.life) or t("dawn"),
         toolbar=ui.mode~="working" and ui.mode~="death" and {back=t("web.back"),journal=t("web.journal"),map=t("web.map"),help=t("web.help")} or nil,
         alive=s and not s.life.dead or false, fire=s and s.life.lit or false,

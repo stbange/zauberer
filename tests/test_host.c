@@ -99,7 +99,7 @@ static int test_runtime(const char *root, const char *repo) {
         char set[1024]; snprintf(set,sizeof(set),"screen=[[%s]]",documents[i]);
         CHECK(eng_runtime_exec_lua(rt,"screen fixture",set,error,sizeof(error)));
         CHECK(!strcmp(za_snapshot(),documents[i]));
-        eng_ui_begin_frame(hud,1024,768,20,30,false,0);
+        za_ui_begin_frame(hud,1024,768,20,30,i==0,0);
         za_hud_render(hud);
     }
     eng_ui_destroy(hud);

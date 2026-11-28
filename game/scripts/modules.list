@@ -9,6 +9,7 @@ scripts/atlas.lua
 scripts/archive.lua
 scripts/life.lua
 scripts/lab.lua
+scripts/handling.lua
 scripts/practice.lua
 scripts/herbs.lua
 scripts/household.lua

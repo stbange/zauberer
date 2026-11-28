@@ -4,6 +4,7 @@
 #include <string.h>
 
 #ifndef __EMSCRIPTEN__
+#include <SDL3/SDL_mouse.h>
 #define NK_INCLUDE_FIXED_TYPES
 #define NK_INCLUDE_STANDARD_IO
 #define NK_INCLUDE_STANDARD_VARARGS
@@ -105,6 +106,14 @@ static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
     nk_end(nk);
 }
 #endif
+
+void za_ui_begin_frame(eng_ui_t *ui, int width, int height, float x, float y, bool down, float wheel) {
+#ifndef __EMSCRIPTEN__
+    /* The engine's fire action includes Return. The game handles Return through menu focus. */
+    down = down && (SDL_GetMouseState(NULL, NULL) & SDL_BUTTON_LMASK) != 0;
+#endif
+    eng_ui_begin_frame(ui, width, height, x, y, down, wheel);
+}
 
 void za_help(eng_ui_t *ui, const eng_runtime_t *rt) {
     (void)ui;

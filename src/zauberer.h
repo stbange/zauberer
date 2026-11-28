@@ -13,6 +13,7 @@ void za_ray(float x, float z, float dx, float dz);
 void za_mute(int muted);
 void za_xr_size(int width, int height);
 void za_xr_step(float dt);
+void za_ui_begin_frame(eng_ui_t *ui, int width, int height, float x, float y, bool down, float wheel);
 uint32_t za_hud_render(eng_ui_t *ui);
 void za_help(eng_ui_t *ui, const eng_runtime_t *rt);
 const char *za_snapshot(void);

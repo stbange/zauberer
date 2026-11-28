@@ -71,6 +71,8 @@ assert(Survey.bearing(0,-1)=="n" and Survey.bearing(1,1)=="se" and Survey.bearin
 s.outside=true;assert(#Survey.read(s,ui,function(k)return k end).road>5);s.outside=false
 s.field.kind="frontier";assert(#Survey.read(s,ui,function(k)return k end).markers==3);s.field.kind="valley"
 for _,id in ipairs({"window","hearth","pantry","bed","bench","folio","plate","spell","alchemy","samples","circle","door","help"}) do mode(id) end
+mode("measure");ui.choose(1);ui.choose(2);ui.choose(3);assert(ui.view().handling[3].pan_g==72)
+ui.choose(-2);assert(ui.mode=="bench")
 mode("thermal");ui.snapshot();ui.choose(1);ui.choose(2);ui.choose(3);ui.choose(4)
 mode("alchemy");ui.choose(#ui.view().options);assert(ui.mode=="gauge")
 local before_read=s.life.seconds;ui.camera();assert(glass_under_eye==1 and s.life.seconds==before_read)
