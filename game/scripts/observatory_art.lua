@@ -20,9 +20,9 @@ function ObservatoryArt.build()
     stand=object("equatorial_star_sight",frame,brass,x,y,z)
     hour_hand=object("hour_circle_pointer",needle,brass,x-.154,y+.15,z+.052)
     decl_hand=object("declination_pointer",needle,brass,x+.154,y+.15,z+.052)
-    point=object("star_in_eyepiece",eng.asset.sphere(1,6,8),
+    point=object("star_in_eyepiece",eng.asset.sphere(.01,6,8),
         {color={.85,.94,1,1},emissive={1.4,1.7,2.15},cast_shadow=false},x,-100,z)
-    eng.scene.set_scale(point,.0028,.0028,.001)
+    eng.scene.set_scale(point,.28,.28,.10)
 end
 
 function ObservatoryArt.sync(s)
