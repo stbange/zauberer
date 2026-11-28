@@ -146,7 +146,7 @@ end
                     process.wait()
 
 
-async def touch(web, save):
+async def touch(web, url, save):
     from playwright.async_api import async_playwright
     from test_casting import Controls, restore_checkpoint
     from test_immersive import serve_package, state
@@ -157,8 +157,8 @@ async def touch(web, save):
         try:
             ctx = await browser.new_context(is_mobile=True, has_touch=True, viewport={"width": 412, "height": 812})
             page = await ctx.new_page()
-            url = await serve_package(ctx, web)
-            await restore_checkpoint(page, url, save, "Inspect the worktable")
+            target = await serve_package(ctx, web) if web else url
+            await restore_checkpoint(page, target, save, "Inspect the worktable")
             controls = Controls(page, "touch")
             await controls.inspect()
             for label in [BENCH, *(step[0] for step in STEPS)]:
@@ -173,6 +173,7 @@ if __name__ == "__main__":
     host = parser.add_mutually_exclusive_group(required=True)
     host.add_argument("--game", type=Path)
     host.add_argument("--web", type=Path)
+    host.add_argument("--url", help="Published game for the touch qualification")
     parser.add_argument("--save", type=Path, required=True)
     parser.add_argument("--surface", choices=("headless", "window", "touch"), default="headless")
     parser.add_argument("--report", type=Path)
@@ -182,12 +183,12 @@ if __name__ == "__main__":
     web = args.web.resolve() if args.web else None
     if args.surface == "window" and game:
         record = windowed(game, args.save)
-    elif args.surface == "touch" and web:
-        record = asyncio.run(touch(web, args.save))
-    elif args.surface == "headless":
+    elif args.surface == "touch" and (web or args.url):
+        record = asyncio.run(touch(web, args.url, args.save))
+    elif args.surface == "headless" and (game or web):
         record = headless(game, web, args.save)
     else:
-        parser.error("The window surface requires --game and touch requires --web.")
+        parser.error("Use --game for window, --web or --url for touch, or --game or --web for headless.")
     if args.expect:
         assert record == json.loads(args.expect.read_text(encoding="utf-8"))["operations"], "Control surfaces disagreed"
     if args.report:

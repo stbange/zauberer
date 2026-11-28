@@ -3,12 +3,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_trial:
+        description: Introduce a failure to verify that publication is skipped
+        type: choice
+        options: [none, coverage, journey]
+        default: none
 
 permissions:
   contents: read
 
 concurrency:
-  group: zauberer-main
+  group: zauberer-main-${{ inputs.release_trial || 'none' }}
   cancel-in-progress: true
 
 jobs:
@@ -72,8 +78,17 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Measure independent C and Lua unit coverage
         if: runner.os == 'Linux'
+        env:
+          RELEASE_TRIAL: ${{ inputs.release_trial }}
         run: |
           python3 tools/c_coverage.py build --report artifacts/c-coverage.json
+          if [[ "$RELEASE_TRIAL" == coverage ]]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          with Path('game/scripts/_release_coverage_probe.lua').open('x', encoding='utf-8') as probe:
+              probe.write('local count = 0\n' + 'count = count + 1\n' * 2048 + 'return count\n')
+          PY
+          fi
           python3 tools/lua_units.py --report artifacts/lua-coverage.json
           lua5.1 tests/generation.lua 96 artifacts/generation.json
       - uses: actions/setup-node@v4
@@ -202,6 +217,11 @@ jobs:
           emcmake cmake -S . -B build-web -G Ninja -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build-web --target zauberer --parallel 4
           python3 tools/package_web.py --build build-web --out dist/zauberer
+      - name: Reject the deliberately failed journey
+        if: inputs.release_trial == 'journey'
+        run: python3 tests/test_failure_replay.py --web dist/zauberer --out artifacts/playtest-failures --reject
+      - name: Exercise the packaged game and published-file verifier
+        run: |
           python3 tests/test_published.py --dist dist/zauberer
           python3 tools/playtest.py --web dist/zauberer --witness-dir campaign-records --bench-save build-web/qa-bench --bed-save build-web/qa-bed
           python3 tests/test_content_pack.py --web dist/zauberer --report campaign-records/lamplighter.json
@@ -248,6 +268,11 @@ jobs:
           name: Zauberer-WebAssembly
           path: dist/zauberer
           include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-bench-checkpoint
+          path: build-web/qa-bench/living_*.engb
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/zauberer
@@ -320,6 +345,9 @@ jobs:
       name: github-pages
       url: ${{ steps.release.outputs.page_url }}
     steps:
+      - name: Guard publication if a deliberate failure unexpectedly passes
+        if: inputs.release_trial == 'coverage' || inputs.release_trial == 'journey'
+        run: exit 1
       - uses: actions/configure-pages@v5
         with:
           enablement: true
@@ -341,18 +369,46 @@ jobs:
         with:
           name: Zauberer-WebAssembly
           path: dist/zauberer
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-bench-checkpoint
+          path: bench
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Match the README address, WASM and loose files to this release
         run: python tests/published_game.py --dist dist/zauberer --url "$GAME_URL" --revision "$GITHUB_SHA" --out evidence/published.json
-      - name: Play and resume the public build on desktop and touch
+      - name: Play the public build on desktop, touch and virtual headsets
         run: |
           python -m pip install playwright==1.56.0
           python tests/browser_game.py --url "$GAME_URL" --screenshots evidence
+          python tests/test_immersive.py --url "$GAME_URL" --report evidence/xr.json
+          python tests/handling_controls.py --url "$GAME_URL" --save bench --surface touch --report evidence/touch-handling.json
+          python tests/test_casting.py --url "$GAME_URL" --save bench --screenshots evidence --modes portrait xr
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: live-pages-qualification
           path: evidence/
           if-no-files-found: ignore
+
+  release-rejection:
+    name: Verify deliberate release rejection
+    if: always() && (inputs.release_trial == 'coverage' || inputs.release_trial == 'journey')
+    needs: [engine, native, web, browsers, parity, deploy, live]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.release_trial == 'coverage' && 'unit-coverage' || 'failed-journeys-WASM' }}
+          path: evidence
+      - name: Verify the gate, its evidence and the skipped publication
+        env:
+          RELEASE_TRIAL: ${{ inputs.release_trial }}
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: python3 tests/release_rejection.py --evidence evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-rejection-${{ inputs.release_trial }}
+          path: evidence/rejection.json

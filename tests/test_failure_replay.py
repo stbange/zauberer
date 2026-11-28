@@ -21,7 +21,7 @@ def expect_failure(run):
     raise AssertionError("The failing journey unexpectedly passed")
 
 
-def qualify(game, web, out):
+def qualify(game, web, out, reject=False):
     with tempfile.TemporaryDirectory(prefix="zauberer-trace-check-") as work:
         profile = Path(work)
         setup = profile / "make_vow.lua"
@@ -40,6 +40,9 @@ def qualify(game, web, out):
             " if f==5 then eng.input.inject('up',false) end\n"
             " if f==7 then assert(false,'qualification reading differs') end end\n"
             "function playtest_verify() assert(false,'missing deliberate failure') end\n", encoding="utf-8")
+        if reject:
+            run_script(game, web, 1987, bad, profile, "12", failure_dir=out)
+            return
         first = expect_failure(lambda: run_script(game, web, 1987, bad, profile, "12", failure_dir=out))
         second = expect_failure(lambda: replay(first, game, web, failure_dir=out))
         a, b = [json.loads((path / "failure.json").read_text(encoding="utf-8")) for path in (first, second)]
@@ -59,5 +62,7 @@ if __name__ == "__main__":
     host.add_argument("--game", type=Path)
     host.add_argument("--web", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--reject", action="store_true", help="Let the deliberate game-test failure reject a release")
     args = parser.parse_args()
-    qualify(args.game.resolve() if args.game else None, args.web.resolve() if args.web else None, args.out.resolve())
+    qualify(args.game.resolve() if args.game else None, args.web.resolve() if args.web else None,
+            args.out.resolve(), args.reject)
