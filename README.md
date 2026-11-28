@@ -119,6 +119,8 @@ Failed journeys retain the seed, game and engine revisions, frame, recent contro
 
 The native lighting test uses Pillow and an OpenGL display. On headless Linux run it under `xvfb-run -a` with software Mesa. It checks the scale marks at the inspection distance and measures the change in light on the stone surround when the last billet burns out. CI also runs the pinned engine’s own CTest and coverage checks in a separate build.
 
+After a successful Pages deployment, the workflow checks the public address against the first link in this README. It compares the published files to the tested WebAssembly distribution, plays the opening on desktop and touch, and reopens each saved journal. The `live-pages-qualification` artifact records the commit, file count, SHA-256 tree digest and screenshots.
+
 The browser game tests use Python Playwright and Chromium. The native tests walk to the glassmaker and back on two seeds, then play four more campaigns through their distinct endings and back to the tower. [Game design](openspec/changes/establish-zauberer-campaign/design.md) · [OpenSpec proposal](openspec/changes/establish-zauberer-campaign/proposal.md) · [Behaviour specifications](openspec/changes/establish-zauberer-campaign/specs)
 
 Original code uses MIT. Original visual art, screenshots and audio use CC BY 4.0. Third-party fonts retain their OFL notices. [Code license](LICENSE) · [Art license](LICENSE-ART.md) · [Art credits](game/assets/ART-CREDITS.md) · [Audio credits](game/assets/audio/CREDITS.md)
