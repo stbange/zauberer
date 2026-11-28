@@ -6,6 +6,8 @@ You wake in the highest room of a cold tower. The hearth is out, the water is co
 
 ![Looking out of the mage’s winter tower towards the village](docs/winter-morning.jpg)
 
+[Screenshot tour of the opening, workshop, village and realms](docs/screenshots.md)
+
 ## The first morning
 
 Choose a keepsake, commit to a vow, and make yourself breakfast. The handwritten folio and a copper plate offer different pieces of a working spell. Try it on the vessel at the bench. Move the pewter hood aside and bring the glass into view before you release the spell. To pursue the still’s second distillation, walk down to the village, visit the glassmaker and bring the borrowed instrument back. The still has a barometer, a flask thermometer and a snow-packed condenser. You can heat a batch for thirty seconds, inspect a cut, change receivers and compare the measured yield with an earlier run. The glassmaker’s tracing gives the radius, winding and direction of each ritual glyph. At the slate you can slide its pins, reverse a glyph and lift a chalk strip to see where the current stops. Your journal keeps the order of your trials and their results. The procedures change with every campaign. [The test vessel and its sight hood](docs/spell-sight.jpg)
