@@ -5,7 +5,12 @@ local function t(key) return Words[key] or eng.i18n.t(key) end
 local function fmt(key, ...) return string.format(t(key), ...) end
 local function part(key) return t("part." .. key) end
 local function notify(key) ui.notice = t("msg." .. key) end
+local function cancel_blink()
+    ui.blink_target=nil
+    Stride.mark(nil)
+end
 local function menu(id)
+    cancel_blink()
     if ui.run and ui.run.life.dead then id="death"
     elseif ui.run and ui.run.pending then id="working" end
     if id=="circle" and ui.mode~="glyphs" and ui.mode~="slate" and ui.mode~="working" then ui.circle_origin=ui.mode end
@@ -567,6 +572,46 @@ function ui.ray(x,z,dx,dz)
     ui.point={ui.x+c*x+s*z,ui.z-s*x+c*z,(c*dx+s*dz)/length,(-s*dx+c*dz)/length}
 end
 
+local function account_move(s,ox,oz,previous_y,settle)
+    if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
+    s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
+    local dy=s.stair and (Stair.floor(s.stair.angle)-previous_y) or 0
+    ui.footsteps=ui.footsteps+math.sqrt((ui.x-ox)^2+(ui.z-oz)^2+dy*dy)
+    if ui.footsteps>=1 or (settle and ui.footsteps>0) then
+        Campaign.spend(s,ui.footsteps*(s.outside and 4 or 1))
+        ui.distance_since_save=ui.distance_since_save+ui.footsteps
+        ui.footsteps=0
+        if s.life.dead then commit();menu("death")
+        elseif ui.distance_since_save>=20 then commit() end
+    end
+end
+
+function ui.blink(phase,x,y,z,dx,dy,dz)
+    local s=ui.run
+    if phase==0 or ui.mode~="walk" or not s or s.life.dead or s.pending or RealmArt.transfer or not eng.xr.is_active() then
+        cancel_blink();return
+    end
+    local target=Stride.landing(s,x,y,z,dx,dy,dz)
+    if phase==1 then
+        ui.blink_target=target;Stride.mark(target,s);return
+    end
+    local shown=ui.blink_target
+    cancel_blink()
+    if not shown or not target or (target.x-shown.x)^2+(target.z-shown.z)^2>.25^2 then return end
+    local start_x,start_z=ui.x,ui.z
+    for i=1,target.steps do
+        local ox,oz=ui.x,ui.z
+        local a=s.stair and s.stair.angle
+        local previous_y=a and Stair.floor(a) or 0
+        ui.x=start_x+(target.x-start_x)*i/target.steps
+        ui.z=start_z+(target.z-start_z)*i/target.steps
+        if a then s.stair.angle=Stair.step(a,ui.x,ui.z,.18) end
+        account_move(s,ox,oz,previous_y,i==target.steps)
+        if s.life.dead then return end
+    end
+    commit();ui.camera()
+end
+
 function ui.update(dt)
     if RealmArt.transfer then return end
     ui.elapsed=ui.elapsed+dt
@@ -589,31 +634,16 @@ function ui.update(dt)
             local speed=s and Life.trail_speed(s.life)*2 or 2.7
             local yaw,pitch,dx,dz=eng.camera.fps_steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
             ui.yaw,ui.pitch=yaw,pitch
-            local outside=s and s.outside or false
             local ox,oz=ui.x,ui.z
             local previous_y=s and s.stair and Stair.floor(s.stair.angle) or 0
             local function clear(x,z)
-                if s and s.stair then
-                    local a=Stair.step(s.stair.angle,x,z,.18)
-                    if a then s.stair.angle=a end
-                    return a~=nil
-                end
-                if region(s) then return RealmArt.walkable(x,z,.18) end
-                return TowerArt.walkable(x,z,outside,.18)
+                local allowed,a=Stride.clear(s,x,z,s and s.stair and s.stair.angle)
+                if a then s.stair.angle=a end
+                return allowed
             end
             if clear(ui.x+dx,ui.z) then ui.x=ui.x+dx end
             if clear(ui.x,ui.z+dz) then ui.z=ui.z+dz end
-            if s then
-                if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
-                s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
-                local dy=s.stair and (Stair.floor(s.stair.angle)-previous_y) or 0
-                ui.footsteps=ui.footsteps+math.sqrt((ui.x-ox)^2+(ui.z-oz)^2+dy*dy)
-                if ui.footsteps>=1 then
-                    Campaign.spend(s,ui.footsteps*(outside and 4 or 1));ui.distance_since_save=ui.distance_since_save+ui.footsteps; ui.footsteps=0
-                    if s.life.dead then commit(); menu("death") end
-                    if ui.distance_since_save>=20 then commit() end
-                end
-            end
+            if s then account_move(s,ox,oz,previous_y,false) end
         end
     elseif eng.input.pressed("next") then ui.choose(-6)
     elseif eng.input.pressed("previous") then ui.choose(-5)

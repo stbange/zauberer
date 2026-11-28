@@ -15,9 +15,14 @@ window.ZaubererXR = {
             starting=true;
             let next=null,fbo=null,ui=null,cleaned=false;
             const pointers=[],events=new AbortController();
+            let blinkActive=false,blinkReady=false;
+            function cancelBlink(){
+                if(blinkActive)m._za_blink(0,0,0,0,0,0,0);
+                blinkActive=false;blinkReady=false;
+            }
             function cleanup(){
                 if(cleaned)return;
-                cleaned=true;events.abort();
+                cleaned=true;events.abort();cancelBlink();
                 if(session===next)session=null;
                 if(fbo!==null){m._eng_web_end_xr();m.GL.framebuffers[fbo]=null}
                 pointers.forEach(p=>m._free(p));ui?.destroy();
@@ -29,6 +34,7 @@ window.ZaubererXR = {
                 if(!isLive()){await next.end();return}
                 session=next;
                 next.addEventListener("end",cleanup,{once:true});
+                next.addEventListener("visibilitychange",()=>{if(next.visibilityState!=="visible")cancelBlink()},{signal:events.signal});
                 await gl.makeXRCompatible();
                 if(cleaned)return;
                 const layer=new XRWebGLLayer(session,gl);
@@ -47,6 +53,7 @@ window.ZaubererXR = {
                     if(e.target.closest?.("button,dialog"))e.preventDefault();
                 },{signal:events.signal});
                 const onSelect=e=>{
+                    if(blinkActive){cancelBlink();return}
                     if(next.domOverlayState && getState()?.panel)return;
                     if(ui && getState()?.panel) ui.select(command);
                     else command(-1);
@@ -62,7 +69,7 @@ window.ZaubererXR = {
                     if(session!==next || !isLive())return;
                     session.requestAnimationFrame(frame);
                     const pose=xrFrame.getViewerPose(space);
-                    if(!pose || pose.views.length<2)return;
+                    if(!pose || pose.views.length<2 || (next.visibilityState && next.visibilityState!=="visible")){cancelBlink();return}
                     const pos=pose.transform.position,rot=pose.transform.orientation;
                     m.HEAPF32.set([pos.x,pos.y+(floor?0:1.62),pos.z,rot.x,rot.y,rot.z,rot.w],head>>2);
                     const views=[];
@@ -76,7 +83,7 @@ window.ZaubererXR = {
                         views.push({v,viewport});
                     });
                     const raw=new Float32Array(24);
-                    let ray=null,movingHand=false;
+                    let ray=null,walkX=0,walkY=0,turnX=0,aimY=0;
                     for(const input of session.inputSources){
                         const i=input.handedness==="left"?0:1;
                         const pp=xrFrame.getPose(input.gripSpace||input.targetRaySpace,space),gp=input.gamepad;
@@ -84,16 +91,32 @@ window.ZaubererXR = {
                         const p=pp.transform.position,o=pp.transform.orientation;
                         const ax=gp?.axes||[],x=ax[2]??ax[0]??0,y=ax[3]??ax[1]??0;
                         raw.set([p.x,p.y+(floor?0:1.62),p.z,o.x,o.y,o.z,o.w,gp?.buttons[0]?.value||0,gp?.buttons[1]?.value||0,x,y,1],i*12);
-                        if(i===1)ray=xrFrame.getPose(input.targetRaySpace,space)?.transform;
-                        if(i===0 && !getState()?.panel){
-                            movingHand=true;
-                            held("left",x<-.35);held("right",x>.35);held("up",y<-.35);held("down",y>.35);
-                        }else if(i===1){
-                            if(Math.abs(x)>.7 && arm){m._za_look(Math.sign(x)*30,0);arm=false}
-                            if(Math.abs(x)<.3)arm=true;
+                        if(i===1){ray=xrFrame.getPose(input.targetRaySpace,space)?.transform;turnX=x;aimY=y}
+                        else {walkX=x;walkY=y}
+                    }
+                    const state=getState();
+                    const wasAiming=blinkActive;
+                    if(!ray || !state?.alive || state.mode!=="walk")cancelBlink();
+                    else {
+                        if(Math.abs(turnX)<.3 && Math.abs(aimY)<.3 && !blinkActive)blinkReady=true;
+                        if(blinkReady && aimY<-.72 && Math.abs(turnX)<.45){blinkActive=true;blinkReady=false}
+                        if(blinkActive){
+                            const r=ray.matrix;
+                            if(Math.abs(turnX)>.6 || aimY>.45)cancelBlink();
+                            else {
+                                const release=aimY>-.30;
+                                m._za_blink(release?2:1,r[12],r[13]+(floor?0:1.62),r[14],-r[8],-r[9],-r[10]);
+                                if(release)blinkActive=false;
+                            }
                         }
                     }
-                    if(!movingHand)["left","right","up","down"].forEach(direction=>held(direction,false));
+                    if(ray && state?.mode==="walk" && !wasAiming && !blinkActive && Math.abs(turnX)>.7 && arm){
+                        m._za_look(Math.sign(turnX)*30,0);arm=false;
+                    }
+                    if(Math.abs(turnX)<.3)arm=true;
+                    const walking=!state?.panel && !blinkActive && !wasAiming;
+                    held("left",walking && walkX<-.35);held("right",walking && walkX>.35);
+                    held("up",walking && walkY<-.35);held("down",walking && walkY>.35);
                     m.HEAPF32.set(raw,hands>>2);
                     if(ray) m._za_ray(ray.matrix[12],ray.matrix[14],-ray.matrix[8],-ray.matrix[10]);
                     m._za_xr_size(layer.framebufferWidth,layer.framebufferHeight);

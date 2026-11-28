@@ -168,4 +168,21 @@ s.life.hydration=.000001;s.life.injury=10;mode("bed");ui.choose(1)
 assert(s.life.dead and ui.mode=="death");ui.snapshot();assert(not ui.choose(-2));ui.choose(1);assert(ui.run==nil)
 init();assert(ui.mode=="death");ui.choose(1);mode("walk");key("fire");ui.choose(2);ui.choose(1);ui.choose(1)
 s=ui.run;s.life.hydration=.000001;delta_x=1.1;delta_z=0;update(.05);assert(s.life.dead)
+-- A preview is free, an interrupted aim is cleared, and committed distance uses ordinary travel costs.
+local stride_run=Campaign.birth(214,"rule","comfort",eng.save);ui.run=stride_run;s=stride_run
+ui.mode="walk";ui.x,ui.z,ui.yaw,ui.pitch=1,2,0,0;s.x,s.z,s.yaw,s.pitch=1,2,0,0
+ui.footsteps=0;ui.distance_since_save=0;immersive=true
+local function blink(phase,length) ui.blink(phase,0,1,0,0,-1,-(length or 1)) end
+local start=s.life.seconds
+blink(1);assert(ui.blink_target and s.life.seconds==start);blink(0);blink(2);assert(ui.z==2)
+blink(1);blink(2,2);assert(ui.z==2 and not ui.blink_target)
+blink(1);ui.choose(-3);assert(not ui.blink_target);blink(2);assert(ui.z==2);ui.choose(-2)
+blink(1);blink(2);assert(math.abs(s.z-1)<1e-6 and math.abs(s.life.seconds-start-1)<1e-6)
+s.outside=true;start=s.life.seconds;blink(1);blink(2);assert(math.abs(s.life.seconds-start-4)<1e-6)
+s.stair={angle=1};ui.x,ui.z=Stair.point(1);s.x,s.z=ui.x,ui.z
+local tx,tz=Stair.point(1.35)
+local vx,vz=tx-s.x,tz-s.z;local vy=Stair.floor(1.35)-Stair.floor(1)-1.2
+ui.blink(1,0,1.2,0,vx,vy,vz);ui.blink(2,0,1.2,0,vx,vy,vz)
+assert(math.abs(s.stair.angle-1.35)<.002)
+s.stair=nil;s.outside=false;s.life.hydration=.000001;blink(1,2.5);blink(2,2.5);assert(s.life.dead and ui.mode=="death")
 World.generate=original_generate

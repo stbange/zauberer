@@ -2,10 +2,11 @@
 (() => {
     "use strict";
     const profile = window.__xrProfile;
-    const height = 1.62;
+    const height = profile.height ?? 1.62;
     const ipd = 0.064;
     const size = 288;
     let session, layer, headX = 0, headYaw = 0, headPitch = 0, aimY = 0, pointingForward = true;
+    let rightAim = null;
     let leftGrip = {x:-.12,y:1.76,z:-.30};
     let frameCount = 0;
     const requests = [];
@@ -53,7 +54,7 @@
         return {
             session,
             getViewerPose: () => viewer,
-            getPose: source => ({transform:source.side === "right" ?
+            getPose: source => ({transform:source === right.targetRaySpace && rightAim ? rightAim : source.side === "right" ?
                 transform(headX+aimY*Math.sin(headYaw)*Math.sin(headPitch),headY+aimY*Math.cos(headPitch),
                     aimY*Math.cos(headYaw)*Math.sin(headPitch),pointingForward) :
                 transform(leftGrip.x,profile.floor?leftGrip.y:leftGrip.y-height,leftGrip.z)})
@@ -181,6 +182,17 @@
         turnHead(degrees){headYaw=degrees*Math.PI/180;},
         nodHead(degrees){headPitch=degrees*Math.PI/180;},
         moveLeftGrip(x,y,z){leftGrip={x,y,z};},
+        pointFrom(x,y,z,yaw,pitch){
+            const m=new DOMMatrix().translateSelf(x,profile.floor?y:y-1.62,z)
+                .rotateAxisAngleSelf(0,1,0,yaw).rotateAxisAngleSelf(1,0,0,pitch);
+            rightAim={matrix:m.toFloat32Array()};
+        },
+        rightStick(x,y){right.gamepad.axes=[0,0,x,y];},
+        leftStick(x,y){left.gamepad.axes=[0,0,x,y];},
+        rightTracked(tracked){
+            const others=Array.from(session.inputSources).filter(source=>source!==right);
+            session.inputSources=tracked?[right,...others]:others;
+        },
         rightOnly(enabled){session.inputSources=enabled?[right]:[right,left];},
         squeeze(side){const e=new Event("squeeze");Object.assign(e,{inputSource:side==="left"?left:right,frame:frame()});session.dispatchEvent(e);},
         point(forward){pointingForward=forward;},

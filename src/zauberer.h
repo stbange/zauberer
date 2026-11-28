@@ -12,6 +12,8 @@ bool za_render(eng_runtime_t *rt, char *error, size_t capacity);
 bool za_step(eng_runtime_t *rt, float dt, char *error, size_t capacity);
 void za_look(float dx, float dy);
 void za_ray(float x, float z, float dx, float dz);
+/* Controller ray in reference-space metres. A pulse cancels (0), previews (1) or commits (2). */
+void za_blink(int phase, float x, float y, float z, float dx, float dy, float dz);
 void za_mute(int muted);
 int za_flat_size(int width, int height);
 void za_xr_size(int width, int height);

@@ -216,6 +216,7 @@ jobs:
           python -m pip install playwright==1.56.0 'Pillow>=10,<14'
           python tests/browser_game.py --dist dist/zauberer --screenshots artifacts
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
+          python tests/browser_stride.py --dist dist/zauberer --save build-web/qa-bench --out artifacts/point-to-floor.json
           python tests/test_xr_recovery.py --dist dist/zauberer
           python tests/browser_history.py --browser chromium --dist dist/zauberer --save build-web/qa-bench --out artifacts/chromium-resume.json
           python tests/test_casting.py --dist dist/zauberer --save build-web/qa-bench

@@ -192,6 +192,14 @@ void za_ray(float x, float z, float dx, float dz) {
     eng_runtime_exec_lua(active_runtime, "point", expression, NULL, 0);
 }
 
+void za_blink(int phase, float x, float y, float z, float dx, float dy, float dz) {
+    if (!active_runtime || phase < 0 || phase > 2 || !isfinite(x+y+z+dx+dy+dz)) return;
+    char command[256];
+    snprintf(command, sizeof(command), "Interface.blink(%d,%.5g,%.5g,%.5g,%.5g,%.5g,%.5g)",
+             phase, x, y, z, dx, dy, dz);
+    eng_runtime_exec_lua(active_runtime, "headset movement", command, NULL, 0);
+}
+
 void za_mute(int muted) {
     if (active_runtime) eng_audio_set_bus_gain(eng_runtime_audio(active_runtime), ENG_BUS_MASTER, muted ? 0.0f : 1.0f);
 }

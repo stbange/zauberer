@@ -49,6 +49,10 @@ The startup test loses the actual GL context during shader compilation. One loss
 
 At 960 × 620, Chromium 156 made 33 WebGL extension requests while opening the tower and WebKit 26.5 made 35. Emscripten enabled its default extension list during context creation. With that option disabled, Chromium, Firefox and WebKit each requested two floating-point colour-buffer formats and opened at 528 × 341. In a WebKit trial where requesting the unused polygon mode reset the graphics context, the earlier build lost two contexts and displayed Retry. The revised build rendered the tower and accepted the first interaction on its first attempt.
 
+### Point-to-floor movement
+
+The WebXR test held the controller forward with a stationary head, captured both eye buffers, cancelled the aim, and compared the three frames. At a simulated seated eye height of 1.22 m the tower ring changed 178 left-eye pixels and 181 right-eye pixels. On the winter road the landing would have fallen beneath the packed snow, which stands 41 mm above the valley base. The marker now clears that surface. A 1.50 m step took 1.50 campaign seconds inside and 6.00 seconds outdoors. The test reopens each saved position in a fresh application. [Stereo views of the yard and spiral](headset-steps.jpg)
+
 ## Reproduce
 
 Use a packaged native game and the bench checkpoint exported by the campaign test. The native measurement needs a working OpenGL display. The browser measurement needs Playwright, Chromium and the staged WebAssembly distribution. The coverage and browser jobs retain machine-readable results with the build.
