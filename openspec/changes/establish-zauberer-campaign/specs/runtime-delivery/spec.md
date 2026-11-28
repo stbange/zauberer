@@ -75,6 +75,11 @@ A living save SHALL retain campaign identity, generated laws, injuries, rival st
 - **WHEN** a high-density phone viewport opens the game
 - **THEN** the first WebGL drawing buffer already respects the flat-view raster budget. The scene and interface fill the screen when the opening controls appear.
 
+#### Scenario: An optional polygon mode destabilizes the driver
+
+- **WHEN** the browser supplies WebGL 2 and requesting its optional polygon mode would reset the graphics context
+- **THEN** the tower renders with the core drawing modes on its first attempt and the player can interact with the opening scene.
+
 #### Scenario: The first renderer is lost
 
 - **WHEN** the browser loses its WebGL context during shader compilation

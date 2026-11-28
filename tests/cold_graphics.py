@@ -5,6 +5,17 @@ from test_casting import restore_checkpoint
 from test_immersive import state
 
 PROBE = """
+const getExtension=WebGL2RenderingContext.prototype.getExtension;
+window.openingExtensions=[];
+WebGL2RenderingContext.prototype.getExtension=function(name) {
+    if(this.canvas.id==='canvas' && !document.getElementById('loading')?.hidden) {
+        window.openingExtensions.push(name);
+        // Model a driver reset when the application opts into this unused mode.
+        if(name==='WEBGL_polygon_mode' && !this.isContextLost())
+            getExtension.call(this,'WEBGL_lose_context')?.loseContext();
+    }
+    return getExtension.call(this,name);
+};
 const getContext=HTMLCanvasElement.prototype.getContext;
 HTMLCanvasElement.prototype.getContext=function(type,...options) {
     if(this.id==='canvas' && /webgl/.test(type) && sessionStorage.getItem('test.deny.gl'))return null;
@@ -45,6 +56,8 @@ async def cold_graphics(browser, url, saves):
         await restore_checkpoint(page, url, saves, "Inspect the worktable")
         raster = await page.evaluate("window.firstRaster")
         assert raster and raster[0]*raster[1] <= 265000, ("first WebGL allocation", raster)
+        extensions = await page.evaluate("Array.from(new Set(window.openingExtensions))")
+        assert "WEBGL_polygon_mode" not in extensions, ("unused polygon mode enabled at startup", extensions)
 
         async def inspect():
             if mobile:
@@ -90,7 +103,8 @@ async def cold_graphics(browser, url, saves):
         await page.wait_for_function("() => document.querySelector('#loading')?.hidden===true", timeout=90000)
         restored = await inspect()
         assert restored["body"] == expected["body"] and restored["revision"] == expected["revision"]
-        return {"creation_raster": raster, "cold_documents": documents, "cold_recovered_revision": expected["revision"],
+        return {"creation_raster": raster, "opening_extensions": extensions, "cold_documents": documents,
+                "cold_recovered_revision": expected["revision"],
                 "recovered_tile_kj": float(re.search(r"([0-9.]+) kJ", restored["body"])[1])}
     finally:
         await context.close()

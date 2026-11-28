@@ -47,6 +47,8 @@ On a 390 × 844 touch viewport at pixel ratio three, the browser initially alloc
 
 The startup test loses the actual GL context during shader compilation. One loss opens a fresh renderer. A second consecutive loss presents a retry control. The test also disables WebGL, reenables it, and opens the same 5,136 kJ tile. Browser navigation releases the old renderer after checkpointing the mage.
 
+At 960 × 620, Chromium 156 made 33 WebGL extension requests while opening the tower and WebKit 26.5 made 35. Emscripten enabled its default extension list during context creation. With that option disabled, Chromium, Firefox and WebKit each requested two floating-point colour-buffer formats and opened at 528 × 341. In a WebKit trial where requesting the unused polygon mode reset the graphics context, the earlier build lost two contexts and displayed Retry. The revised build rendered the tower and accepted the first interaction on its first attempt.
+
 ## Reproduce
 
 Use a packaged native game and the bench checkpoint exported by the campaign test. The native measurement needs a working OpenGL display. The browser measurement needs Playwright, Chromium and the staged WebAssembly distribution. The coverage and browser jobs retain machine-readable results with the build.
