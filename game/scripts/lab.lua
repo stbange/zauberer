@@ -1,5 +1,5 @@
 -- A water-based still with a finite fuel charge and an ice-water condenser jacket.
-Lab={}
+Lab={cut_end={[0]=0,.30,.75}}
 local cp,latent,wood=4180,2256000,16000000
 local power={850,1500,2200}
 local efficiency={.34,.40,.36}
@@ -14,12 +14,21 @@ end
 function Lab.install(s)
     s.world.elevation=s.world.elevation or (75+World.stream(s.world.seed,107)(560))
     s.lab=s.lab or {setting=2,coolant={mass=1.15,energy=0,escaped=0}}
-    Handling.install(s);s.lots=s.lots or {}
+    Proof.install(s);Handling.install(s);s.lots=s.lots or {}
     local b=s.batch
     b.lots=b.lots or {}
+    if not b.late_kg then
+        b.late_kg={}
+        for r=1,2 do
+            if b.collected[r]==0 then b.cuts[r]=0 end
+            -- Older saves identify pure cuts. A previously pooled glass has no measured split.
+            if b.cuts[r]==3 then b.late_kg[r]=false
+            else b.late_kg[r]=b.cuts[r]==2 and b.collected[r] or 0 end
+        end
+    end
     if not b.energy then
         b.energy=0;b.wood=0;b.temp=math.max(0,math.min(30,s.life.room))
-        b.vapour=b.stage>0 and b.water*(b.stage==1 and .30 or .75) or 0
+        b.vapour=b.water*Lab.cut_end[math.min(b.stage,2)]
         b.second_vapour=0;b.second_received=0
     end
 end
@@ -74,10 +83,21 @@ function Lab.transfer(s,liquid_mass,wanted,temp,limit_s)
     return vapour,recovered,heated,math.ceil(available/power[setting])
 end
 
+function Lab.draw(b,r,kg,sink)
+    local total=b.collected[r]
+    if total-kg<1e-12 then kg=total end
+    Proof.remove(b,r,kg,sink)
+    local remaining=total-kg
+    if remaining==0 then b.cuts[r]=0;b.late_kg[r]=0
+    elseif b.late_kg[r] then b.late_kg[r]=b.late_kg[r]*remaining/total end
+    b.collected[r]=remaining
+    return kg
+end
+
 function Lab.waste(s)
     local b=s.batch;local r=b.receiver
-    local lost=math.min(.010,b.collected[r])
-    if lost<=0 then return "empty_receiver",0 end
-    b.collected[r]=b.collected[r]-lost;b.spill=b.spill+lost
+    if b.collected[r]<=0 then return "empty_receiver",0 end
+    local lost=Lab.draw(b,r,math.min(.010,b.collected[r]),"waste")
+    b.spill=b.spill+lost
     return "decanted",8
 end

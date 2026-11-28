@@ -288,7 +288,7 @@ end
 function menus.alchemy()
     local s,b=ui.run,ui.run.batch
     local opts={link("samples"),action("prime"),action("connect"),action("collect"),action("swap"),
-        action("mix","do.mix1",1),action("mix","do.mix2",2),action("shake"),action("redistil"),action("clean"),link("thermal"),link("gauge")}
+        action("mix","do.mix1",1),action("mix","do.mix2",2),action("shake"),action("redistil"),action("clean"),link("thermal"),link("gauge"),link("proof")}
     return t("loc.alchemy"),fmt("alchemy.body",b.mass*1000,b.collected[1]*1000,b.collected[2]*1000,
         b.receiver,b.turns,t(s.connected and "connected" or "disconnected")),opts
 end
@@ -360,7 +360,7 @@ function menus.custodian()
     body=body.."\n"..fmt("woodshed.read",Atlas.woodlot(s),s.field.logs or 0).."\n"..t("priority.door")
     body=body.."\n"..fmt("scribe.directions",t(s.world.copyhouse.x<0 and "map.w" or "map.e"),t("rival."..s.opponents[1].id))
     return t("person."..s.world.witness),body,{action("borrow"),link("register"),action("trade"),link("patternbook"),
-        link("delegation"),link("chronicle"),ui.shelf_link("keeper"),action("return_loan"),action("woodlot")}
+        link("delegation"),link("chronicle"),ui.shelf_link("keeper"),action("return_loan"),action("woodlot"),link("proof_card")}
 end
 
 function menus.register()
@@ -427,7 +427,7 @@ function menus.death()
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
-    calorimeter="bench",measure="bench",serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
+    proof="alchemy",proof_card="custodian",calorimeter="bench",measure="bench",serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     chord_length="monochord",chord_lever="monochord",chord_work="monochord",chord_first="chord_work",chord_second="chord_work",chord_leaf="scriptorium",
     moon_sky="moon_staff",moon_table="armillary",star_sight="armillary",star_chart="star_sight",star_hour="star_sight",star_dec="star_sight",clockwork="star_sight",
     star_first="clockwork",star_second="clockwork",star_drawing="patternbook",armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
@@ -443,6 +443,7 @@ Priority.attach(menus,ui,t,fmt,action)
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
 WayUI.attach(menus,ui,t,fmt,link,action,button,menu,act,back_to)
 InkUI.attach(menus,ui,t,fmt,link,action,button,menu,act,back_to)
+Proof.attach(menus,ui,t,fmt,action)
 CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)
 AtlasUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 ArchiveUI.attach(menus,ui,t,fmt,link,action,button,menu)
@@ -535,6 +536,7 @@ function ui.camera()
         end
     end
     if s and s.stair and ui.mode:sub(1,4)=="way_" and not eng.xr.is_active() then WayArt.inspect(s);return end
+    if s and ui.mode=="proof" and s.lab.proof.where=="bench" and not eng.xr.is_active() then InstrumentArt.read_proof(s.lab.proof.target);return end
     if ui.mode=="gauge" and not eng.xr.is_active() then InstrumentArt.read_receiver(s.batch.receiver);return end
     if ui.mode=="moon_sky" and not eng.xr.is_active() then LunarArt.look_sky(s,ui);return end
     if ui.mode=="monochord" and s.scriptorium.where=="bench" and not eng.xr.is_active() then TowerArt.sight_chord();return end

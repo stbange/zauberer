@@ -51,7 +51,7 @@ end
 
 function Practice.new_batch()
     return {mass=0, water=0, order={}, grade=0, stage=0, receiver=1, collected={0,0},
-        cuts={0,0}, residue=0, spill=0, mixed=0, turns=0}
+        cuts={0,0}, late_kg={0,0}, residue=0, spill=0, mixed=0, turns=0}
 end
 
 function Practice.take(stock, key, amount)
@@ -152,11 +152,13 @@ function Practice.collect(s,limit_s)
     if not s.life.lit then return "no_fire", 0 end
     if b.water == 0 or #b.order ~= 2 or b.stage > 1 then return "not_ready", 0 end
     local cut=b.stage+1
-    local target=b.water*(cut==1 and .30 or .75)
+    local target=b.water*Lab.cut_end[cut]
     local vapour,caught,temp,seconds=Lab.transfer(s,b.mass-b.vapour,target-b.vapour,b.temp,limit_s)
     b.temp=temp;b.vapour=b.vapour+vapour
     local r=b.receiver
+    Proof.collect(b,cut,r,vapour,caught)
     b.collected[r]=b.collected[r]+caught
+    if cut==2 and b.late_kg[r] then b.late_kg[r]=b.late_kg[r]+caught end
     if caught>0 and b.cuts[r]~=cut then b.cuts[r]=b.cuts[r]==0 and cut or 3 end
     b.spill=b.spill+vapour-caught
     b.residue=math.max(0,b.mass-b.vapour)
@@ -172,7 +174,7 @@ function Practice.mix(s, receiver)
     if not Practice.take(s.stock, "binder", 1) then return "empty", 0 end
     b.mixed, b.used_cut, b.stage = b.collected[receiver] + 0.005, b.cuts[receiver], 3
     b.second_temp=Life.temperature(s.lab.coolant)
-    b.collected[receiver] = 0
+    Lab.draw(b,receiver,b.collected[receiver],"fixed")
     return "mixed", 25
 end
 

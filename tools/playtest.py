@@ -141,6 +141,42 @@ def fresh_bench(binary, web, seed, root):
     return starting / "saves"
 
 
+def proof_fork(binary, web, seed, profile, witness_dir):
+    results = {}
+    fixture = field_fixture("proof_journey.lua")
+    for campaign_seed, first_receiver in ((seed, 2), (43, 1), (43, 2)):
+        route = f"{campaign_seed}-r{first_receiver}"
+        initial = profile / "saves" if campaign_seed == seed else fresh_bench(binary, web, campaign_seed, profile)
+        trial = profile / f"proof-{route}"
+        shutil.copytree(initial, trial / "saves")
+
+        def play(root, stage):
+            script = root / "proof.lua"
+            script.write_text(f'proof_stage="{stage}"\nproof_early_receiver={first_receiver}\n' + fixture, encoding="utf-8")
+            run_script(binary, web, campaign_seed, script, root, "14000")
+
+        play(trial, "prepare")
+        branches = ("split", "pooled", "drained") if campaign_seed == 43 and first_receiver == 1 else ("split", "pooled")
+        for branch in branches:
+            root = trial / branch
+            shutil.copytree(trial / "saves", root / "saves")
+            play(root, branch)
+            results[f"{route}-{branch}"] = saved_record(root / "saves", "proof_outcome")
+    split_left, split_right = [results[f"43-r{r}-split"] for r in (1, 2)]
+    assert {split_left["bound"], split_right["bound"]} == {1, 2}
+    for field in ("measured", "result", "yield_g", "fixed_nmol"):
+        assert split_left[field] == split_right[field], field
+    drained = results["43-r1-drained"]
+    assert drained["bound"] == 1 and drained["waste_nmol"] == 240 and drained["caught_nmol"] == 0
+    assert drained["result"] == split_left["result"] and drained["yield_g"] == split_left["yield_g"]
+    assert {r["early_receiver"] for r in results.values()} == {1, 2}
+    assert {r["target"] for r in results.values()} == {575, 832}
+    assert {r["fixed_nmol"] for r in results.values()} == {240, 1080, 1320}
+    if witness_dir:
+        (witness_dir / "proof-fork.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
+    print("Proof fork · 83.2% early, 57.5% late and 66.7% pooled · two binding cuts identified after restart.", flush=True)
+
+
 def field_lantern(binary, web, seed, profile, witness_dir):
     trial = profile / "field-lamp"
     shutil.copytree(profile / "saves", trial / "saves")
@@ -466,6 +502,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             glasswright_visit(binary, web, seed, profile, witness_dir)
             bench_sight(binary, web, seed, profile, witness_dir)
             field_lantern(binary, web, seed, profile, witness_dir)
+            proof_fork(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

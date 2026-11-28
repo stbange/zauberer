@@ -20,6 +20,8 @@ After proving a hearth ritual, you can use its tracing on the regulator. Set the
 
 At the worktable, lift the 72 g graduated glass from its rack and set it on the balance. Turn the stopcock, dispense a measure from the cold pitcher and read the gain on the pan. Tipping the glass charges the working still. A scalded hand can lose part of that measure on the final pour.
 
+At the glassmaker’s, a measure of grain buys two star-violet tracer papers. The first pair comes with a 740 g proof fork. Carry it home, screw its rail beside the receivers and dissolve a paper before heating the flask. At the bench, set the fork in its water well, take a blank reading, then lower the prisms into either receiver. Compare the reading with the glassmaker’s card before committing your binder. The pointer holds its last reading, and your journal keeps each exposure. [The proof fork at the still](docs/proof-fork.jpg)
+
 The kitchen stand has a graduated carafe and a covered crock. You can draw a cup and serve a cooked portion by hand. The glassmaker’s pattern book describes an alternative that works while your hand rests on the contact seal. Its spring pays for each stroke, and an empty vessel shows up in the same kitchen ledger.
 
 The two window beds have independent shades. A rooted silverfrond from the winter bank lets you compare them. Split two fronds from one cutting between specimen drawers, preserve one with its discovered seal, and use their films on the workshop’s paired clay plates. Both plates start at five volts. The reading five minutes later tells you what the growing and storage conditions changed.
@@ -107,6 +109,7 @@ python3 tests/browser_game.py --dist dist/zauberer
 python3 tests/test_casting.py --dist dist/zauberer --save artifacts/bench
 python3 tests/test_content_pack.py --web dist/zauberer --report artifacts/wasm/lamplighter.json
 python3 tests/browser_lantern.py --dist dist/zauberer --save artifacts/bench
+python3 tests/browser_proof.py --dist dist/zauberer --save artifacts/bench
 python3 tests/browser_mortality.py --dist dist/zauberer --save artifacts/bed
 npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
 ```

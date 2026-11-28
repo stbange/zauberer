@@ -39,6 +39,12 @@ Alchemy SHALL track the identity, quality, quantity and condition of materials i
 - **WHEN** the player repeats a recorded route with poorer material, or reverses two order-sensitive additions, while holding other settings fixed
 - **THEN** a diagnostic observation changes and the measured yield or magical result reflects the affected condition.
 
+#### Scenario: Identifying a cut before binding it
+
+- **WHEN** a mage carries the glassmaker’s 740 g fork and tracer papers home, mounts its rail, marks a cold charge and isolates or mixes the two fractions
+- **THEN** the glassmaker’s optical fork measures the actual tracer concentration in either receiver against its water blank. Doubling the optical path squares the transmitted fraction. Each exposure consumes charge and committed time. The notebook retains the receiver, path and observation after a restart.
+- **AND** the glassmaker’s card identifies the campaign’s binding cut by a reference reading. Tracer lost with vapour or a discarded aliquot and tracer fixed with binder are accounted for separately from liquid retained in the still. When the mage drains the receiver completely between cuts, its next sample has the composition and binding behaviour of the new cut.
+
 #### Scenario: Second distillation
 
 - **WHEN** a player collects a fraction, mixes it with the specified reagent and runs it through the still again

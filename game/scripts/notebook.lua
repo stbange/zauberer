@@ -106,6 +106,7 @@ function Notebook.reading(entry,t)
         local copy={world={laws=entry.excerpt}}
         if value=="register" then return Notebook.still_clue(copy,t).."\n"..Notebook.circle_clue(copy,t) end
         return Notebook.cast_clue(copy,t,value=="plate")
+    elseif entry.kind=="proof_reading" then return Proof.line(entry,t)
     elseif entry.kind=="measure_charge" then return string.format(t("measure.note"),entry.tare,entry.measured,entry.received)
     elseif entry.kind=="serving_read" then
         return string.format(t("stand.record"),t("stand."..entry.by),entry.grams,t("stand."..value),entry.before*100,entry.after*100,entry.joules)

@@ -53,6 +53,17 @@ measure.lab.measure.at="hand";InstrumentArt.sync(measure,0);assert(close(object(
 assert(close(object("measure_water").x,object("measure_glass").x))
 measure.stair={angle=math.pi};InstrumentArt.sync(measure,0);assert(object("measure_glass").pocket==1 and close(object("measure_glass").y,-2.57))
 measure.stair=nil;InstrumentArt.sync(measure,0);assert(object("measure_water").pocket==0);InstrumentArt.sync(nil,0)
+local fork={lab={proof={where="bench",target=0,path_mm=10}}}
+InstrumentArt.sync(fork,0)
+local left,right=object("proof_left"),object("proof_right")
+assert(object("proof_slide") and object("proof_dial") and object("proof_blank"))
+assert(close(right.z-left.z-.004,.010) and close(object("proof_pointer").pitch,-60))
+InstrumentArt.read_proof(0);assert(close(aim[6],object("proof_dial").z) and close(aim[6],object("proof_blank").z))
+fork.lab.proof.target=2;fork.lab.proof.path_mm=20;fork.lab.proof.last={reading=575}
+InstrumentArt.sync(fork,0);InstrumentArt.read_proof(2)
+assert(close(right.z-left.z-.004,.020) and close(aim[6],object("gauge_2").z))
+assert(close(aim[6],object("proof_dial").z) and close(object("proof_pointer").pitch,9))
+InstrumentArt.sync(nil,0);assert(not object("proof_slide") and not object("proof_pointer") and not object("proof_blank"))
 local blank_edits=edits
 InstrumentArt.build(); InstrumentArt.sync(nil); assert(edits==blank_edits)
 local s={batch={mass=0,water=0,stage=0,receiver=1,collected={0,0},cuts={0,0}},
@@ -79,7 +90,13 @@ local marker_z=object("receiver_marker").z
 s.batch.receiver=2;s.batch.stage=2;s.batch.collected[2]=.090;s.batch.cuts[2]=2;s.batch.residue=.070
 InstrumentArt.sync(s,2.7)
 assert(object("spout").yaw==0 and object("receiver_marker").z>marker_z)
-assert(object("cut_2").mat~=first_mat and close(object("drop").z,object("cut_2").z))
+local second_mat=object("cut_2").mat
+assert(second_mat~=first_mat and close(object("drop").z,object("cut_2").z))
+s.batch.cuts[2]=3;s.batch.late_kg={0,.054};InstrumentArt.sync(s,2.7)
+local blend=object("cut_2").mat
+assert(close(blend.color[3],first_mat.color[3]^.4*second_mat.color[3]^.6))
+s.batch.late_kg[2]=false;InstrumentArt.sync(s,2.7);assert(object("cut_2").mat~=blend)
+s.batch.cuts[2]=2;s.batch.late_kg[2]=.09;InstrumentArt.sync(s,2.7)
 InstrumentArt.sync(s,4.1)
 assert(not object("drop") and close(object("bellows_arm").sy,1))
 s.batch.stage=3;s.batch.mixed=.095;s.batch.collected[2]=0

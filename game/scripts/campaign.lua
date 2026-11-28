@@ -176,6 +176,7 @@ function Campaign.act(s, action, value, limit)
     elseif action == "redistil" then msg,seconds=Practice.redistil(s)
     elseif action == "clean" then s.batch=Practice.new_batch();Lab.install(s);msg,seconds="cleaned",45
     elseif action == "handle" then msg,seconds=Handling.perform(s,value)
+    elseif action:sub(1,6) == "proof_" then msg,seconds=Proof.act(s,action,value)
     elseif action == "lamp" then msg,seconds=Lab.flame(s)
     elseif action == "ice_jacket" then msg,seconds=Lab.ice(s)
     elseif action == "decant" then msg,seconds=Lab.waste(s)

@@ -164,6 +164,25 @@ function InstrumentArt.read_receiver(i)
     eng.camera.look_at(2.43,1.248,z+.055,2.735,1.085,z+.021)
 end
 
+local cut_colours = {[0]=fluid.heads,[20]=fluid.tails}
+local function cut_material(b,r)
+    local cut = b and b.cuts and b.cuts[r]
+    if cut ~= 3 then return cut==2 and fluid.tails or fluid.heads end
+    local late = b.late_kg and b.late_kg[r]
+    local share = late and b.collected[r]>0 and late/b.collected[r] or .5
+    local step = math.max(0,math.min(20,math.floor(share*20+.5)))
+    if not cut_colours[step] then
+        local t = step/20
+        local tint = {color={0,0,0,.94},emissive={},roughness=.15,cast_shadow=false}
+        for band=1,3 do
+            tint.color[band] = fluid.heads.color[band]^(1-t) * fluid.tails.color[band]^t
+            tint.emissive[band] = (1-t)*fluid.heads.emissive[band] + t*fluid.tails.emissive[band]
+        end
+        cut_colours[step] = tint
+    end
+    return cut_colours[step]
+end
+
 local function vessels(batch, stage)
     local collected = batch and batch.collected or {}
     local mass = batch and batch.mass or 0
@@ -176,8 +195,7 @@ local function vessels(batch, stage)
     end
     contents("charge", 2.774, 1.008, -2.435, 0.043, 0.101, mass, material)
     for i = 1, 2 do
-        local cut = batch and batch.cuts and batch.cuts[i]
-        contents("cut_"..i, 2.735, 1.026, seat_z[i], 0.0265, 0.127, collected[i], cut==2 and fluid.tails or fluid.heads)
+        contents("cut_"..i, 2.735, 1.026, seat_z[i], 0.0265, 0.127, collected[i], cut_material(batch,i))
     end
     local blue = stage==4 and (batch.yield or 0) > (batch.mixed or 0)*0.5
     local product=batch and (batch.yield or batch.second_received) or 0
@@ -219,9 +237,35 @@ local function garden(works)
     end
 end
 
+local blank_z = -2.115
+local function proof_fork(s)
+    local p = s and s.lab and s.lab.proof
+    if not p or p.where ~= "bench" then
+        if not objects.proof_slide then return end
+        for _,key in ipairs({"proof_slide","proof_dial","proof_left","proof_right","proof_pointer","proof_well","proof_blank"}) do remove(key) end
+        return
+    end
+    local z = seat_z[p.target] or blank_z
+    -- Each prism is four millimetres thick. The optical path runs between its inner faces.
+    local gap = p.path_mm / 2000 + .002
+    place("proof_slide","proof-slide",paint,2.735,1.026,blank_z)
+    place("proof_dial","proof-dial",paint,2.735,1.026,z)
+    place("proof_left","proof-prism",paint,2.735,1.026,z-gap)
+    place("proof_right","proof-prism",paint,2.735,1.026,z+gap)
+    local reading = p.last and p.last.reading or 0
+    place("proof_pointer","proof-pointer",paint,2.696,1.261,z,0,1,1,1,-60+.12*reading)
+    place("proof_well","liquid-column",glass,2.735,1.023,blank_z,0,.030,.65,.030)
+    contents("proof_blank",2.735,1.026,blank_z,.027,.060,.055,fluid.water)
+end
+
+function InstrumentArt.read_proof(target)
+    local z = seat_z[target] or blank_z
+    eng.camera.look_at(2.32,1.33,z+.12,2.735,1.20,z)
+end
+
 function InstrumentArt.sync(s, elapsed)
     elapsed = elapsed or 0
-    garden(s and s.works);measuring_glass(s)
+    garden(s and s.works);measuring_glass(s);proof_fork(s)
     local d=s and s.works and s.works.serving
     contents("serving_water",-2.912,.938,1.753,.042,.115,d and d.water,fluid.water)
     if d and d.porridge>0 then place("serving_lid","serving-lid",paint,-2.900,.983,1.891)

@@ -15,6 +15,7 @@ scripts/atlas.lua
 scripts/archive.lua
 scripts/life.lua
 scripts/lab.lua
+scripts/proof.lua
 scripts/handling.lua
 scripts/practice.lua
 scripts/priority.lua

@@ -32,6 +32,21 @@ local function at_bench()
     while ui.mode~="bench" and ui.mode~="walk" do choose(-2) end
     if ui.mode=="walk" then inspect(3.04,-1.3,"bench") end
 end
+local function visit_glassmaker()
+    while ui.mode~="walk" do choose(-2) end
+    walk(.95,0);walk(.95,2.65);inspect(0,3.78,"door");label("do.depart")
+    walk(-6.6,5.9);walk(-6.6,-12.5);walk(-5,-13.7);walk(-5,-20.3);walk(.1,-24.4)
+    local k=TowerArt.landmarks.custodian
+    walk(.1,k.z+.8);walk(k.x,k.z+.8);inspect(k.x,k.z,"custodian")
+end
+
+local function return_from_glassmaker()
+    while ui.mode~="walk" do choose(-2) end
+    local k=TowerArt.landmarks.custodian
+    walk(.1,k.z+.8);walk(.1,-24.4);walk(-5,-20.3);walk(-5,-13.7);walk(-6.6,-12.5);walk(-6.6,5.9);walk(0,5.9)
+    inspect(0,5.9,"entrance");choose(1)
+end
+
 local function read_sheet(key)
     at_bench();label(key)
     local paper=ui.view().body

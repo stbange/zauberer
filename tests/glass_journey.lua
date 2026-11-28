@@ -3,9 +3,6 @@ local function pick(text)
     for i,label_text in ipairs(ui.view().options) do if label_text==text then choose(i);return end end
     error("Missing "..text.." in "..ui.mode)
 end
-local function exit_panel()
-    while ui.mode~="walk" do choose(-2) end
-end
 local function entries(clues)
     local body=ui.view().body
     for index,kind,value in body:gmatch("Mark (%d) · ([^\n·]+) · ([^\n]+)") do
@@ -14,15 +11,10 @@ local function entries(clues)
     return body
 end
 local function village()
-    exit_panel();walk(.95,0);walk(.95,2.65);inspect(0,3.78,"door");label("do.depart")
-    walk(-6.6,5.9);walk(-6.6,-12.5);walk(-5,-13.7);walk(-5,-20.3);walk(.1,-24.4)
-    local k=TowerArt.landmarks.custodian;walk(.1,k.z+.8);walk(k.x,k.z+.8)
-    inspect(k.x,k.z,"custodian");label("loc.glass_lesson")
+    visit_glassmaker();label("loc.glass_lesson")
 end
 local function window()
-    exit_panel();local k=TowerArt.landmarks.custodian
-    walk(.1,k.z+.8);walk(.1,-24.4);walk(-5,-20.3);walk(-5,-13.7);walk(-6.6,-12.5);walk(-6.6,5.9);walk(0,5.9)
-    inspect(0,5.9,"entrance");choose(1);walk(.95,2.65);walk(.95,-.25);walk(.45,-2.65)
+    return_from_glassmaker();walk(.95,2.65);walk(.95,-.25);walk(.45,-2.65)
     inspect(0,-3.75,"window");label("loc.glasswright")
 end
 local function photo(name)

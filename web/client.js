@@ -61,7 +61,7 @@ function refresh() {
     previous = text; current = s;
     byId("hint").textContent = s.hint && coarse ? word("help.touch") : s.hint;
     byId("folio").hidden = !s.panel;
-    byId("folio").classList.toggle("at-gauge",["gauge","star_sight","star_hour","star_dec","moon_staff","moon_sky","moon_table","monochord","ink_stripboard","ink_settings","ink_glass","vellum","glasswright","glass_angles","glass_mount"].includes(s.mode));
+    byId("folio").classList.toggle("at-gauge",["gauge","proof","star_sight","star_hour","star_dec","moon_staff","moon_sky","moon_table","monochord","ink_stripboard","ink_settings","ink_glass","vellum","glasswright","glass_angles","glass_mount"].includes(s.mode));
     byId("field").hidden = s.panel;
     byId("reticle").hidden = s.panel;
     byId("touch-use").hidden = !coarse || s.panel || !s.options.length;
