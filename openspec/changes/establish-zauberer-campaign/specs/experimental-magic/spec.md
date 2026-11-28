@@ -116,6 +116,13 @@ Rituals SHALL evaluate glyph identity, position, facing, connectivity and the re
 - **WHEN** an outward-facing glyph in an otherwise complete circle is reversed, then corrected
 - **THEN** the relevant arc first fails to conduct and then conducts. Moving the whole layout together preserves a relative-only ritual. An explicitly north-bound ritual still requires its indicated bearing.
 
+#### Scenario: Following the current to the first break
+
+- **WHEN** the first outgoing strip is lifted and the second socket contains a wrong glyph
+- **THEN** the first glyph takes an amber impression. Replacing the strip and trying again marks that strip as well. The second glyph stays white until the mage corrects it.
+- **AND** the one-watt continuity check on a failed circuit uses 60 J in one minute. The journal records the glyphs and strips actually reached, the measured layout and the hearth distance. Editing the slate clears its surface impression and preserves the earlier journal entries.
+- **AND** a correctly laid circle with insufficient source charge leaves the chalk and clock untouched. A funded vigil consumes one chalk, draws power for the hearth after preparation, and records a working circuit only if the mage survives to complete it.
+
 ### Requirement: Summoning, herbalism and enchantment
 
 Each of these arts SHALL have performable operations, dependencies and observable outcomes. The condition of a harvested specimen, the compatibility of an enchanted substrate and the terms of a summoned being's agreement SHALL affect the result.

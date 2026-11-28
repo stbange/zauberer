@@ -6,8 +6,12 @@ s.tools.anchor=true;s.circle={unpack(law.sockets)};s.facing=law.facing
 s.slate.hand=g.hand;s.slate.arrows={unpack(g.arrows)}
 for i=1,3 do s.slate.radii[i]=g.radius end
 assert(not Circle.check(s,law))
+local hearth_distance=Circle.distance(s)
+s.x,s.z=-1,2
+assert(Circle.distance(s)==hearth_distance and math.abs(hearth_distance-math.sqrt(4.97^2+1.92^2))<1e-8)
 local original=Circle.side(Circle.nodes(s)[1],Circle.nodes(s)[2])
 Circle.edit(s,"slate_x",20);Circle.edit(s,"slate_z",-20)
+assert(math.abs(Circle.distance(s)-math.sqrt(4.99^2+1.94^2))<1e-8)
 assert(not Circle.check(s,law) and math.abs(Circle.side(Circle.nodes(s)[1],Circle.nodes(s)[2])-original)<1e-8)
 g.compass=false
 for i=1,4 do Circle.edit(s,"slate_turn");assert(not Circle.check(s,law)) end
@@ -23,6 +27,37 @@ assert(s.slate.x==80 and s.slate.z==-80 and not Circle.check(s,law))
 assert(Circle.edit(s,"slate_unknown",2)=="not_ready" and Circle.edit(s,"slate_join",7)=="not_ready")
 local legacylaw={sockets=law.sockets,facing=law.facing}
 assert(not Circle.check(s,legacylaw))
+local function trace(expected,steps)
+    local reason,conducted=Practice.inspect_circle(s);assert(reason==expected and conducted==steps)
+end
+for i=1,3 do
+    local next_pin=i%3+1
+    s.slate.joins[i]=false
+    if i<3 then s.circle[next_pin]=law.sockets[i] end
+    trace("open_arc_"..i,2*i-1)
+    s.slate.arrows[i]=-g.arrows[i];trace("direction_"..i,2*i-2);s.slate.arrows[i]=g.arrows[i]
+    s.slate.joins[i]=true
+    if i<3 then trace("arc_"..next_pin,2*i);s.circle[next_pin]=law.sockets[next_pin] end
+end
+trace(nil,6)
+s.life.charge=10
+local chalk,time,notes=s.stock.chalk,s.life.seconds,#s.notes
+assert(Campaign.act(s,"ritual")=="no_charge" and Campaign.act(s,"ritual")=="no_charge")
+assert(s.stock.chalk==chalk and s.life.seconds==time and #s.notes==notes and not s.slate.vigil)
+s.circle[2]="";s.slate.joins[1]=false
+assert(Campaign.act(s,"ritual")=="no_charge" and s.life.seconds==time and s.life.charge==10 and #s.notes==notes)
+s.life.charge=4326000
+assert(Campaign.act(s,"ritual")=="open_arc_1" and s.slate.impression==1)
+assert(s.life.charge==4325940 and s.stock.chalk==chalk and s.life.seconds==time+60)
+local failed=s.notes[#s.notes];local function tr(k) return assert(Words[k],k) end
+local paper=Notebook.reading(failed,tr)
+assert(failed.tag=="trial" and paper:find(string.format(Words["slate.impression"],1,0),1,true))
+assert(paper:find(Words.blank,1,true) and paper:find(string.format("%d mm",g.radius),1,true))
+assert(paper:find(string.format(Words["slate.test_draw"],60),1,true))
+Circle.edit(s,"slate_join",1)
+assert(Campaign.act(s,"ritual")=="arc_2" and s.slate.impression==2)
+Campaign.act(s,"place_glyph",{socket=2,glyph=law.sockets[2]})
+assert(s.slate.impression==false and Notebook.reading(failed,tr)==paper)
 local oldgeometry=law.geometry;law.geometry=nil
 assert(Notebook.circle_clue(s,function(k)return assert(Words[k])end):find(Words["bearing."..law.facing],1,true))
 law.geometry=oldgeometry
@@ -30,8 +65,24 @@ s.outside=true;s.x=-.5;s.z=-56
 assert(Circle.distance(s)>50 and Circle.distance(s)<70)
 local charge=s.life.charge
 assert(Campaign.act(s,"ritual",nil,300)=="ritual_ok" and s.pending and s.life.ritual_seconds==0)
+assert(s.slate.vigil and not s.discoveries.circle and s.notes[#s.notes].kind=="arc_2")
+local interrupted=Codec.load(Codec.save(s))
+interrupted.life.dead=true;Campaign.continue(interrupted,300)
+assert(not interrupted.slate.vigil and not interrupted.discoveries.circle and interrupted.life.ritual_seconds==0)
+assert(interrupted.notes[#interrupted.notes].kind=="arc_2")
+local older=Codec.load(Codec.save(s))
+older.slate.vigil=nil;older.discoveries.circle=true
+local credited=Practice.note(older,"ritual_ok",table.concat(older.circle,","))
+while older.pending do Campaign.continue(older,300) end
+assert(older.notes[#older.notes]==credited and older.life.ritual_seconds==law.duration_s)
+assert(Notebook.reading(credited,tr):find(Words["part."..law.sockets[1]],1,true))
+local files={}
+local saved={read=function(k)return files[k] end,write=function(k,v)files[k]=v;return true end}
+assert(Campaign.persist(s,saved));s=assert(Campaign.resume(saved))
 while s.pending do Campaign.continue(s,300) end
 assert(s.life.ritual_seconds==law.duration_s and s.life.charge==charge)
+assert(s.discoveries.circle and s.slate.impression==6 and not s.slate.vigil and s.notes[#s.notes].tag=="trial")
+Circle.record(s,"ritual_ok",6);assert(s.notes[#s.notes].tag=="confirmation")
 Campaign.spend(s,20);assert(s.life.charge==charge-law.watts*20)
 s.field.kind="frontier";s.field.axis="order"
 assert(Circle.distance(s)>1000 and Campaign.act(s,"ritual")=="anchor_range")

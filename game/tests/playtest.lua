@@ -101,7 +101,8 @@ local function perform_circle(s,manuscript)
     local radius=tonumber(manuscript:match("(%d+) mm from the centre"))
     assert(#pins==3 and radius,"The glassmaker's tracing lacks a dimension or direction")
     labelled("loc.circle")
-    for i,pin in ipairs(pins) do choice(i);labelled("part."..pin.glyph) end
+    -- Leave the second socket wrong behind a break in the first strip.
+    for i,pin in ipairs(pins) do choice(i);labelled("part."..(i==2 and pins[1].glyph or pin.glyph)) end
     for i=1,4 do
         local required=string.format(Words["slate.compass"],Words["bearing."..i])
         if manuscript:find(required,1,true) then
@@ -117,10 +118,29 @@ local function perform_circle(s,manuscript)
         if i==1 then labelled("do.slate_join") end
         back()
     end
-    back();labelled("do.ritual")
-    assert(ui.notice==Words["msg.open_arc_1"],ui.notice)
+    local function trial(result,marks,strips)
+        local before,charge,chalk=s.life.seconds,s.life.charge,s.stock.chalk
+        labelled("do.ritual")
+        assert(ui.notice==Words["msg."..result],ui.notice)
+        local note=Notebook.recent(s,1,eng.save)
+        local reading=string.format(Words["slate.impression"],marks,strips)
+        assert(note.kind==result and ui.view().body:find(reading,1,true))
+        assert(Notebook.reading(note,function(k)return assert(Words[k],k) end):find(reading,1,true))
+        if result=="ritual_ok" then
+            assert(math.abs(s.life.seconds-before-1200)<.001 and s.stock.chalk==chalk-1 and s.life.charge==charge)
+        else
+            assert(math.abs(s.life.seconds-before-60)<.001 and s.stock.chalk==chalk and s.life.charge==charge-60)
+        end
+        if test_slate_export then
+            local slot=s.rev%2==0 and "living_b" or "living_a"
+            assert(eng.save.write("slate_"..result,assert(eng.save.read(slot))))
+        end
+    end
+    back();trial("open_arc_1",1,0)
     labelled("loc.slate");choice(1);labelled("do.slate_join");back();back()
-    labelled("do.ritual")
+    trial("arc_2",1,1)
+    choice(2);labelled("part."..pins[2].glyph)
+    trial("ritual_ok",3,3)
     assert(s.discoveries.circle and s.life.ritual_seconds==s.world.laws[3].duration_s,ui.notice)
 end
 

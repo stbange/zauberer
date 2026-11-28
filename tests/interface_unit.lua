@@ -3,7 +3,8 @@ local ui=Interface
 local glass_under_eye
 LunarArt={look_sky=function()end,build=function()end,sync=function()end,look=function()end}
 ObservatoryArt={build=function()end,sync=function()end,look=function()end,sky=function()end}
-InstrumentArt={build=function()end,sync=function()end,read_receiver=function(i) glass_under_eye=i end}
+InstrumentArt={build=function()end,sync=function()end,read_receiver=function(i) glass_under_eye=i end,
+    read_slate=function() glass_under_eye="slate" end}
 local staged={entrance={x=150,z=-171},record={x=148,z=-180},threshold={x=150,z=-190}}
 RealmArt={points=staged,guide=function()end,show=function()return staged end,hide=function()end,draw=function()end,
     ground=function()return -8 end,walkable=function()return true end,update=function()end}
@@ -118,7 +119,10 @@ mode("spell");s.spell={{class="word",value="lend"},{class="focus",value="ring"}}
 ui.choose(#ui.view().options);assert(ui.mode=="reorder");ui.choose(1);assert(ui.mode=="move_part")
 ui.choose(1);assert(s.spell[1].value=="ring");ui.choose(2);ui.choose(1);assert(s.spell[1].value=="lend")
 s.spell={}
-mode("circle");ui.choose(2);ui.snapshot();ui.choose(2);assert(s.circle[2]==World.glyphs[2]);ui.choose(4)
+mode("circle");ui.camera();assert(glass_under_eye=="slate")
+immersive=true;glass_under_eye=nil;ui.camera();assert(not glass_under_eye);immersive=false
+s.slate.impression=1;assert(ui.view().body:find(string.format(Words["slate.impression"],1,0),1,true))
+ui.choose(2);ui.snapshot();ui.choose(2);assert(s.circle[2]==World.glyphs[2] and not s.slate.impression);ui.choose(4)
 ui.choose(6);assert(ui.mode=="slate");ui.snapshot();ui.choose(1);assert(ui.mode=="slate_socket");ui.snapshot()
 for i=1,4 do ui.choose(i) end;ui.choose(-2);for i=4,9 do ui.choose(i) end;ui.choose(-2);assert(ui.mode=="circle")
 mode("door");visible_label("do.stair_down");ui.camera();assert(last_cam[2]==1.62 and last_cam[7]==1)

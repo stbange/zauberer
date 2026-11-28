@@ -66,7 +66,11 @@ local function act(name,value)
     local was,old_level=s.field.kind,s.field.level
     local origin=ui.mode
     local message, seconds = Campaign.act(s,name,value,900)
-    notify(message)
+    local feedback=message
+    if message=="ritual_ok" then
+        if s.life.dead then feedback=nil elseif s.pending then feedback="vigil_begun" end
+    end
+    if feedback then notify(feedback) end
     local moved=s.field.kind~=was or s.field.level~=old_level
     if moved then set_region(s,s.field.kind==was and s.field.level<old_level) end
     if s.pending then
@@ -78,7 +82,7 @@ local function act(name,value)
     if seconds>0 and (message=="answered" or message=="way_heard") then
         local voice=Sounds["keeper_"..s.world.spirit];if voice then eng.audio.play(voice) end
     end
-    local sound = sound_for[message]
+    local sound = sound_for[feedback]
     if sound and Sounds[sound] then eng.audio.play(Sounds[sound]) end
     if seconds > 0 or name=="handle" or message=="terms_set" or message=="address_set" or message=="bed_picked" or message=="plate_selected" or message=="drawer_selected" then commit() end
     if s.life.dead then menu("death") end
@@ -343,7 +347,10 @@ function menus.circle()
     end
     append(opts,button(fmt("circle.bearing",t("bearing."..s.facing)),function() act("slate_turn") end))
     append(opts,action("ritual"));append(opts,link("slate"))
-    return t("loc.circle"),t("circle.body").."\n"..fmt("slate.target",Circle.distance(s)),opts
+    local body=t("circle.body").."\n"..fmt("slate.target",Circle.distance(s))
+    local steps=s.slate.impression
+    if steps then body=body.."\n"..fmt("slate.impression",math.ceil(steps/2),math.floor(steps/2)) end
+    return t("loc.circle"),body,opts
 end
 
 function menus.glyphs()
@@ -535,6 +542,9 @@ end
 function ui.camera()
     local s=ui.run
     if s and not eng.xr.is_active() then
+        if not s.outside and not s.stair and (ui.mode=="circle" or ui.mode=="slate" or ui.mode=="slate_socket" or ui.mode=="glyphs") then
+            InstrumentArt.read_slate();return
+        end
         if InkArt.inspect(s,ui.mode) then return end
         for _,pack in ipairs(Packs.ordered) do
             if pack.inspect and pack.inspect(s,ui.mode) then return end
@@ -619,7 +629,13 @@ function ui.update(dt)
     if s and s.pending then
         local p=s.pending
         Campaign.continue(s,900);ui.dirty=true
-        if not s.pending then notify(p.message);menu(s.life.dead and "death" or p.return_to or "walk");commit() end
+        if not s.pending then
+            if p.message~="ritual_ok" or not s.life.dead then
+                notify(p.message)
+                if p.message=="ritual_ok" and Sounds.magic_resonance then eng.audio.play(Sounds.magic_resonance) end
+            end
+            menu(s.life.dead and "death" or p.return_to or "walk");commit()
+        end
     elseif eng.input.pressed("back") then ui.choose(-2)
     elseif eng.input.pressed("read_help") then ui.choose(-4)
     elseif eng.input.pressed("journal") then ui.choose(-3)

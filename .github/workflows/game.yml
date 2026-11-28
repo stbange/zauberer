@@ -224,6 +224,7 @@ jobs:
           python tests/handling_controls.py --web dist/zauberer --save build-web/qa-bench --surface touch --expect campaign-records/handling.json
           python tests/browser_gauge.py --dist dist/zauberer --save build-web/qa-bench --out artifacts
           python tests/browser_proof.py --dist dist/zauberer --save build-web/qa-bench --out artifacts
+          python tests/browser_slate.py --dist dist/zauberer --out artifacts
           python tests/browser_sidereal.py --dist dist/zauberer --save build-web/qa-bench
           python tests/browser_monochord.py --dist dist/zauberer --save build-web/qa-bench
           python tests/browser_well.py --dist dist/zauberer --save build-web/qa-bench

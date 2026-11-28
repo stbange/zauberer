@@ -1,5 +1,5 @@
 -- Working dimensions on the slate are in millimetres. North points down negative Z.
-Circle={}
+Circle={tower_x=1.77,tower_z=-2.62}
 local radians=math.pi/180
 local root3=math.sqrt(3)
 local blank={radii={400,400,400},arrows={1,1,1},joins={true,true,true},hand=1,x=0,z=0}
@@ -34,28 +34,63 @@ function Circle.side(a,b)
     return math.sqrt((a.x-b.x)^2+(a.z-b.z)^2)
 end
 
-function Circle.check(s,law)
-    local geometry=law.geometry
-    if (not geometry or geometry.compass) and s.facing~=law.facing then return "bearing" end
-    if not geometry then return nil end
-    local slate=s.slate or blank
+-- One step conducts through a glyph, the next across its outgoing strip.
+function Circle.check(s,law,inscriptions)
+    local geometry,slate=law.geometry,s.slate or blank
     local p=Circle.nodes(s)
-    local signed=(p[2].x-p[1].x)*(p[3].z-p[1].z)-(p[2].z-p[1].z)*(p[3].x-p[1].x)
-    if signed*geometry.hand<=0 then return "mirror" end
     local cx,cz=(p[1].x+p[2].x+p[3].x)/3,(p[1].z+p[2].z+p[3].z)/3
-    for i=1,3 do
-        if not slate.joins[i] then return "open_arc_"..i end
-        if math.abs(Circle.side(p[i],p[i%3+1])-geometry.radius*root3)>geometry.tolerance then return "spacing" end
-        local dx,dz=p[i].x-cx,p[i].z-cz
-        local dot=(dx*p[i].dx+dz*p[i].dz)/math.sqrt(dx*dx+dz*dz)
-        if dot*geometry.arrows[i]<.98 then return "direction_"..i end
+    local alignment
+    if (not geometry or geometry.compass) and s.facing~=law.facing then alignment="bearing"
+    elseif geometry then
+        local signed=(p[2].x-p[1].x)*(p[3].z-p[1].z)-(p[2].z-p[1].z)*(p[3].x-p[1].x)
+        if signed*geometry.hand<=0 then alignment="mirror" end
     end
+    for i=1,3 do
+        local entering=2*(i-1)
+        if inscriptions and inscriptions[i]~=law.sockets[i] then return "arc_"..i,entering end
+        if alignment then return alignment,0 end
+        if geometry then
+            local dx,dz=p[i].x-cx,p[i].z-cz
+            local dot=(dx*p[i].dx+dz*p[i].dz)/math.sqrt(dx*dx+dz*dz)
+            if dot*geometry.arrows[i]<.98 then return "direction_"..i,entering end
+            if not slate.joins[i] then return "open_arc_"..i,entering+1 end
+            if math.abs(Circle.side(p[i],p[i%3+1])-geometry.radius*root3)>geometry.tolerance then
+                return "spacing",entering+1
+            end
+        end
+    end
+    return nil,6
 end
 
 function Circle.distance(s)
     if s.field.kind~="valley" then return s.world.sites[s.field.axis].km*1000 end
-    local height=s.stair and Stair.floor(s.stair.angle) or s.outside and -8 or 0
-    return math.sqrt((s.x+3.2)^2+(s.z+.7)^2+height^2)
+    local x,z,height=s.x,s.z,0
+    if s.stair then height=Stair.floor(s.stair.angle)
+    elseif s.outside then height=TowerArt.ground(x,z)
+    else
+        local slate=s.slate or blank
+        x,z=Circle.tower_x+slate.x/1000,Circle.tower_z+slate.z/1000
+    end
+    return math.sqrt((x+3.2)^2+(z+.7)^2+height^2)
+end
+
+function Circle.record(s,result,steps,test_joules)
+    local slate=s.slate
+    slate.impression=steps
+    local note=Practice.note(s,result,table.concat(s.circle,","))
+    note.tag=(result=="ritual_ok" and s.discoveries.circle) and "confirmation" or "trial"
+    note.origin="circle"
+    local pins=Circle.nodes(s)
+    note.passages={
+        {"slate.impression",math.ceil(steps/2),math.floor(steps/2)},
+        {"slate.trial_frame",slate.hand==1 and "slate.cw" or "slate.ccw","bearing."..s.facing,Circle.distance(s)}}
+    if test_joules then note.passages[#note.passages+1]={"slate.test_draw",test_joules} end
+    for i=1,3 do
+        local glyph=s.circle[i]
+        note.passages[#note.passages+1]={"slate.trial_pin",i,glyph=="" and "blank" or "part."..glyph,
+            slate.arrows[i]==1 and "slate.out" or "slate.in",slate.radii[i],Circle.side(pins[i],pins[i%3+1]),
+            slate.joins[i] and "slate.linked" or "slate.open"}
+    end
 end
 
 function Circle.edit(s,action,index)
@@ -73,5 +108,6 @@ function Circle.edit(s,action,index)
             slate.radii[index]=math.max(320,math.min(480,slate.radii[index]+step))
         else return "not_ready",0 end
     else return "not_ready",0 end
+    slate.impression=false
     return "slate_adjusted",12
 end

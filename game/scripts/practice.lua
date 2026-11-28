@@ -220,25 +220,24 @@ end
 
 function Practice.inspect_circle(s)
     local law=s.world.laws[3]
-    if not s.tools.anchor then return "need_anchor" end
-    for i,glyph in ipairs(law.sockets) do
-        if s.circle[i]~=glyph then return "arc_"..i end
-    end
-    local failure=Circle.check(s,law)
+    if not s.tools.anchor then return "need_anchor",0 end
+    local failure,steps=Circle.check(s,law,s.circle)
     if not failure and Circle.distance(s)*1000>law.reach_mm then failure="anchor_range" end
-    return failure
+    return failure,steps
 end
 
 function Practice.ritual(s)
     local law=s.world.laws[3]
-    local failure=Practice.inspect_circle(s)
+    local failure,steps=Practice.inspect_circle(s)
     if failure then
         if failure=="need_anchor" then return failure,0 end
-        Practice.note(s,failure);return failure,60
+        -- The anchor's one-watt test current runs for one minute.
+        if not Practice.take(s.life,"charge",60) then return "no_charge",0 end
+        Circle.record(s,failure,steps,60);return failure,60
     end
-    if not Practice.take(s.stock, "chalk", 1) then return "empty", 0 end
+    if (s.stock.chalk or 0)<1 then return "empty",0 end
     if s.life.charge < law.watts*law.duration_s then return "no_charge", 0 end
-    s.discoveries.circle = true
-    Practice.note(s, "ritual_ok", table.concat(s.circle, ","))
+    s.stock.chalk=s.stock.chalk-1
+    s.slate.vigil=true
     return "ritual_ok", law.onset_s
 end

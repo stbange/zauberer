@@ -105,8 +105,16 @@ end
 
 local function finish(s,message)
     if message=="slept" then Workshop.end_night(s) end
-    if message=="ritual_ok" and not s.life.dead then
-        local law=s.world.laws[3];s.life.ritual_seconds=law.duration_s;s.life.ritual_watts=law.watts
+    if message=="ritual_ok" then
+        -- Older pending saves already credited the discovery when the vigil began.
+        if s.slate.vigil and not s.life.dead then
+            Circle.record(s,message,6)
+            s.discoveries.circle=true
+        end
+        s.slate.vigil=nil
+        if not s.life.dead then
+            local law=s.world.laws[3];s.life.ritual_seconds=law.duration_s;s.life.ritual_watts=law.watts
+        end
     end
 end
 
@@ -187,7 +195,8 @@ function Campaign.act(s, action, value, limit)
     elseif action == "heat_measure" then
         if s.batch.stage==3 then msg,seconds=Practice.redistil(s,30) else msg,seconds=Practice.collect(s,30) end
     elseif action == "ritual" then msg,seconds=Practice.ritual(s)
-    elseif action == "place_glyph" then s.circle[value.socket]=value.glyph;msg,seconds="scribed",15
+    elseif action == "place_glyph" then
+        s.circle[value.socket]=value.glyph;s.slate.impression=false;msg,seconds="scribed",15
     elseif action:sub(1,6)=="slate_" then msg,seconds=Circle.edit(s,action,value)
     elseif action == "borrow" then
         if (value or "keeper")~=s.world.archive.condenser then msg="tool_elsewhere"

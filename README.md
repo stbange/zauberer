@@ -16,6 +16,8 @@ Campaigns save on the device. Cold, thirst and hunger can kill the mage. A scald
 
 After proving a hearth ritual, you can use its tracing on the regulator. Set the cutoff, wind its chalk arms, bring firewood over the bridge and latch the insulated shutters before bed. The bedside record shows how long the room stayed warm, what the anchor drew and the temperature at sunrise.
 
+Kneel at the slate to follow the current through the actual chalkwork. A failed trial leaves an amber mark on each glyph and strip the current reached. The journal keeps the pin settings, measured edges and the distance from the chalk centre to the hearth. You can lift a strip, try the same layout again, and compare the two impressions. A completed vigil turns the working circuit green. [Three trials on the same slate](docs/chalk-impressions.jpg)
+
 ![Daylight from the tower, the still’s 25 mL receiver scale, the evening fire and the same hearth after the billet burns out](docs/tower-light.jpg)
 
 At the worktable, lift the 72 g graduated glass from its rack and set it on the balance. Turn the stopcock, dispense a measure from the cold pitcher and read the gain on the pan. Tipping the glass charges the working still. A scalded hand can lose part of that measure on the final pour.

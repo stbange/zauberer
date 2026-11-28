@@ -16,5 +16,15 @@ function playtest_verify()
         evidence=s.field.evidence,companions=s.field.companion,deepest=s.field.depth,counterseal=s.field.imprint,council=s.field.council,
         reproduced=s.field.reproduced,wards=s.field.wards,loans=s.loans,
         opponents=quantized(s.opponents),manuscript=s.manuscript,kettle_deci_c=math.floor(Life.temperature(s.kettle)*10+.5)}
+    if s.discoveries.circle then
+        local trials={}
+        for i=1,Notebook.count(s) do
+            local note=Notebook.recent(s,i,eng.save)
+            if note and note.origin=="circle" then
+                trials[#trials+1]={outcome=note.kind,glyphs=note.passages[1][2],strips=note.passages[1][3]}
+            end
+        end
+        assert(#trials>=3);facts.circle_trials=trials
+    end
     assert(eng.save.write("campaign_witness",Codec.json(facts)))
 end

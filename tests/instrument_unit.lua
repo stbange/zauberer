@@ -127,6 +127,14 @@ s.covered=false;InstrumentArt.sync(s,12);assert(hood.x>vessel.x+hood.sx+vessel.s
 local open_jaw=object("vise_jaw_1").yaw;s.lab={clamped=true};InstrumentArt.sync(s,12)
 assert(object("vise_post_1") and open_jaw-object("vise_jaw_1").yaw==46)
 assert(object("arc_1") and object("arc_2") and object("arc_3"))
+local original_lens=SpellView
+SpellView=nil;InstrumentArt.read_slate();assert(aim[4]<object("slate").x)
+SpellView={horizontal=.28,vertical=.64};InstrumentArt.read_slate();assert(close(aim[4],object("slate").x))
+SpellView=original_lens
+s.slate.impression=2;InstrumentArt.sync(s,12)
+assert(object("glyph_1").mat.emissive[1]>1 and object("arc_1").mat.emissive[1]>1 and not object("arc_2").mat.emissive)
+s.slate.impression=1;InstrumentArt.sync(s,12)
+assert(object("glyph_1").mat.emissive[1]>1 and not object("arc_1").mat.emissive)
 local yaw=object("glyph_1").yaw;Circle.edit(s,"slate_reverse",1);Circle.edit(s,"slate_join",2);InstrumentArt.sync(s,12)
 assert(math.abs(object("glyph_1").yaw-yaw)==180 and not object("arc_2"))
 s.works={part="",linkage=true,stroke_seconds=70,drive_seconds=0,cell=0}

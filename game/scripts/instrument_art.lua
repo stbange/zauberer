@@ -7,10 +7,11 @@ local root = "assets/workbench/"
 local meshes, objects, chalk = {}, {}, {}
 local paint, hardware, glass, wilted, flame_paint, stroke, previous, last_lit, last_stroke, last_cut, drip_at
 local circuit = {color={0.042,0.38,0.30,1}, emissive={0.014,0.82,0.56}, roughness=0.29, cast_shadow=false}
+local impression = {color={.84,.40,.065,1},emissive={1.1,.43,.04},roughness=.85,cast_shadow=false}
 local glyphs = {source=true, gate=true, ["return"]=true}
 local pewter={color={.23,.24,.22,1},metallic=.60,roughness=.47,cast_shadow=true}
 local chalk_line = {color={.80,.77,.61,1},roughness=.95,cast_shadow=false}
-local cx, cz, dial_size = 1.77, -2.62, 1.36
+local cx, cz, dial_size = Circle.tower_x, Circle.tower_z, 1.36
 local seat_z = {-1.90, -1.52}
 local fluid = {
     water = {color={0.10,0.38,0.41,0.92}, roughness=0.16, emissive={0.006,0.027,0.033}, cast_shadow=false},
@@ -84,7 +85,8 @@ function InstrumentArt.build()
         chalk[sign] = {
             {tex=tex, color={1,1,1,1}, roughness=0.95, emissive={0,0,0}, cast_shadow=false},
             {tex=tex, color={0.20,0.72,0.68,1}, roughness=0.88,
-             emissive={0.018,0.60,0.46}, cast_shadow=false}
+             emissive={0.018,0.60,0.46}, cast_shadow=false},
+            {tex=tex, color=impression.color,emissive=impression.emissive,roughness=.85,cast_shadow=false}
         }
     end
     place("bench", "bench-fittings", paint, 0, 0, 0)
@@ -118,11 +120,16 @@ end
 local function circle(s)
     local bearing = ((s and s.facing or 1) - 1) % 4
     local live = s and s.life and (s.life.ritual_seconds or 0) > 0
-    local style = live and 2 or 1
     local slate=s and s.slate
+    local steps=slate and slate.impression
+    -- A working anchor in a pre-impression checkpoint already has a closed circuit.
+    if steps==nil then steps=live and 6 or 0 end
+    steps=steps or 0
+    local conducting=live and steps==6
+    local style=conducting and 2 or 3
     local nodes=slate and Circle.nodes(s)
     local ox,oz=cx+(slate and slate.x/1000 or 0),cz+(slate and slate.z/1000 or 0)
-    place("chalk", "chalk-plane", chalk["circle-chalk"][style], ox, 0.037, oz, -bearing*90, dial_size, 1, dial_size)
+    place("chalk", "chalk-plane", chalk["circle-chalk"][conducting and 2 or 1], ox, 0.037, oz, -bearing*90, dial_size, 1, dial_size)
     for i = 1, 3 do
         local sign = s and s.circle and s.circle[i]
         local key = "glyph_" .. i
@@ -135,7 +142,7 @@ local function circle(s)
                 x,z=cx+nodes[i].x/1000,cz+nodes[i].z/1000
                 angle=nodes[i].angle+(slate.arrows[i]==-1 and 180 or 0)
             end
-            place(key, "chalk-plane", chalk["glyph-"..sign][style], x, 0.041, z, -angle, 0.211, 1, 0.211)
+            place(key, "chalk-plane", chalk["glyph-"..sign][steps>=2*i-1 and style or 1], x, 0.041, z, -angle, 0.211, 1, 0.211)
         else
             remove(key)
         end
@@ -143,7 +150,8 @@ local function circle(s)
         if nodes and slate.joins[i] then
             local a,b=nodes[i],nodes[i%3+1]
             local angle=math.deg(math.atan2(b.x-a.x,b.z-a.z))
-            place(strip,"chalk-plane",live and circuit or chalk_line,cx+(a.x+b.x)/2000,.039,cz+(a.z+b.z)/2000,
+            local material=steps>=2*i and (conducting and circuit or impression) or chalk_line
+            place(strip,"chalk-plane",material,cx+(a.x+b.x)/2000,.039,cz+(a.z+b.z)/2000,
                 angle,.014,1,Circle.side(a,b)/1000)
         else remove(strip) end
     end
@@ -152,10 +160,18 @@ local function circle(s)
     else
         remove("anchor")
     end
-    if live then
+    if conducting then
         place("live_circuit", "live-circuit", circuit, ox, 0.032, oz, -bearing*90)
     else
         remove("live_circuit")
+    end
+end
+
+function InstrumentArt.read_slate()
+    if SpellView and SpellView.horizontal and SpellView.horizontal<SpellView.vertical then
+        eng.camera.look_at(cx,2.45,cz+.98,cx,.038,cz+.43)
+    else
+        eng.camera.look_at(cx-.74,1.64,cz+1,cx-.74,.038,cz)
     end
 end
 
