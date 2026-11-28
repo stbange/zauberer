@@ -1,7 +1,7 @@
 -- Survey coordinates are sampled from the scene used by the first-person camera.
 Survey={}
 local rooms={{"window",0,-3.75},{"hearth",-3.2,-.7},{"bench",3.04,-1.3},{"case",0,1},
-    {"pantry",-2.6,2.25},{"bed",2.45,2.3},{"door",0,3.78},{"circle",1.77,-2.62}}
+    {"pantry",-2.6,2.25},{"bed",2.45,2.3},{"door",0,3.78},{"circle",1.77,-2.62},{"inkbench",3.26,.46}}
 local survey_road={r_entry="road.homeward",r_record="road.station",r_gate="road.onward"}
 
 function Survey.label(s,id)
@@ -25,6 +25,9 @@ local function fixed_landmarks(s)
         for _,id in ipairs({"entrance","bridge","custodian","specimen","priority_board","moon_staff","scriptorium"}) do
             local p=TowerArt.landmarks[id]
             sites[#sites+1]={id,p.x,p.z}
+        end
+        for i=1,3 do
+            local x,z=Inkbench.marker(s,i);sites[#sites+1]={"ink_stone_"..i,x,z}
         end
         return sites
     end

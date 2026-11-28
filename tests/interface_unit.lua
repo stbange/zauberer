@@ -68,7 +68,7 @@ s.manuscript.rubbing=false;s.manuscript.owner=s.opponents[1].id;mode("custodian"
 assert(ui.view().body:find(Words["rival."..s.manuscript.owner],1,true));visible_label("do.clerk_copy")
 finish_time();ui.choose(-2);s.manuscript.owner=0;placement.charters.order=shelf;placement.backup=backup
 key("read_map");assert(ui.mode=="map");local map=ui.view().map
-assert(#map.markers==8 and #map.road==0 and map.player.x>0 and map.north=="N");ui.choose(-2)
+assert(#map.markers==9 and #map.road==0 and map.player.x>0 and map.north=="N");ui.choose(-2)
 assert(Survey.bearing(0,-1)=="n" and Survey.bearing(1,1)=="se" and Survey.bearing(-1,0)=="w")
 s.outside=true;assert(#Survey.read(s,ui,function(k)return k end).road>5);s.outside=false
 s.field.kind="frontier";assert(#Survey.read(s,ui,function(k)return k end).markers==3);s.field.kind="valley"
@@ -76,7 +76,7 @@ for _,id in ipairs({"window","hearth","pantry","bed","bench","folio","plate","sp
 mode("measure");ui.choose(1);ui.choose(2);ui.choose(3);assert(ui.view().handling[3].pan_g==72)
 ui.choose(-2);assert(ui.mode=="bench")
 mode("thermal");ui.snapshot();ui.choose(1);ui.choose(2);ui.choose(3);ui.choose(4)
-mode("alchemy");ui.choose(#ui.view().options);assert(ui.mode=="gauge")
+mode("alchemy");visible_label("loc.gauge");assert(ui.mode=="gauge")
 local before_read=s.life.seconds;ui.camera();assert(glass_under_eye==1 and s.life.seconds==before_read)
 ui.choose(1);ui.camera();assert(glass_under_eye==2 and ui.view().body:find("Glass 2",1,true))
 immersive=true;glass_under_eye=nil;ui.camera();assert(not glass_under_eye);immersive=false

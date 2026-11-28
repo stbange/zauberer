@@ -178,6 +178,7 @@ function TowerArt.reveal(seed,copyhouse)
     outside("field_specimen", model("specimen-shrine"), flat, hx, -8, hz)
 
     local house=copyhouse or Scriptorium.site(seed)
+    for i=1,3 do local x,z=Inkbench.marker_at(house,i);trunks[#trunks+1]={x,z,r=.32} end
     outside("rivals_copying_house",model("copying-house"),flat,house.x,-8,house.z)
     local function footprints(x,z,xx,zz)
         local dx,dz=xx-x,zz-z;local distance=math.sqrt(dx*dx+dz*dz)
@@ -325,7 +326,7 @@ end
 local room_props = {
     {-3.53, -0.70, 0.59, 1.05}, {3.18, -1.31, 0.56, 1.36},
     {-3.19, 2.31, 0.54, 0.70}, {2.46, 2.35, 0.75, 1.16}, {0, 1.0, 0.37, 0.24},
-    {-2.67, -3.57, 0.63, 0.29}, {-1.18, -3.65, 0.40, 0.29}, {1.18, -3.65, 0.40, 0.29}
+    {3.36,.46,.34,.55}, {-2.67, -3.57, 0.63, 0.29}, {-1.18, -3.65, 0.40, 0.29}, {1.18, -3.65, 0.40, 0.29}
 }
 
 function TowerArt.walkable(x, z, is_outside, radius)
@@ -341,7 +342,7 @@ function TowerArt.walkable(x, z, is_outside, radius)
     if math.abs(x) < 4.52 + margin and math.abs(z) < 4.55 + margin then return false end
     if z > -19.3 and z < -13.8 and math.abs(x+5) > 1.04-margin then return false end
     for _, p in ipairs(trunks) do
-        if (x-p[1])^2 + (z-p[2])^2 < (0.16+margin)^2 then return false end
+        if (x-p[1])^2 + (z-p[2])^2 < ((p.r or .16)+margin)^2 then return false end
     end
     for _, b in ipairs(buildings) do
         local dx, dz = x-b.x, z-b.z

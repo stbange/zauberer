@@ -8,6 +8,8 @@ The Zauberer contributors made the snow-capped glassmakers’ noticeboard and it
 
 The copying house, four individual scholars, snowy footpath, travelling register, monochord and its movable ivory bridge and iron poise are original art by the Zauberer contributors under CC BY 4.0. The building can be entered through its timbered south doorway. The gallery follows the same scholar and borrowed instrument around one parish. [Copying house and monochord](../../docs/copying-house.jpg)
 
+The pigment cabinet, graduated rule, chamber, clips, coloured bands, loupe, carved boundary stones and two layers of handwriting are original CC BY 4.0 artwork by the Zauberer contributors. The glass shows a magnified field from the mounted strip. The fading images show the same parchment at the same desk. [Parish deed gallery](../../docs/parish-deed.jpg)
+
 The equatorial sight and its independently turning vernier pointers are original glTF models. The small star sprite represents the apparent point in the winter sky. The sight, pointers and sprite are by the Zauberer contributors and are licensed under CC BY 4.0.
 
 The lunar basin painting, brass volvelle, staff, sliding marker and graduated field rule are original CC BY 4.0 work by the Zauberer contributors. The lunar gallery shows the working instruments and the same snowy village before and after moonrise. [Lunar observations](../../docs/lunar-observations.jpg)

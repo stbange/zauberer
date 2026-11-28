@@ -203,4 +203,25 @@ mage.outside=true;view.x=-7;view.z=5;WayArt.sync(mage,view);ward,worker=WayArt.l
 mage.field.kind="road";WayArt.sync(mage,view);assert(WayArt.landmark(mage))
 p.bond=nil;mage.works.contract=0;mage.works.invited=false;WayArt.sync(mage,view)
 assert(not named("household_keeper") and not named("parish_keeper"))
+-- Read the same physical bands on the bare rule and its 2.5x optical projection.
+eng.camera={look_at=function(...) assert(select("#",...)==6) end}
+local j=mage.ink;j.lens="cache";j.where="guild";InkArt.sync(mage)
+assert(named("ink_cabinet") and named("ink_deed").y<0 and named("ink_cap_3").y<0)
+local x,z=Inkbench.marker(mage,1);assert(named("ink_stone_1").x==x and named("ink_stone_1").z==z)
+j.where="pack";InkArt.sync(mage);assert(named("ink_deed").y< -100)
+j.where="bench";j.run={phase="spotted",blue=.8,amber=1.2,wick=0,elapsed=0,depth=2,lot=2}
+InkArt.sync(mage);assert(named("ink_sample").y>0 and InkArt.inspect(mage,"ink_settings"))
+local r=j.run;r.phase="wet";r.solvent="water";r.wick=1600
+j.lens="bench";j.focus=25;InkArt.sync(mage)
+local front=named("ink_front");local blue=named("ink_blue");local amber=named("ink_amber")
+local lens_blue=named("ink_lens_blue");local lens_amber=named("ink_lens_amber")
+assert(amber.y>blue.y and math.abs((lens_amber.y-lens_blue.y)/(amber.y-blue.y)-2.5)<.00001)
+assert(InkArt.inspect(mage,"ink_glass") and front.y>amber.y)
+r.amber=0;j.visible_until=mage.life.seconds+150;InkArt.sync(mage)
+assert(named("ink_amber").y< -200 and named("ink_clause_"..Inkbench.carvings[mage.world.inkcache]).y>0)
+assert(InkArt.inspect(mage,"vellum") and not InkArt.inspect(mage,"walk"))
+j.dug[mage.world.inkcache]=true;j.lifts=1;j.lens="cache";InkArt.sync(mage)
+assert(named("ink_cache").y> -8 and not InkArt.inspect(mage,"ink_glass"))
+j.lens="pack";InkArt.sync(mage);assert(named("ink_cache").y< -200)
+r.phase="washed";r.blue=0;InkArt.sync(mage);InkArt.sync(mage);InkArt.sync(nil);assert(not named("ink_cabinet"))
 eng = saved_engine

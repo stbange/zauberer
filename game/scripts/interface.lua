@@ -12,6 +12,8 @@ local function menu(id)
     if id=="spell" and ui.mode~="parts" and ui.mode~="reorder" and ui.mode~="working" then
         ui.spell_origin=ui.mode;ui.cast_target=nil
     end
+    if id=="inkbench" and (ui.mode=="walk" or ui.mode=="alchemy") then ui.ink_origin=ui.mode end
+    if id=="vellum" and (ui.mode=="inkbench" or ui.mode=="ink_developer") then ui.vellum_origin=ui.mode end
     if id=="register" and ui.mode~="working" then ui.register_origin=ui.mode end
     if id=="monochord" and (ui.mode=="window" or ui.mode=="workshop") then ui.chord_origin=ui.mode end
     ui.mode, ui.focus, ui.page = id, 1, 1
@@ -27,7 +29,7 @@ local function commit()
     return ok
 end
 
-local sound_for = {new_flame="light_hearth",poured="pour_water",drunk="pour_water",
+local sound_for = {ink_washed="pour_water",ink_wicking="pour_water",ink_eluted="pour_water",ink_visible="magic_resonance",ink_opened="greenhouse_work",new_flame="light_hearth",poured="pour_water",drunk="pour_water",
     way_chalked="magic_resonance",way_signed="threshold_arrival",
     hoist_filled="pour_water",hoist_poured="pour_water",hoist_raised="windlass_pawl",hoist_lowered="windlass_brake",
     weighed="glass_set_down",swapped="glass_set_down",borrowed="glass_set_down",
@@ -443,6 +445,7 @@ Lunar.attach(menus,ui,t,fmt,link,action,button,act)
 Priority.attach(menus,ui,t,fmt,action)
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
 WayUI.attach(menus,ui,t,fmt,link,action,button,menu,act,back_to)
+InkUI.attach(menus,ui,t,fmt,link,action,button,menu,act,back_to)
 CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)
 AtlasUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 ArchiveUI.attach(menus,ui,t,fmt,link,action,button,menu)
@@ -517,6 +520,7 @@ end
 
 function ui.camera()
     local s=ui.run
+    if s and not eng.xr.is_active() and InkArt.inspect(s,ui.mode) then return end
     if s and s.stair and ui.mode:sub(1,4)=="way_" and not eng.xr.is_active() then WayArt.inspect(s);return end
     if ui.mode=="gauge" and not eng.xr.is_active() then InstrumentArt.read_receiver(s.batch.receiver);return end
     if ui.mode=="moon_sky" and not eng.xr.is_active() then LunarArt.look_sky(s,ui);return end
@@ -603,6 +607,7 @@ function ui.update(dt)
     elseif s and not s.life.dead and s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds) end
     StairArt.sync(s,ui.elapsed)
     WayArt.sync(s,ui)
+    InkArt.sync(s)
     InstrumentArt.sync(s,ui.elapsed)
     ObservatoryArt.sync(s)
     LunarArt.sync(s,ui)

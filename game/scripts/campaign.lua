@@ -38,7 +38,7 @@ end
 
 local function install(s)
     Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s)
-    Packs.install(s);Priority.install(s);Scriptorium.install(s);Waypact.install(s)
+    Packs.install(s);Priority.install(s);Scriptorium.install(s);Waypact.install(s);Inkbench.install(s)
 end
 
 function Campaign.resume(store)
@@ -95,7 +95,7 @@ function Campaign.spend(s, seconds)
         if s.pulse.remaining <= 0 then Priority.observe(s,s.pulse,dt);s.pulse = nil end
     end
     Life.spend(s.life, seconds, s.outside, function() return Workshop.before(s) end,
-        function(dt) Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt);Scriptorium.advance(s);Waypact.advance(s,dt) end)
+        function(dt) Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt);Scriptorium.advance(s);Waypact.advance(s,dt);Inkbench.advance(s,dt) end)
     Observatory.settle(s)
     if s.life.rival_seconds >= 10800 and not s.rival_claim then
         s.rival_claim = true
@@ -229,7 +229,8 @@ function Campaign.act(s, action, value, limit)
     elseif action == "injure" then
         Life.injure(b,"scald",172800); msg,seconds="wrist",60
     else
-        msg,seconds=Waypact.act(s,action,value)
+        msg,seconds=Inkbench.act(s,action,value)
+        if not msg then msg,seconds=Waypact.act(s,action,value) end
         if not msg then msg,seconds=Stair.act(s,action,value) end
         if not msg then msg,seconds=Observatory.act(s,action,value) end
         if not msg then msg,seconds=Scriptorium.act(s,action,value) end

@@ -44,6 +44,18 @@ Alchemy SHALL track the identity, quality, quantity and condition of materials i
 - **WHEN** a player collects a fraction, mixes it with the specified reagent and runs it through the still again
 - **THEN** the second receiver contains the result of that mixture, with measured quantities accounting for the residue, collected liquid and losses.
 
+#### Scenario: Separate the parish inks
+
+- **WHEN** the mage puts a donor spot 10 mm above the foot of a cellulose strip and lowers it into a measured bath
+- **THEN** the charge comes from one finite donor thread. A submerged spot disperses both pigments into the bath. Above the surface, the front rises with the square root of accumulated wicking time at a rate affected by temperature, solvent and chamber cover. Committed time advances the separation while the menu and a closed game preserve the last reading.
+- **WHEN** the mage blots short of the strip edge, reads both distances and cuts a band
+- **THEN** the rule and notebook record the measured distances. The selected pigment transfers to the developer’s glass. Spent, discarded and retained colour account for the original donor mass. A recovered 100 mm loupe shows the scale at 2.5× angular magnification against a 250 mm reference distance.
+
+#### Scenario: Read the second writing
+
+- **WHEN** the measured donor lot and the copyist’s endorsement are used in the campaign’s appointed working
+- **THEN** an alchemical wash uses the rinsed cut and its specified number of rocks, or a rune impression uses the comparison and its backing sign. The five-minute revelation draws 30 J. The physical lower text fades by the agreed time, and a transcription made in time survives the fading.
+
 ### Requirement: Spell composition from known choices
 
 The casting UI SHALL offer every word, gesture and focus pattern the mage knows in its category. The player SHALL select these by mouse click, tap or keyboard navigation, interleaving ingredients in the learned order. Correct casting SHALL produce an immediate, short-lived effect on a target in sight. Casting SHALL require neither text entry, speech, drawing nor physical performance of the chosen gesture or focus pattern.

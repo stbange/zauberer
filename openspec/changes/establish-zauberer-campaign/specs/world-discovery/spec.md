@@ -43,6 +43,11 @@ Manuscripts and the personal journal SHALL be able to contain both ordinary scie
 - **WHEN** a player reads an account of condensation with a marginal note about a fictional reagent, then changes the collection order in two trials
 - **THEN** the book and both trial records can be compared together, including provenance, order, material grade, readings and outcomes.
 
+#### Scenario: Follow a historical deed into the parish
+
+- **WHEN** the mage borrows the original deed from the resident copyist, recovers its erased clause, then follows the witness’s description
+- **THEN** the named historical person, faction and year belong to the vow’s generated history. One of the three visibly marked stones holds a 110 g reading glass and two sticks of binder. Opening a cap takes three minutes whether or not it covers the cache. Returning the original to the lender refunds its single pledge once.
+
 ### Requirement: Observations of the Moon
 
 The visible Moon, its illuminated limb and the direction of moonlight SHALL follow the campaign's saved lunar phase and local horizon. A player SHALL be able to predict the next geometric moonrise and moonset and independently estimate lunar altitude with a measured shadow.

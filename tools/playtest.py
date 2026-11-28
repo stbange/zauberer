@@ -191,6 +191,28 @@ def way_compact(binary,web,seed,profile,witness_dir,images=False):
     print("Threshold compact · two arts, same 5.2 km road · both sealed travellers avoided the matched injury",flush=True)
 
 
+def parish_deed(binary, web, seed, profile, witness_dir, images=False):
+    results = {}
+    fixture = field_fixture("ink_journey.lua")
+    for epoch in (seed, 51):
+        trial = profile / f"deed-{epoch}"
+        source = profile / "saves" if epoch == seed else fresh_bench(binary, web, epoch, profile)
+        shutil.copytree(source, trial / "saves")
+        for leg in ("borrow", "uncover", "retrieve"):
+            script = trial / "deed.lua"
+            script.write_text(f'ink_leg="{leg}"\nink_images={str(images).lower()}\n' + fixture, encoding="utf-8")
+            run_script(binary, web, epoch, script, trial, "18000")
+        result = saved_record(trial / "saves", "ink_result")
+        assert result["donor_mg"] == 4 and result["washed_mg"] == result["binder_found"] == 2
+        assert result["water_grams"] == (65 if result["art"] == "alchemy" else 40)
+        results[result["art"]] = result
+    assert set(results) == {"alchemy", "rune"}
+    assert {r["solvent"] for r in results.values()} == {"water", "brine"}
+    if witness_dir:
+        (witness_dir / "ink.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
+    print("Parish deed · two donor inks separated; both named boundary stones returned a reading glass", flush=True)
+
+
 def water_stair(binary, web, seed, profile, witness_dir, images=False):
     trial=profile/"stair"
     shutil.copytree(profile/"saves",trial/"saves")
@@ -387,6 +409,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             copyist_visit(binary, web, seed, profile, witness_dir)
             water_stair(binary, web, seed, profile, witness_dir)
             way_compact(binary, web, seed, profile, witness_dir)
+            parish_deed(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):
