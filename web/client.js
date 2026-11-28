@@ -5,7 +5,9 @@ const canvas = byId("canvas");
 const coarse = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 if (coarse) document.body.classList.add("touch");
 let language = {}, ready = false, current = null, previous = "", flushChain = Promise.resolve();
-let failure = false, muted = false;
+let failure = false, muted = false, graphicsLost = false;
+let checkpointProfile = () => {};
+const lifetime = new AbortController();
 const word = key => language[key] || key;
 const game = (name, type, types, args) => Module.ccall(name,type,types,args);
 
@@ -124,7 +126,7 @@ canvas.addEventListener("pointerdown",e=>{
     if(coarse && current && !current.panel) {touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)}
 });
 canvas.addEventListener("pointermove",e=>{
-    if(touchLook && touchLook.id===e.pointerId) {
+    if(ready && touchLook && touchLook.id===e.pointerId) {
         Module._za_look((e.clientX-touchLook.x)*.19,(e.clientY-touchLook.y)*.19);
         touchLook.x=e.clientX;touchLook.y=e.clientY;
     }
@@ -133,7 +135,7 @@ canvas.addEventListener("pointerup",()=>touchLook=null);
 canvas.addEventListener("pointercancel",()=>touchLook=null);
 
 async function fetchOK(relative) {
-    const response = await fetch(relative,{cache:"no-cache"});
+    const response = await fetch(relative,{cache:"no-cache",signal:lifetime.signal});
     if(!response.ok) throw new Error(relative+" ("+response.status+")");
     return response;
 }
@@ -150,6 +152,14 @@ async function loadFiles() {
         }
     }));
 }
+function encodeSave(bytes) {
+    let text="";
+    for(let i=0;i<bytes.length;i+=8192) text+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    return btoa(text);
+}
+function decodeSave(text) {
+    return Uint8Array.from(atob(text), ch=>ch.charCodeAt(0));
+}
 async function mountProfile() {
     const fs=Module.FS;
     fs.mkdirTree("/profile");
@@ -159,54 +169,113 @@ async function mountProfile() {
     const persist = populate => new Promise((resolve,reject)=>sync(populate,err=>err?reject(err):resolve()));
     // Coalesce requests and serialize IDBFS transactions. A terminal record is
     // also persisted synchronously so an immediate closed tab cannot resurrect it.
-    const graveKey="zauberer.ended", recoveryKey="zauberer.checkpoint";
-    fs.mkdirTree("/profile/saves");
+    const graveKey="zauberer.ended", recoveryKey="zauberer.checkpoint", paperKey="zauberer.journal";
+    const root="/profile/saves/";
+    const isLeaf=name=>/^paper_[0-9]+_[0-9]+_[0-9]+_[0-9a-f]{8}[.]engb$/.test(name);
+    fs.mkdirTree(root);
+    const durableLeaves=new Set(fs.readdir(root).filter(isLeaf));
     const markers=JSON.parse(localStorage.getItem(graveKey)||"{}");
     const recovery=localStorage.getItem(recoveryKey);
-    if(recovery)fs.writeFile("/profile/saves/living_recovery.engb",Uint8Array.from(atob(recovery),c=>c.charCodeAt(0)));
+    if(recovery)fs.writeFile(root+"living_recovery.engb",decodeSave(recovery));
+    const savedLeaves=JSON.parse(localStorage.getItem(paperKey)||"{}");
+    for(const [name,text] of Object.entries(savedLeaves))
+        if(isLeaf(name) && !durableLeaves.has(name))fs.writeFile(root+name,decodeSave(text));
     for (const [name,bytes] of Object.entries(markers))
         if(/^ended_[0-9_]+\.engb$/.test(name)) fs.writeFile("/profile/saves/"+name,Uint8Array.from(bytes));
     fs.syncfs=(populate,callback)=>{
         if(typeof populate==="function"){callback=populate;populate=false}
+        const writing=[];
         try {
             let changed=false;
-            for(const name of fs.readdir("/profile/saves")){
+            for(const name of fs.readdir(root)){
+                if(isLeaf(name) && !durableLeaves.has(name)) writing.push(name);
                 if(/^ended_[0-9_]+\.engb$/.test(name)&&!markers[name]){
                     markers[name]=Array.from(fs.readFile("/profile/saves/"+name));changed=true;
                 }
             }
             if(changed)localStorage.setItem(graveKey,JSON.stringify(markers));
         } catch(err){report(word("web.storage"));if(callback)callback(err);return}
-        flushChain=flushChain.then(()=>persist(Boolean(populate)));
+        flushChain=flushChain.then(async()=>{
+            await persist(Boolean(populate));
+            for(const name of writing)durableLeaves.add(name);
+        });
         flushChain.then(()=>callback?.(null),err=>{report(word("web.storage"));callback?.(err)});
     };
-    const checkpoint=()=>{
+    return ()=>{
         if(!ready || failure || !Module._za_checkpoint())return;
         const screen=JSON.parse(Module.UTF8ToString(Module._za_snapshot()));
         if(!screen.revision)return;
-        const slot=screen.revision%2===0?"living_b":"living_a";
+        const slot=screen.checkpoint_slot;
+        if(!["living_a","living_b","living_recovery"].includes(slot))return;
         try {
-            const data=fs.readFile("/profile/saves/"+slot+".engb");
-            let text="";
-            for(let i=0;i<data.length;i+=8192)text+=String.fromCharCode(...data.subarray(i,i+8192));
-            localStorage.setItem(recoveryKey,btoa(text));
+            const leaves={};
+            for(const name of fs.readdir(root)){
+                if(isLeaf(name) && !durableLeaves.has(name))leaves[name]=encodeSave(fs.readFile(root+name));
+            }
+            // Each immutable journal leaf must be recoverable before the checkpoint naming it.
+            if(Object.keys(leaves).length)localStorage.setItem(paperKey,JSON.stringify(leaves));
+            else localStorage.removeItem(paperKey);
+            localStorage.setItem(recoveryKey,encodeSave(fs.readFile(root+slot+".engb")));
         } catch(error){report(word("web.storage"))}
     };
-    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")checkpoint()});
-    window.addEventListener("pagehide",checkpoint);
 }
+
+// A page retained by browser history must reacquire its save lock before it can run again.
+function suspendGame() {
+    if (!ready) return;
+    releasePad();
+    touchLook=null;
+    checkpointProfile();
+    ready=false;
+    Module.pauseMainLoop();
+    window.ZaubererXR.suspend?.();
+}
+const departure = new Promise(resolve => window.addEventListener("pagehide", () => {
+    suspendGame();
+    lifetime.abort();
+    resolve();
+}, {once:true}));
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState==="hidden") checkpointProfile();
+});
+window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+});
+canvas.addEventListener("webglcontextlost", event => {
+    event.preventDefault();
+    if (lifetime.signal.aborted || graphicsLost) return;
+    graphicsLost=true;
+    suspendGame();
+    if (!failure) report(word("web.graphics_lost"));
+});
+canvas.addEventListener("webglcontextrestored", () => {
+    if (graphicsLost && !lifetime.signal.aborted) location.reload();
+});
 function flatSize() {
-    const aspect=innerWidth/Math.max(1,innerHeight);
-    const height=Math.min(420,Math.max(270,Math.round(innerHeight*.55)),Math.sqrt(260000/aspect));
+    const aspect=surfaceWidth/Math.max(1,surfaceHeight);
+    const height=Math.min(420,Math.max(270,Math.round(surfaceHeight*.55)),Math.sqrt(260000/aspect));
     const density=window.devicePixelRatio || 1;
     return [Math.max(1,Math.round(height*aspect/density)),Math.max(1,Math.round(height/density))];
 }
-let resizeFrame=0;
+let resizeFrame=0, surfaceWidth=0, surfaceHeight=0;
+function sizeSurface() {
+    const view=window.visualViewport, root=document.documentElement;
+    const unzoomed=view && Math.abs(view.scale-1)<.01;
+    const width=unzoomed ? Math.round(view.width) : root.clientWidth;
+    const height=unzoomed ? Math.round(view.height) : root.clientHeight;
+    if (!width || !height || (surfaceWidth===width && surfaceHeight===height)) return;
+    surfaceWidth=width;surfaceHeight=height;
+    const style=document.documentElement.style;
+    style.setProperty("--surface-width",surfaceWidth+"px");
+    style.setProperty("--surface-height",surfaceHeight+"px");
+}
 function fitFlatView() {
+    sizeSurface();
     if(resizeFrame || !ready || window.ZaubererXR.immersive?.())return;
     resizeFrame=requestAnimationFrame(()=>{
         resizeFrame=0;
         if(window.ZaubererXR.immersive?.())return;
+        sizeSurface();
         const [width,height]=flatSize();
         const density=window.devicePixelRatio || 1;
         if(canvas.width!==Math.round(width*density) || canvas.height!==Math.round(height*density)){
@@ -214,7 +283,9 @@ function fitFlatView() {
         }
     });
 }
+sizeSurface();
 window.addEventListener("resize",fitFlatView);
+window.visualViewport?.addEventListener("resize",fitFlatView);
 // SDL may apply the CSS viewport to the backing store after a rotation callback.
 new MutationObserver(fitFlatView).observe(canvas,{attributes:true,attributeFilter:["width","height"]});
 
@@ -229,18 +300,22 @@ async function boot() {
         await navigator.locks.request("zauberer.profile",{ifAvailable:true},async lock=>{
             if(!lock){report(word("web.locked"));return}
             await loadFiles();
-            await mountProfile();
+            if (lifetime.signal.aborted) return;
+            checkpointProfile=await mountProfile();
+            if (lifetime.signal.aborted || graphicsLost) return;
             const [w,h]=flatSize();
             canvas.width=w;canvas.height=h;
             Module.callMain(["--repo-root","/","--game","/game","--profile","/profile","--width",String(w),"--height",String(h)]);
+            if (graphicsLost || lifetime.signal.aborted) return;
             ready=true;fitFlatView();refresh();
             if(!current)throw new Error(word("web.start_failed"));
             byId("loading").hidden=true;canvas.focus();
             setInterval(refresh,110);
-            window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,command,held,word,fitFlatView});
-            await new Promise(resolve=>window.addEventListener("pagehide",resolve,{once:true}));
+            window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,
+                isLive:()=>ready && !failure,command,held,word,fitFlatView});
+            await departure;
         });
-    } catch(error){console.error(error);report(error.message)}
+    } catch(error){if(!lifetime.signal.aborted){console.error(error);report(error.message)}}
 }
 var Module={canvas,noInitialRun:true,
     print:message=>console.log("[Zauberer]",message),

@@ -66,6 +66,40 @@ async def exercise(browser, package, reason):
         await context.close()
 
 
+async def lost_view(browser, package):
+    context = await browser.new_context(viewport={"width": 900, "height": 600})
+    try:
+        url = await serve_package(context, package)
+        await context.add_init_script("window.__xrProfile={overlay:false,floor:true};\n" +
+                                      Path(__file__).with_name("virtual_xr.js").read_text())
+        page = await context.new_page()
+        await page.goto(url)
+        button = page.locator("#vr")
+        await button.wait_for(state="visible", timeout=90000)
+        await button.click()
+        await page.wait_for_function("() => virtualXR.ready")
+        await page.evaluate("""() => {
+            virtualXR.tick(3);
+            window.lostStereo=canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+            window.lostStereo.loseContext();
+        }""")
+        await page.locator("#retry").wait_for(state="visible", timeout=15000)
+        assert not await page.evaluate("() => virtualXR.ready")
+        await page.evaluate("setTimeout(() => lostStereo.restoreContext(), 200)")
+        await page.wait_for_function(
+            "() => !window.lostStereo && document.querySelector('#loading')?.hidden === true", timeout=90000)
+        await fitted_raster(page)
+        await button.click()
+        await page.wait_for_function("() => virtualXR.ready")
+        await page.evaluate("() => virtualXR.tick(3)")
+        eyes = await page.evaluate("() => virtualXR.pixels()")
+        assert min(eyes["range"]) > 10 and eyes["differentPixels"] > 100, eyes
+        await page.evaluate("() => virtualXR.end()")
+        print("A lost stereo context reopened flat and rendered both eyes in a new session")
+    finally:
+        await context.close()
+
+
 async def main(package):
     async with async_playwright() as api:
         browser = await api.chromium.launch(
@@ -77,6 +111,7 @@ async def main(package):
         try:
             for reason in ("permission", "adapter"):
                 await exercise(browser, package, reason)
+            await lost_view(browser, package)
         finally:
             await browser.close()
 

@@ -54,6 +54,9 @@ async def exercise(browser, url, profile, viewport, screenshot_dir):
     context = await browser.new_context(viewport=viewport,
                                         is_mobile=mobile, has_touch=mobile, device_scale_factor=3 if profile == "portrait" else 1)
     page = await context.new_page()
+    async def press(locator):
+        await (locator.tap() if mobile else locator.click())
+
     failures = []
     page.on("pageerror", lambda e: failures.append(str(e)))
     page.on("console", lambda m: print("browser:", m.text) if m.type in ("warning", "error") else None)
@@ -87,20 +90,26 @@ async def exercise(browser, url, profile, viewport, screenshot_dir):
         for size in ({"width": viewport["height"], "height": viewport["width"]}, viewport):
             await page.set_viewport_size(size)
             await fitted_raster(page)
+            await page.wait_for_function("""() => {
+                const p=document.querySelector("#folio").getBoundingClientRect();
+                const b=document.querySelector("#back").getBoundingClientRect();
+                return p.left>=0 && p.right<=innerWidth && p.bottom<=innerHeight &&
+                       b.left>=0 && b.right<=innerWidth && b.top>=0 && b.bottom<=innerHeight;
+            }""",timeout=10000)
             assert await page.locator("#survey-map").is_visible()
-    await page.locator("#back").click()
+    await press(page.locator("#back"))
     await page.locator("#journal").wait_for()
-    await page.locator("#journal").click()
+    await press(page.locator("#journal"))
     await page.wait_for_function("() => document.getElementById('title').textContent === 'Journal'")
     assert (await page.locator("#body").inner_text()).strip()
     before = await page.locator("#body").inner_text()
-    await page.locator("#choices button").last.click()
+    await press(page.locator("#choices button").last)
     await page.wait_for_timeout(300)
     await page.reload(wait_until="domcontentloaded")
     await page.wait_for_selector("#loading", state="hidden", timeout=90000)
-    await page.locator("#journal").click()
+    await press(page.locator("#journal"))
     assert before == await page.locator("#body").inner_text()
-    await page.locator("#back").click()
+    await press(page.locator("#back"))
     if mobile:
         assert await page.locator("#touchpad").is_visible()
     if screenshot_dir:

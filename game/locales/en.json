@@ -225,6 +225,7 @@
   "web.leave": "Leave VR",
   "web.interact": "Interact",
   "web.loading": "Opening the tower…",
+  "web.graphics_lost": "The browser suspended the 3D view. The tower will reopen when graphics return. You can also reopen it now.",
   "web.start_failed": "The game could not open its first scene.",
   "web.retry": "Try again",
   "web.locked": "This campaign is open in another tab. Close it there to continue here.",

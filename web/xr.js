@@ -1,12 +1,14 @@
 /* MIT. Feed native stereo views into the same engine runtime used on the flat screen. */
 window.ZaubererXR = {
-    async init({module:m,canvas,button,getState,command,held,word,fitFlatView}) {
+    async init({module:m,canvas,button,getState,isLive,command,held,word,fitFlatView}) {
         if(!navigator.xr || !(await navigator.xr.isSessionSupported("immersive-vr").catch(()=>false))) return;
+        if (!isLive()) return;
         button.hidden=false;
         let session=null,starting=false;
         this.immersive=()=>session!==null;
+        this.suspend=()=>session?.end().catch(()=>{});
         button.onclick=async()=>{
-            if(starting)return;
+            if(starting || !isLive())return;
             if(session){await session.end().catch(()=>{});return}
             const gl=canvas.getContext("webgl2");
             if(!gl)return;
@@ -24,6 +26,7 @@ window.ZaubererXR = {
             }
             try {
                 next=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","dom-overlay"],domOverlay:{root:document.getElementById("overlay")}});
+                if(!isLive()){await next.end();return}
                 session=next;
                 next.addEventListener("end",cleanup,{once:true});
                 await gl.makeXRCompatible();
@@ -50,7 +53,7 @@ window.ZaubererXR = {
                 };
                 next.addEventListener("select",onSelect);
                 function frame(now,xrFrame){
-                    if(!session)return;
+                    if(session!==next || !isLive())return;
                     session.requestAnimationFrame(frame);
                     const pose=xrFrame.getViewerPose(space);
                     if(!pose || pose.views.length<2)return;

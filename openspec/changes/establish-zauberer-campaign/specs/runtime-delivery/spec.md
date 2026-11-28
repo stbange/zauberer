@@ -43,6 +43,21 @@ A living save SHALL retain campaign identity, generated laws, injuries, rival st
 - **WHEN** the player saves mid-distillation and restarts a native process or reloads the browser
 - **THEN** the same fraction is in the same vessel, with the same quantity and next pending operation. A failed write gives a visible error and allows recovery.
 
+#### Scenario: Return through browser history
+
+- **WHEN** the browser retains a tab in its navigation history and another tab resumes the campaign
+- **THEN** the departing tab checkpoints and stops the simulation. Back navigation must acquire current ownership before the restored tab can accept input. After the active tab closes, reopening loads its latest committed observation.
+
+#### Scenario: Close the tower while binding a journal
+
+- **WHEN** a committed observation binds older notes into a separate file and the tab departs before IndexedDB finishes writing it
+- **THEN** reopening restores the latest living checkpoint and the pages it names. A second departure without another campaign action still preserves that recovered revision. Pages already durable in IndexedDB can leave the emergency copy.
+
+#### Scenario: Recover an evicted 3D context
+
+- **WHEN** the browser loses its WebGL context at the bench or during a headset session
+- **THEN** the game records a checkpoint, stops the simulation, ends active stereo rendering and displays the recovery control. When graphics return the flat game reopens with the saved apparatus. A supported headset can then start a fresh session.
+
 #### Scenario: Death takes precedence over a backup
 
 - **WHEN** the current campaign has a recorded death and a previous living backup still exists, including in a second open browser tab

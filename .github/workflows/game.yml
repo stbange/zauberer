@@ -214,6 +214,7 @@ jobs:
           python tests/browser_game.py --dist dist/zauberer --screenshots artifacts
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
           python tests/test_xr_recovery.py --dist dist/zauberer
+          python tests/browser_history.py --browser chromium --dist dist/zauberer --save build-web/qa-bench --out artifacts/chromium-resume.json
           python tests/test_casting.py --dist dist/zauberer --save build-web/qa-bench
           python tests/handling_controls.py --web dist/zauberer --save build-web/qa-bench --surface touch --expect campaign-records/handling.json
           python tests/browser_gauge.py --dist dist/zauberer --save build-web/qa-bench --out artifacts
@@ -246,6 +247,39 @@ jobs:
           if-no-files-found: ignore
           path: artifacts/playtest-failures
 
+  browsers:
+    name: Play and recover on ${{ matrix.browser }}
+    needs: web
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, browser: firefox }
+          - { os: macos-latest, browser: webkit }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Zauberer-WebAssembly
+          path: dist/zauberer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.62.0
+      - if: runner.os == 'Linux'
+        run: |
+          python -m playwright install --with-deps firefox
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tests/browser_history.py --browser firefox --headed --dist dist/zauberer --out evidence/firefox.json
+      - if: runner.os == 'macOS'
+        run: |
+          python -m playwright install webkit
+          python tests/browser_history.py --browser webkit --headed --dist dist/zauberer --out evidence/webkit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-recovery-${{ matrix.browser }}
+          path: evidence/
+
   parity:
     name: Compare campaign outcomes on four platforms
     needs: [native, web]
@@ -260,7 +294,7 @@ jobs:
 
   deploy:
     name: Publish playable game
-    needs: [engine, native, web, parity]
+    needs: [engine, native, web, parity, browsers]
     runs-on: ubuntu-24.04
     permissions:
       pages: write

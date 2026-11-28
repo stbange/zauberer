@@ -38,3 +38,5 @@ python3 tests/browser_gauge.py --dist dist/zauberer --save build/qa-bench --out 
 ```
 
 A later high-density phone rotation exposed a delayed SDL resize. Its 844 × 390 CSS viewport acquired a 2532 × 1170 backing buffer after the first fitting callback. The browser now observes changes to the canvas backing dimensions and asks SDL to restore the flat render target after that event. The rotation regression deliberately applies the delayed SDL size. The restored render targets measured 195 × 420 in portrait and 585 × 270 in landscape at a device pixel ratio of three.
+
+WebKit 26.5 exposed a separate rotation issue in the HTML survey. Returning to 390 × 844 left its Back button 472.5 CSS pixels from the left edge of the screen. The HUD now sizes its panels against the measured game surface. The same passage places the button’s right edge at 361.3 pixels and the next tap closes the map. The Chromium receiver test still resolves 13 graduations on the desktop, phone and rotated phone.

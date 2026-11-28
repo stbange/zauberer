@@ -81,6 +81,8 @@ Open `http://localhost:3000/zauberer/`. The deployed game uses WebGL 2 and local
 
 The main workflow also provides a **Zauberer-WebAssembly** download. Extract it, run `python3 -m http.server 8000` in the folder containing `index.html`, and open `http://localhost:8000/`. The archive includes the same loose scripts, models, sounds and WebAssembly game used by Pages. [Main-branch builds and downloads](https://github.com/stbange/zauberer/actions/workflows/game.yml?query=branch%3Amain)
 
+The browser restores the tower after a graphics reset and checks campaign ownership when you return with Back. A second tab can take over after the first leaves. Newly bound journal pages travel with the recovery checkpoint until browser storage has finished writing them.
+
 ## Change the game
 
 The C host owns platform I/O, the native interface and the engine connection. The external Lua modules implement the campaign rules, experiments, interaction and scene. Their load order is in `game/scripts/modules.list`. English text lives in `game/locales/`, 3D objects and pixel art in `game/assets/`, and sound in `game/assets/audio/`. Restart the game after editing a distribution. The browser downloads the same files individually. The optional lamplighter pack adds moonmica, a brass lantern, a light meter and two generated procedures. You can edit its output, remove it from an existing installation and restore it. [Lamplighter pack and authoring example](game/packs/lamplighter/README.md) [Upstream engine](https://github.com/stbange/engine)

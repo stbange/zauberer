@@ -10,7 +10,7 @@ local function newest(store,restore)
         local bytes=store.read(slot)
         local head=heads[slot]
         if not head or head.bytes~=bytes then
-            head={bytes=bytes,rank=Codec.rank(bytes)};heads[slot]=head
+            head={slot=slot,bytes=bytes,rank=Codec.rank(bytes)};heads[slot]=head
         end
         if head.rank>=0 and not seen[bytes] then
             candidates[#candidates+1]=head;seen[bytes]=true
@@ -42,10 +42,10 @@ local function install(s)
 end
 
 function Campaign.resume(store)
-    local _,s=newest(store,true)
+    local head,s=newest(store,true)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
     if s and not s.life.dead then install(s) end
-    return s
+    return s,head and head.slot
 end
 
 function Campaign.birth(seed, vow, price, store)
@@ -83,7 +83,7 @@ function Campaign.persist(s, store)
         s.rev = rev
         return false, "save_error"
     end
-    heads[slot]={bytes=bytes,rank=s.rev,seed=s.world.seed}
+    heads[slot]={slot=slot,bytes=bytes,rank=s.rev,seed=s.world.seed}
     return true
 end
 

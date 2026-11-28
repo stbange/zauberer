@@ -25,7 +25,10 @@ local function commit()
     ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
     local ok, why = Campaign.persist(ui.run, eng.save)
     if not ok then notify(why) end
-    if ok then ui.dirty=false;ui.distance_since_save=0 end
+    if ok then
+        ui.dirty=false;ui.distance_since_save=0
+        ui.saved_slot=ui.run.rev%2==0 and "living_b" or "living_a"
+    end
     return ok
 end
 
@@ -493,13 +496,13 @@ function ui.view()
         options=labels,focus=ui.focus,notice=ui.notice,status=s and progress(s) or t("dawn"),
         toolbar=ui.mode~="working" and ui.mode~="death" and {back=t("web.back"),journal=t("web.journal"),map=t("web.map"),help=t("web.help")} or nil,
         alive=s and not s.life.dead or false, fire=s and s.life.lit or false,
-        hint=not s and t("help.start") or "",revision=s and s.rev or 0}
+        hint=not s and t("help.start") or "",revision=s and s.rev or 0,checkpoint_slot=s and ui.saved_slot or nil}
 end
 
 function ui.snapshot() return Codec.json(ui.view()) end
 
 function ui.init()
-    ui.run=Campaign.resume(eng.save)
+    ui.run,ui.saved_slot=Campaign.resume(eng.save)
     ui.notice=""; ui.elapsed=0; ui.footsteps=0; ui.wind=0; ui.crackle=0;ui.dirty=false;ui.distance_since_save=0
     local s=ui.run
     ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
