@@ -45,10 +45,11 @@ function refresh() {
     const text = Module.UTF8ToString(Module._za_snapshot());
     if (!text || text === previous) return;
     const s = JSON.parse(text);
+    const opened = !current || s.mode !== current.mode || s.title !== current.title;
     previous = text; current = s;
     byId("hint").textContent = s.hint && coarse ? word("help.touch") : s.hint;
     byId("folio").hidden = !s.panel;
-    byId("folio").classList.toggle("at-gauge",["gauge","star_sight","star_hour","star_dec","moon_staff","moon_sky","moon_table","monochord","ink_stripboard","ink_settings","ink_glass","vellum"].includes(s.mode));
+    byId("folio").classList.toggle("at-gauge",["gauge","star_sight","star_hour","star_dec","moon_staff","moon_sky","moon_table","monochord","ink_stripboard","ink_settings","ink_glass","vellum","glasswright","glass_angles","glass_mount"].includes(s.mode));
     byId("field").hidden = s.panel;
     byId("reticle").hidden = s.panel;
     byId("touch-use").hidden = !coarse || s.panel || !s.options.length;
@@ -65,6 +66,7 @@ function refresh() {
     byId("status").textContent = s.status; byId("notice").textContent = s.notice;
     setButtons(byId("choices"),s.panel?s.options:[],s.focus);
     setButtons(byId("field-choices"),s.panel?[]:s.options,0);
+    if (opened) byId("folio").scrollTop = 0;
     if (s.panel && document.pointerLockElement === canvas) document.exitPointerLock();
 }
 function keyChoice(event) {
@@ -75,8 +77,11 @@ function keyChoice(event) {
     if (index===undefined || (index===-7 && event.target.closest?.("button,a"))) return;
     event.preventDefault();event.stopImmediatePropagation();
     if(event.type==="keydown" && (!event.repeat || index===-5 || index===-6)){
-        if(index===-5 || index===-6) canvas.focus({preventScroll:true});
-        command(index);
+        const moving = index===-5 || index===-6;
+        if (moving) canvas.focus({preventScroll:true});
+        if (command(index) && moving) {
+            byId("choices").children[current.focus-1]?.scrollIntoView({block:"nearest",inline:"nearest"});
+        }
     }
 }
 window.addEventListener("keydown",keyChoice,true);

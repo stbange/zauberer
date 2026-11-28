@@ -48,6 +48,23 @@ function Packs.law(s,id,variant)
     end
 end
 
+-- Keep the starter vocabulary first and preserve the order in which each pack teaches its alternatives.
+function Packs.components(s,class)
+    local choices={word=World.words,gesture=World.gestures,focus=World.patterns,ingredient=World.materials}
+    local list,seen={},{}
+    local function add(id)
+        if not seen[id] then list[#list+1]=id;seen[id]=true end
+    end
+    for _,id in ipairs(choices[class]) do add(id) end
+    for _,pack in ipairs(Packs.ordered) do
+        local extra=pack.component and pack.component(s,class)
+        if type(extra)=="table" then
+            for _,id in ipairs(extra) do add(id) end
+        elseif extra then add(extra) end
+    end
+    return list
+end
+
 function Packs.act(s,action,value)
     local id,name=action:match("^([%w_]+)%.([%w_]+)$")
     local pack=Packs.by_id[id]

@@ -42,4 +42,6 @@ scripts/atlas_ui.lua
 scripts/archive_ui.lua
 scripts/map.lua
 packs/lamplighter/rules.lua
+packs/glasswright/rules.lua
+packs/glasswright/instrument.lua
 scripts/interface.lua

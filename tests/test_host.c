@@ -4,6 +4,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#define NK_INCLUDE_FIXED_TYPES
+#define NK_INCLUDE_STANDARD_IO
+#define NK_INCLUDE_STANDARD_VARARGS
+#define NK_INCLUDE_DEFAULT_ALLOCATOR
+#define NK_INCLUDE_VERTEX_BUFFER_OUTPUT
+#define NK_INCLUDE_FONT_BAKING
+#define NK_INCLUDE_DEFAULT_FONT
+#include "nuklear.h"
 #ifndef _WIN32
 #include <fcntl.h>
 #include <sys/file.h>
@@ -65,7 +73,7 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(!za_boot(rt,error,sizeof(error)) && strstr(error,"unit.lua"));
     CHECK(write_file(root,"scripts/unit.lua","function broken(") && !za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"scripts/unit.lua","Interface={look=function(x,y) seen=x+y end, ray=function(x,z,dx,dz) pointed=x+z+dx+dz end,"
-        "choose=function(i) return i==1 end,snapshot=function() return screen end}; screen='{}'"));
+        "choose=function(i) return i==1 or i==61 end,snapshot=function() return screen end}; screen='{}'"));
     snprintf(dir,sizeof(dir),"%s/assets/audio",root); CHECK(SDL_CreateDirectory(dir));
     CHECK(write_file(root,"assets/audio/clips.list","broken line") && !za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"assets/audio/clips.list","wind|assets/wind.wav"));
@@ -74,7 +82,7 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(za_profile_open(root));
     CHECK(za_boot(rt,error,sizeof(error)));
     CHECK(eng_runtime_exec_lua(rt,"escaped","return Words.hello",reply,sizeof(reply)) && !strcmp(reply,"Tower\n\"shelf\""));
-    CHECK(za_choose(1) && !za_choose(2) && !za_choose(-9) && !za_choose(49) && za_checkpoint());
+    CHECK(za_choose(1) && !za_choose(2) && !za_choose(-9) && !za_choose(49) && za_choose(61) && !za_choose(62) && za_checkpoint());
     za_look(NAN,0); za_look(4,8); za_ray(0,0,NAN,1); za_ray(2,3,4,5);
     CHECK(eng_runtime_exec_lua(rt,"look and ray","return tostring(seen+pointed)",reply,sizeof(reply)) && !strcmp(reply,"26"));
     CHECK(!za_flat_size(0, 180) && za_flat_size(320, 180));
@@ -107,6 +115,19 @@ static int test_runtime(const char *root, const char *repo) {
         za_ui_begin_frame(hud,1024,768,20,30,i==0,0);
         za_hud_render(hud);
     }
+    const char *long_menu =
+        "function lexicon(f) screen='{\"mode\":\"parts\",\"panel\":true,\"focus\":'..f..',\"options\":['"
+        "..string.rep('\"Word\",',59)..'\"Last\"]}' end lexicon(1)";
+    CHECK(eng_runtime_exec_lua(rt,"long lexicon",long_menu,error,sizeof(error)));
+    za_ui_begin_frame(hud,640,400,0,0,false,0); za_hud_render(hud);
+    struct nk_window *folio=nk_window_find(eng_ui_nk(hud),"Zauberer");
+    CHECK(folio && folio->scrollbar.y==0);
+    CHECK(eng_runtime_exec_lua(rt,"last word","lexicon(60)",error,sizeof(error)));
+    za_ui_begin_frame(hud,640,400,0,0,false,0); za_hud_render(hud);
+    CHECK(folio->scrollbar.y>1000);
+    CHECK(eng_runtime_exec_lua(rt,"first word","lexicon(1)",error,sizeof(error)));
+    za_ui_begin_frame(hud,640,400,0,0,false,0); za_hud_render(hud);
+    CHECK(folio->scrollbar.y<32);
     eng_ui_destroy(hud);
     CHECK(eng_runtime_exec_lua(rt,"failing tick","update=function() error('bad tick') end",error,sizeof(error)));
     za_xr_step(.01f);

@@ -32,7 +32,7 @@ local function commit()
     return ok
 end
 
-local sound_for = {ink_washed="pour_water",ink_wicking="pour_water",ink_eluted="pour_water",ink_visible="magic_resonance",ink_opened="greenhouse_work",new_flame="light_hearth",poured="pour_water",drunk="pour_water",
+local sound_for = {glass_breath="magic_resonance",glass_seal="magic_resonance",glass_turned="glass_set_down",ink_washed="pour_water",ink_wicking="pour_water",ink_eluted="pour_water",ink_visible="magic_resonance",ink_opened="greenhouse_work",new_flame="light_hearth",poured="pour_water",drunk="pour_water",
     way_chalked="magic_resonance",way_signed="threshold_arrival",
     hoist_filled="pour_water",hoist_poured="pour_water",hoist_raised="windlass_pawl",hoist_lowered="windlass_brake",
     weighed="glass_set_down",swapped="glass_set_down",borrowed="glass_set_down",
@@ -274,15 +274,8 @@ function menus.move_part()
 end
 
 function menus.parts()
-    local choices={word=World.words,gesture=World.gestures,focus=World.patterns,ingredient=World.materials}
     local opts={}
-    local variants={}
-    for _,v in ipairs(choices[ui.class]) do variants[#variants+1]=v end
-    for _,pack in ipairs(Packs.ordered) do
-        local part=pack.component and pack.component(ui.run,ui.class)
-        if part then variants[#variants+1]=part end
-    end
-    for _,v in ipairs(variants) do
+    for _,v in ipairs(Packs.components(ui.run,ui.class)) do
         local component=v
         append(opts,button(part(component),function()
             append(ui.run.spell,{class=ui.class,value=component}); commit(); menu("spell")
@@ -523,7 +516,12 @@ end
 
 function ui.camera()
     local s=ui.run
-    if s and not eng.xr.is_active() and InkArt.inspect(s,ui.mode) then return end
+    if s and not eng.xr.is_active() then
+        if InkArt.inspect(s,ui.mode) then return end
+        for _,pack in ipairs(Packs.ordered) do
+            if pack.inspect and pack.inspect(s,ui.mode) then return end
+        end
+    end
     if s and s.stair and ui.mode:sub(1,4)=="way_" and not eng.xr.is_active() then WayArt.inspect(s);return end
     if ui.mode=="gauge" and not eng.xr.is_active() then InstrumentArt.read_receiver(s.batch.receiver);return end
     if ui.mode=="moon_sky" and not eng.xr.is_active() then LunarArt.look_sky(s,ui);return end

@@ -29,14 +29,14 @@ end
 
 -- Law identity uses physical outputs. Range is resolved to millimetres, time to
 -- milliseconds, and luminous flux or delivered power to thousandths of its unit.
-local function quantity(e,base,multiplier,alternate,conversion)
+local function quantity(e,base,multiplier,alternate,conversion,period)
     local a,b=e[base],e[alternate]
     local function ticks(value,scale)
-        assert(type(value)=="number" and value>=0 and value*scale<9e12,"Invalid "..base)
+        assert(type(value)=="number" and (period or value>=0) and math.abs(value*scale)<9e12,"Invalid "..base)
         local raw=value*scale
         local rounded=math.floor(raw+.5)
         assert(math.abs(rounded-raw)<.0001,"Unrepresentable "..base)
-        return rounded
+        return period and rounded%period or rounded
     end
     local original=a~=nil and ticks(a,multiplier) or nil
     local converted=b~=nil and ticks(b,conversion) or nil
@@ -53,6 +53,10 @@ function World.physical(effect)
         d.lumens=quantity(effect,"lumens",1000,"kilolumens",1000000)/1000
         d.colour_k=quantity(effect,"colour_k",1,"colour_mk",.001)
     else d.watts=quantity(effect,"watts",1000,"power_kw",1000000)/1000 end
+    if effect.family=="polarization" then
+        -- Linear polarization has a 180 degree period. A half turn leaves the same axis.
+        d.rotation_mdeg=quantity(effect,"axis_deg",1000,"rotation_mdeg",1,180000)
+    end
     if effect.family=="resonance" then
         d.frequency_millihertz=quantity(effect,"frequency_hz",1000,"frequency_millihertz",1)
         assert(d.frequency_millihertz>0,"Invalid resonance frequency")
@@ -78,6 +82,7 @@ function World.signature(effect)
     for _,value in ipairs({d.reach_mm,d.onset_s*1000,d.duration_s*1000,(d.lumens or d.watts)*1000,d.colour_k or 0}) do
         key[#key+1]=string.format("%.0f",value)
     end
+    if d.rotation_mdeg then key[#key+1]=string.format("%.0f",d.rotation_mdeg) end
     if d.uses then key[#key+1]=string.format("%.0f",d.uses) end
     if d.frequency_millihertz then key[#key+1]=string.format("%.0f",d.frequency_millihertz) end
     if d.turn_us then

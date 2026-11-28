@@ -198,7 +198,7 @@ const char *za_snapshot(void) {
 }
 
 int za_choose(int index) {
-    if (!active_runtime || index < -8 || index > 48) return 0;
+    if (!active_runtime || index < -8) return 0;
     char command[96], result[160];
     snprintf(command, sizeof(command), "return tostring(Interface.choose(%d))", index);
     return eng_runtime_exec_lua(active_runtime, "player action", command, result, sizeof(result))

@@ -173,6 +173,8 @@ dofile("tests/observatory_art_unit.lua")
 dofile("tests/lunar_art_unit.lua")
 dofile("tests/realm_unit.lua")
 dofile("tests/lamp_unit.lua")
+dofile("tests/glass_unit.lua")
+dofile("tests/glass_ui_unit.lua")
 dofile("tests/interface_unit.lua")
 if report_path then
     debug.sethook()

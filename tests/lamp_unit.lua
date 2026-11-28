@@ -35,7 +35,9 @@ assert(arts.rune and arts.enchant)
 -- Save compatibility both when removing a pack and when adding it to an older world.
 local orders,ids=Packs.ordered,Packs.by_id
 Packs.ordered={};Packs.by_id={}
-local without=new(29);same(#without.world.laws,old-2);same(next(without.packs),nil)
+local without=new(29);local installed_laws=0
+for _,entry in ipairs(s.world.laws) do if entry.pack then installed_laws=installed_laws+1 end end
+same(#without.world.laws,old-installed_laws);same(next(without.packs),nil)
 Packs.install(s);same(s.packs.lamplighter,p);same(#s.world.laws,old)
 Packs.ordered=orders;Packs.by_id=ids
 Packs.install(without);same(#without.world.laws,old);same(without.packs.lamplighter.tray,lamp.tray_flakes)

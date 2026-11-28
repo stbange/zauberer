@@ -5,7 +5,7 @@ end
 local count=assert(tonumber(arg[1] or 96))
 local special={42,1234567,1,2,2147483645,2147483646,1000000000,923711}
 local next_seed=World.stream(194311,19)
-local report={seeds=count,campaigns=0,repaired_candidates=0,archive_sources={},arts={},compact_arts={},ink_arts={},ink_marks={}}
+local report={seeds=count,campaigns=0,repaired_candidates=0,archive_sources={},arts={},compact_arts={},ink_arts={},ink_marks={},glass_devices={},glass_axes={}}
 local function validate(seed,vow)
     local w=World.generate(seed,vow,"favour")
     assert(World.index(w.laws),"duplicate law")
@@ -23,6 +23,12 @@ local function validate(seed,vow)
     local carving=assert(Inkbench.carvings[w.inkcache])
     report.ink_arts[deed.art]=(report.ink_arts[deed.art] or 0)+1
     report.ink_marks[carving]=(report.ink_marks[carving] or 0)+1
+    local short=Packs.law({world=w},"glasswright","breath");local long=Packs.law({world=w},"glasswright","seal")
+    assert(short.targeting=="sight" and short.onset_s==0 and long.targeting=="contact" and long.duration_s>short.duration_s)
+    assert((short.rotation_mdeg+long.rotation_mdeg)%180000==0 and #short.order==4)
+    report.glass_devices[long.device]=(report.glass_devices[long.device] or 0)+1
+    local degrees=tostring(short.axis_deg)
+    report.glass_axes[degrees]=(report.glass_axes[degrees] or 0)+1
     local cast,ritual=w.laws[1],w.laws[3]
     assert(cast.targeting=="sight" and cast.onset_s==0 and cast.duration_s<=10,"cast constraints")
     assert(ritual.targeting=="anchor" and ritual.onset_s>=600 and ritual.duration_s>3600 and ritual.reach_mm>cast.reach_mm,"ritual constraints")
@@ -60,5 +66,9 @@ end
 if count>=8 then assert(report.arts.rune and report.arts.enchant and report.repaired_candidates>0)
     assert(report.compact_arts.summon and report.compact_arts.ritual)
     assert(report.ink_arts.alchemy and report.ink_arts.rune and report.ink_marks.wheel and report.ink_marks.fish and report.ink_marks.sheaf) end
+if count>=64 then
+    assert(report.glass_devices.fish and report.glass_devices.crown and report.glass_devices.sheaf)
+    for _,angle in ipairs({-60,-45,-30,30,45,60}) do assert(report.glass_axes[tostring(angle)]) end
+end
 if arg[2] then local f=assert(io.open(arg[2],"w"));f:write(Codec.json(report),"\n");f:close() end
 print(string.format("%d seeds, %d campaigns, %d proposed layouts repaired and checked",count,report.campaigns,report.repaired_candidates))

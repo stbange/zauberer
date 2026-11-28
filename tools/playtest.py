@@ -141,6 +141,26 @@ def fresh_bench(binary, web, seed, root):
     return starting / "saves"
 
 
+def glasswright_visit(binary, web, seed, profile, witness_dir, images=False):
+    outcomes = {}
+    for world in (seed, 51):
+        trial = profile / f"glass-{world}"
+        source = profile / "saves" if world == seed else fresh_bench(binary, web, world, profile)
+        shutil.copytree(source, trial / "saves")
+        script = trial / "glass.lua"
+        for stage in ("learn", "measure"):
+            script.write_text(f'glass_leg="{stage}"\nglass_images={str(images).lower()}\n' +
+                              field_fixture("glass_journey.lua"), encoding="utf-8")
+            run_script(binary, web, world, script, trial, "10000")
+        row = saved_record(trial / "saves", "glass_result")
+        outcomes[row["art"]] = row
+    assert set(outcomes) == {"rune", "enchant"}
+    assert outcomes["rune"]["order"] != outcomes["enchant"]["order"]
+    if witness_dir:
+        (witness_dir / "glasswright.json").write_text(json.dumps(outcomes, indent=2, sort_keys=True) + "\n")
+    print("Glasswright · two learned vocabularies, four optical extinctions and two paid rubbings", flush=True)
+
+
 def copyist_visit(binary, web, seed, profile, witness_dir, images=False):
     results = {}
     for world in (seed, 51):
@@ -410,6 +430,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             water_stair(binary, web, seed, profile, witness_dir)
             way_compact(binary, web, seed, profile, witness_dir)
             parish_deed(binary, web, seed, profile, witness_dir)
+            glasswright_visit(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

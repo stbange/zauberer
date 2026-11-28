@@ -86,7 +86,19 @@ function Notebook.title(entry,t)
     return string.format(t("note.provenance"),t("note."..entry.tag),t("loc."..entry.origin),title)
 end
 
+-- Store quotations as translation keys and measured values so they survive a change of language.
+function Notebook.passages(lines,t)
+    local text={}
+    for _,line in ipairs(lines) do
+        local values={}
+        for i=2,#line do values[i-1]=type(line[i])=="string" and t(line[i]) or line[i] end
+        text[#text+1]=string.format(t(line[1]),unpack(values))
+    end
+    return table.concat(text,"\n")
+end
+
 function Notebook.reading(entry,t)
+    if entry.passages then return Notebook.passages(entry.passages,t) end
     if entry.kind:sub(1,4)=="ink_" then return InkUI.note(entry,t) end
     if entry.kind:sub(1,4)=="way_" then return WayUI.read(entry,t) end
     local value=entry.value

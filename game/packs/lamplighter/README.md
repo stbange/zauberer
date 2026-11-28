@@ -20,9 +20,12 @@ Load a new module before `scripts/interface.lua`. Give `Packs.register` a unique
 | Onset and duration | `onset_s`, `onset_min`, `duration_s`, `duration_min` | 1 ms |
 | Delivered power | `watts`, `power_kw` | 1 mW |
 | Luminous flux | `lumens`, `kilolumens` | 0.001 lm |
+| Linear polarization axis | `axis_deg`, `rotation_mdeg` | 0.001° modulo 180° |
 | Colour temperature | `colour_k`, `colour_mk` | 1 K |
 
 The registry checks the physical result, target class, method of targeting, reach, onset and duration. For illumination it also checks luminous flux and colour temperature. Choosing another unit, art, ingredient or energy cost for an otherwise identical effect produces a collision. When two packs declare the same exact effect, installation reports the conflicting physical signature before applying their new laws.
+
+A pack's optional `component(campaign, class)` hook can return a single known identifier or an ordered list of known identifiers. The casting menu combines these with the starter vocabulary, keeping the first occurrence of each identifier. Choices and saved spell sequences use stable identifiers. The glasswright shows how a pack can teach new words, gestures and focus patterns at different locations. [Glasswright pack](../glasswright/README.md)
 
 The automated qualification plays the original campaign, removes the pack, saves the same mage, restores the pack, and starts a fresh campaign with the edited flux. It checks the executable or WASM checksum before and after. [Qualification fixture](../../../tests/test_content_pack.py)
 

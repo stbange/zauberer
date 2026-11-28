@@ -40,7 +40,13 @@ class Controls:
         assert label in before["options"], (label, before)
         if mode == "xr":
             await page.evaluate("""label => {
-                virtualXR.tick(2);virtualXR.pointToLabel(label);virtualXR.tick(2);virtualXR.select();
+                const xr=virtualXR;
+                const tap=target=>{xr.pointToLabel(target);xr.tick(2);xr.select();xr.tick(2)};
+                xr.tick(2);
+                for(const direction of ["Next page","Previous page"]){
+                    while(!xr.showsLabel(label) && xr.showsLabel(direction))tap(direction);
+                }
+                tap(label);
             }""", label)
         elif mode == "keyboard":
             index = before["options"].index(label) + 1
@@ -48,6 +54,12 @@ class Controls:
             for _ in range(count):
                 await page.keyboard.press("ArrowDown")
             assert (await state(page))["focus"] == index
+            if count:
+                in_view = await page.locator("#choices .active").evaluate("""button=>{
+                    const item=button.getBoundingClientRect(), panel=document.querySelector("#folio").getBoundingClientRect();
+                    return {top:item.top,bottom:item.bottom,panelTop:panel.top,panelBottom:panel.bottom};
+                }""")
+                assert in_view["panelTop"] <= in_view["top"] and in_view["bottom"] <= in_view["panelBottom"] + 1, (label, in_view)
             await page.keyboard.press("Enter")
         else:
             button = page.locator("#choices").get_by_role("button",name=label,exact=True)

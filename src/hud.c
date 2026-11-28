@@ -63,9 +63,26 @@ static void survey(struct nk_context *nk, const eng_json_val_t *map) {
     nk_draw_text(canvas,nk_rect(box.x+box.w-24,box.y+2,20,16),north,(int)strlen(north),nk->style.font,paper,ink);
 }
 
+static void reveal_choice(struct nk_context *nk, struct nk_rect item) {
+    struct nk_rect visible=nk_window_get_content_region(nk);
+    float dy=0;
+    if (item.y < visible.y) dy=item.y-visible.y;
+    else if (item.y+item.h > visible.y+visible.h) dy=item.y+item.h-visible.y-visible.h;
+    if (dy!=0) {
+        nk_uint x,y;
+        nk_window_get_scroll(nk,&x,&y);
+        nk_window_set_scroll(nk,x,(nk_uint)fmaxf(0,ceilf((float)y+dy)));
+    }
+}
+
 static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
     struct nk_context *nk = eng_ui_nk(ui);
     float w = (float)eng_ui_width(ui), h = (float)eng_ui_height(ui);
+    static char previous_mode[128];
+    static int previous_focus;
+    const char *mode=eng_json_get_str(doc,"mode","");
+    bool opened=strcmp(previous_mode,mode)!=0;
+    int focus=(int)eng_json_get_num(doc,"focus",1);
     bool panel = eng_json_get_bool(doc, "panel", false);
     float width = fminf(490.0f, w - 24.0f);
     float height = panel ? fminf(h - 32.0f, 640.0f) : fminf(165.0f, h - 24.0f);
@@ -73,6 +90,7 @@ static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
     nk->style.window.fixed_background = nk_style_item_color(nk_rgba(19, 25, 29, 238));
     nk->style.text.color = nk_rgb(231, 226, 207);
     if (nk_begin(nk, "Zauberer", nk_rect(12.0f, top, width, height), NK_WINDOW_BORDER)) {
+        if (opened) nk_window_set_scroll(nk,0,0);
         const eng_json_val_t *toolbar=eng_json_get(doc,"toolbar");
         if (panel && toolbar) {
             bool alive=eng_json_get_bool(doc,"alive",false);
@@ -90,12 +108,13 @@ static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
         if (panel) paragraph(nk, eng_json_get_str(doc,"body",""), width);
         const eng_json_val_t *options = eng_json_get(doc, "options");
         if (options && options->type == ENG_JSON_ARR) {
-            int focus = (int)eng_json_get_num(doc, "focus", 1);
             for (size_t i = 0; i < options->u.arr.len; i++) {
                 const char *label = options->u.arr.items[i]->u.sval;
                 char text[512];
                 snprintf(text, sizeof(text), "%s%s", ((int)i+1 == focus && panel) ? "> " : "", label);
                 nk_layout_row_dynamic(nk, 28.0f, 1);
+                if (panel && !opened && focus!=previous_focus && (int)i+1==focus)
+                    reveal_choice(nk,nk_widget_bounds(nk));
                 if (nk_button_label(nk, text)) za_choose((int)i+1);
             }
         }
@@ -104,6 +123,8 @@ static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
         if (!panel) paragraph(nk, eng_json_get_str(doc,"hint",""), width);
     }
     nk_end(nk);
+    if (opened) snprintf(previous_mode,sizeof(previous_mode),"%s",mode);
+    previous_focus=focus;
 }
 #endif
 

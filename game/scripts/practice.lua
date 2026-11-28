@@ -64,7 +64,7 @@ function Practice.cast(s,visible,distance,law,on_success)
     for i, item in ipairs(selected) do record[i] = item.class .. "=" .. item.value end
     local note=Practice.note(s,result,table.concat(record,","))
     note.tag=result==success and repeated and "confirmation" or "trial"
-    note.origin="bench"
+    note.origin=law.origin or "bench"
     return result, 5
 end
 

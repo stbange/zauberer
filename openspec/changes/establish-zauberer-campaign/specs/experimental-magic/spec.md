@@ -70,6 +70,18 @@ The casting UI SHALL offer every word, gesture and focus pattern the mage knows 
 - **WHEN** a mage knows three gestures and opens the gesture selector for a spell that accepts one of them
 - **THEN** all three are available, with no disclosure of the correct choice. Clicking, tapping and navigating with arrow keys and confirming produce the same selection.
 
+#### Scenario: Learn a local spell vocabulary
+
+- **WHEN** the mage studies the tower glasswright’s leaf and practises with the village glassmaker
+- **THEN** each source adds its own alternatives to the relevant selectors, charges time once and preserves its partial account of the order in the journal.
+- **AND** a saved two-part working can be finished after restarting by mouse, keyboard, touch or an immersive controller, including when an installed pack adds several pages of words.
+
+#### Scenario: Find an optical extinction
+
+- **WHEN** the mage casts the campaign’s sight working on the open divided glass and turns the analyser through the extinction angle
+- **THEN** the inset darkens against the clear reference according to Malus’s law, a rubbing preserves the correct device, and the two fields return to equal brightness after the working ends.
+- **AND** fixing the cell with that parish’s rune or enchantment produces the opposite angular displacement for a longer interval after the binder sets.
+
 ### Requirement: Spatial ritual circles and runes
 
 Rituals SHALL evaluate glyph identity, position, facing, connectivity and the relative geometry defined in the procedure. Runes SHALL be usable both on a ritual surface and on a physical component.

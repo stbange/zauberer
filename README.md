@@ -24,6 +24,10 @@ The kitchen stand has a graduated carafe and a covered crock. You can draw a cup
 
 The two window beds have independent shades. A rooted silverfrond from the winter bank lets you compare them. Split two fronds from one cutting between specimen drawers, preserve one with its discovered seal, and use their films on the workshop’s paired clay plates. Both plates start at five volts. The reading five minutes later tells you what the growing and storage conditions changed.
 
+The glassmaker can teach you gestures that your mage has never used. A folded leaf in the tower folio contains the words and focus patterns to go with them. Try the working on the divided glass at the high window. The clear half gives you a comparison while you turn the brass ring and try to make out the maker’s mark. A readable rubbing has a buyer back in the village.
+
+![The crown appears at 135 degrees, fades at the same setting, and a second parish reveals a sheaf at 60 degrees](docs/divided-glass.jpg)
+
 At night, the brass sight beside the window follows a star from the winter chart. Set its hour circle from the sidereal clock and its declination from the chart. If you leave the spindle still, you can watch the star move off the wire. The clockmaker’s leaf in the village records how to make a drive for that particular world. The three views below show the star centred, its position half an hour later, and the eyepiece with the shutter closed.
 
 ![The same equatorial sight with the star centred, after drifting, and with the shutter closed](docs/sidereal-sight.jpg)

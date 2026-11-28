@@ -28,4 +28,6 @@ The working slate, condenser, receivers and bellows have their own material and 
 
 The frontier sites and six realms include original glTF models, a surface atlas, six environment recordings and two interaction cues. The gallery images were captured in the game. The optional lamplighter pack credits its brass fittings, lens and derived texture separately. [Lantern art](../packs/lamplighter/assets/CREDITS.md)
 
+The glasswright’s brass polarimeter, its crown, fish and sheaf, and the three in-game optical views have a separate attribution. [Divided glass](../packs/glasswright/assets/CREDITS.md)
+
 The credits for the six realms also cover their in-engine views. [Realm art](realms/visual/CREDITS.md) · [Realm audio](realms/audio/CREDITS.md)

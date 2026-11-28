@@ -1,0 +1,9 @@
+# The glasswright
+
+The folded leaf kept in the tower folio and the village glassmaker preserve different entries from the same apprentice’s experiment. Studying the leaf adds words and focus drawings to the casting interface. Practising at the glassmaker’s hands adds gestures and a clear spar ingredient. Opening either source gives you time to read. Committing the study advances the campaign clock and places a translated copy in the journal.
+
+The polarimeter stands on the window sill. Its entrance polarizer transmits half the incident unpolarized light. The clear field follows `I = I₀ cos² α`. The maker’s inset follows `I = I₀ cos²(α − θ)` while a working rotates its plane by θ. Both halves share the same analyser. The signed angle is measured clockwise looking at the instrument and repeats every 180°. A hooded 1 cd taper at 0.10 m supplies 100 lx before the entrance polarizer for fifteen minutes. The daylight hood admits diffuse sky light when the tower shutters are open.
+
+The short sight spell lasts thirty seconds and draws 120 J. Fixing the cell with the parish’s mark costs a sheet of binder and 360 J, takes forty-five seconds and rotates the inset the opposite way for three minutes. The glassmaker identifies the mounted discipline in that campaign. The three original devices are a sheaf, a fish and a crown. A rubbing made at extinction earns two binder sheets and a taper in the village. The winter bank supplies more spar on another excursion.
+
+The rules, instrument script, meshes and English catalogue are loose files. To disable this pack, comment the two `packs/glasswright/` entries in `game/scripts/modules.list` before starting the game. Restore both entries to bring back the same campaign’s apparatus, vocabulary and timer. Keeping the locale catalogue installed lets you reread old quotations while the pack is dormant. [Attribution](assets/CREDITS.md)

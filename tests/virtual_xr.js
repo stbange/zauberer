@@ -10,6 +10,11 @@
     const requests = [];
     const labels = new Map();
     let panelBackground = null;
+    const originalFillRect = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function(x,y,w,h) {
+        if (this.canvas.width===768 && this.canvas.height===960 && x===0 && y===0 && w===768 && h===960) labels.clear();
+        return originalFillRect.call(this,x,y,w,h);
+    };
     const originalFillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(label, x, y, ...more) {
         if (this.canvas.width === 768 && this.canvas.height === 960) {
@@ -167,6 +172,7 @@
         },
         moveHead(x){headX=x;},
         point(forward){pointingForward=forward;},
+        showsLabel(label) { return labels.has(label); },
         pointToLabel(label) {
             if(!labels.has(label))throw Error("XR panel has not drawn "+label);
             aimY=(.5-(labels.get(label)-8)/960)*.85;
