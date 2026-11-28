@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: MIT
 -- These quantities and the loose models are the editable lamplighter example.
 local lamp={id="lamplighter",flash_lumens=180,reading_lumens=96,reading_watts=3,tray_flakes=3,carried_kg=.38}
+local capacitance,voltage,charging_watts=.2,60,90
+local capacity=.5*capacitance*voltage^2
 local bench={x=2.755,y=.963,z=-.965}
 local mica={x=bench.x,y=bench.y+.151,z=bench.z,radius=.04}
 local function law(s,name) return Packs.law(s,lamp.id,name) end
@@ -20,12 +22,38 @@ end
 
 function lamp.start()
     return {tray=lamp.tray_flakes,known=false,seated=false,sign="",shut=false,carried=false,
-        mode="",remaining=0,delay=0,meter=2,last_trip=0}
+        mode="",remaining=0,delay=0,meter=2,last_trip=0,charge=0}
+end
+
+local function transfer(s,p,limit)
+    local joules=math.min(capacity-p.charge,s.life.charge,limit)
+    s.life.charge=s.life.charge-joules
+    p.charge=p.charge+joules
+    return joules
+end
+
+function lamp.restore(s,p)
+    if p.charge~=nil then return end
+    p.charge=0
+    if p.carried and p.mode=="reading" then
+        -- Earlier saves powered a carried reading lens directly from the bench.
+        transfer(s,p,p.remaining*law(s,"reading").draw_watts)
+        if p.charge==0 then p.remaining,p.mode=0,"" end
+    end
+end
+
+local function position(s,p,body)
+    if not p.carried then return bench.x,bench.y,bench.z end
+    local a=math.rad(body.yaw)
+    return body.x+.18*math.cos(a)-.42*math.sin(a),Practice.floor_height(s,body.x,body.z)+1.03,
+        body.z-.18*math.sin(a)-.42*math.cos(a)
 end
 
 function lamp.target(s)
     local p=s.packs.lamplighter
-    return Practice.target(s,mica,p.carried and "lamp.off_stand" or p.shut)
+    if not p.carried then return Practice.target(s,mica,p.shut) end
+    local x,y,z=position(s,p,s)
+    return Practice.target(s,{held=true,x=x,y=y+.151,z=z,radius=mica.radius},p.shut)
 end
 
 function lamp.component(s,class)
@@ -46,9 +74,10 @@ function lamp.elapse(s,p,dt)
     p.delay=p.delay-waiting;dt=math.min(dt-waiting,p.remaining)
     if p.mode=="reading" then
         local power=law(s,"reading").draw_watts
-        local run=math.min(dt,s.life.charge/power)
-        s.life.charge=math.max(0,s.life.charge-power*run)
-        if run<dt then p.remaining=0 end
+        local supply=p.carried and p or s.life
+        local run=math.min(dt,supply.charge/power)
+        supply.charge=math.max(0,supply.charge-power*run)
+        if supply.charge==0 then p.remaining=0 end
     end
     p.remaining=math.max(0,p.remaining-dt)
     if p.remaining==0 then p.mode="" end
@@ -68,13 +97,24 @@ function lamp.act(s,p,action,value)
         p.seated=true;return "lamp_seated",15
     elseif action=="sign" then p.sign=value;return "scribed",15
     elseif action=="shutter" then p.shut=not p.shut;return p.shut and "lamp_shut" or "lamp_open",2
+    elseif action=="charge" then
+        if s.outside or s.stair or p.carried then return "lamp_dock",0 end
+        if p.charge==capacity then return "lamp_full",0 end
+        local joules=transfer(s,p,capacity)
+        if joules==0 then return "no_charge",0 end
+        return "lamp_charged",joules/charging_watts
+    elseif action=="watch" then
+        if not p.carried then return "not_ready",0 end
+        return "lamp_watched",30
     elseif action=="carry" then
-        if s.outside then return "lamp_rack",0 end
+        if s.outside or s.stair then return "lamp_rack",0 end
         if not p.carried and Atlas.load(s)+lamp.carried_kg>Atlas.capacity(s) then return "pack_full",0 end
+        if not p.carried and p.mode=="reading" then transfer(s,p,capacity) end
         p.carried=not p.carried;return p.carried and "lamp_carried" or "lamp_rack",4
     elseif action=="meter" then p.meter=p.meter%3+1;return "lamp_measured",2
     elseif action=="mount" then
         local effect=law(s,"reading")
+        if p.carried or s.stair or s.outside then return "lamp_dock",0 end
         if not p.seated then return "need_mica",0 end
         if p.sign~=effect.sign or value~=effect.art then return "no_impression",20 end
         if s.life.charge<effect.draw_watts then return "no_charge",0 end
@@ -85,7 +125,7 @@ function lamp.act(s,p,action,value)
         local visible,distance=lamp.target(s)
         return Practice.cast(s,visible,distance,law(s,"flash"),function(_,effect)
             p.mode,p.delay,p.remaining="flash",0,effect.duration_s
-        end)
+        end,p.carried and p or s.life,p.carried and "field_lamp")
     end
     return "not_ready",0
 end
@@ -101,7 +141,26 @@ end
 
 function lamp.attach(m,ui,t,fmt,link,action,button,menu,parents)
     parents.lamplighter="bench";parents.lamp_marks="lamplighter";parents.lamp_card=function() return ui.slip_origin end
-    parents.lamp_register="patternbook"
+    parents.lamp_register="patternbook";parents.field_lamp=function() return ui.lamp_origin end
+    local function field_link()
+        if ui.run.packs.lamplighter.carried then
+            return button(t("loc.field_lamp"),function() ui.lamp_origin=ui.mode;menu("field_lamp") end)
+        end
+    end
+    supplement(m,"journal",field_link)
+    supplement(m,"satchel",field_link)
+    local function sight_spell()
+        return button(t("do.cast_lamp"),function() menu("spell");ui.cast_target=lamp.id end)
+    end
+    local function cell_reading(p)
+        return fmt("lamp.cell",p.charge,capacity,math.sqrt(2*p.charge/capacitance))
+    end
+    function m.field_lamp()
+        local s=ui.run;local p=s.packs.lamplighter
+        local flux=lamp.read(s,p)
+        return t("loc.field_lamp"),fmt("lamp.field",flux,p.remaining,t(p.shut and "lamp.covered" or "lamp.uncovered"))
+            .."\n"..cell_reading(p),{sight_spell(),action("lamplighter.shutter","do.lamp_shutter"),action("lamplighter.watch","do.lamp_watch")}
+    end
     supplement(m,"bench",function() return link("lamplighter") end)
     supplement(m,"patternbook",function() return link("lamp_register") end)
     supplement(m,"folio",function() return button(t("loc.lamp_card"),function() ui.slip_origin="folio";menu("lamp_card") end) end)
@@ -132,12 +191,12 @@ function lamp.attach(m,ui,t,fmt,link,action,button,menu,parents)
         local body=fmt("lamp.meter",flux,kelvin,r,lux,p.remaining,p.tray,s.stock.moonmica or 0,
             t(p.seated and "lamp.fitted" or "lamp.vacant"),t(p.sign=="" and "blank" or "part."..p.sign),
             t(p.shut and "lamp.covered" or "lamp.uncovered"),t(p.carried and "lamp.hand" or "lamp.table"))
-        return t("loc.lamplighter"),body,{
+        return t("loc.lamplighter"),body.."\n"..cell_reading(p),{
             action("lamplighter.flake","do.mica_tray"),action("lamplighter.seat","do.mica_seat"),link("lamp_marks"),
             action("lamplighter.mount","do.lamp_rune","rune"),action("lamplighter.mount","do.lamp_enchant","enchant"),
-            button(t("do.cast_lamp"),function() menu("spell");ui.cast_target=lamp.id end),
+            sight_spell(),
             action("lamplighter.meter","do.lamp_meter"),action("lamplighter.shutter","do.lamp_shutter"),
-            action("lamplighter.carry","do.lamp_carry"),
+            action("lamplighter.carry","do.lamp_carry"),action("lamplighter.charge","do.lamp_charge"),
             button(t("loc.lamp_card"),function() ui.slip_origin="lamplighter";menu("lamp_card") end)}
     end
 end
@@ -165,13 +224,13 @@ function lamp.scene(s,ui)
     if not art.frame then
         art.frame=eng.scene.spawn("lamplighter_frame");art.lens=eng.scene.spawn("lamplighter_lens")
         art.door=eng.scene.spawn("lamplighter_shutter");eng.scene.set_mesh(art.door,art.hinge,art.paint)
-        eng.scene.set_mesh(art.frame,art.mesh,art.paint);art.x=nil;art.flux=nil;art.shut=nil
+        eng.scene.set_mesh(art.frame,art.mesh,art.paint);art.x=nil;art.flux=nil;art.shut=nil;art.pocket=nil
     end
-    local x,y,z=bench.x,bench.y,bench.z
-    if p.carried then
-        local a=math.rad(ui.yaw)
-        x=ui.x+.28*math.cos(a)-.42*math.sin(a);z=ui.z-.28*math.sin(a)-.42*math.cos(a)
-        y=(s.field.kind~="valley" and RealmArt.ground(x,z) or (s.outside and TowerArt.ground(x,z) or 0))+1.03
+    local x,y,z=position(s,p,ui)
+    local pocket=p.carried and s.stair and StairArt.pocket() or 0
+    if art.pocket~=pocket then
+        for _,id in ipairs({art.frame,art.lens,art.door}) do eng.scene.set_pocket(id,pocket) end
+        eng.render.set_light(art.light,{pocket=pocket});art.pocket=pocket
     end
     if x~=art.x or y~=art.y or z~=art.z then
         eng.scene.set_pos(art.frame,x,y,z);eng.scene.set_pos(art.lens,x,y,z)

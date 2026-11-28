@@ -94,6 +94,13 @@ The casting UI SHALL offer every word, gesture and focus pattern the mage knows 
 - **THEN** the inset darkens against the clear reference according to Malus’s law, a rubbing preserves the correct device, and the two fields return to equal brightness after the working ends.
 - **AND** fixing the cell with that parish’s rune or enchantment produces the opposite angular displacement for a longer interval after the binder sets.
 
+#### Scenario: Carry a prepared lamp into the winter field
+
+- **WHEN** the mage charges the lantern on its stand, takes it onto the stair and selects the learned sight working from the journal
+- **THEN** the same words, gesture, focus and offering can light its exposed mica wherever the mage can see it. The spell debits the carried cell. The emitter and its light follow the mage into the stair and back outdoors.
+- **AND** each release consumes five seconds and one flake. The shutter screens the target. An empty cell cannot draw power from the distant bench. Saving and resuming preserves the cell, the remaining light and the recorded trial.
+- **AND** a player on a headset without a DOM overlay can open the journal with the left grip and choose components with the right trigger.
+
 ### Requirement: Spatial ritual circles and runes
 
 Rituals SHALL evaluate glyph identity, position, facing, connectivity and the relative geometry defined in the procedure. Runes SHALL be usable both on a ritual surface and on a physical component.

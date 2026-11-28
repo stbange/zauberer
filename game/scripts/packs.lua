@@ -38,7 +38,8 @@ function Packs.install(s)
     Packs.extend(s.world)
     s.packs=s.packs or {}
     for _,pack in ipairs(Packs.ordered) do
-        if not s.packs[pack.id] then s.packs[pack.id]=pack.start and pack.start(s) or {} end
+        if not s.packs[pack.id] then s.packs[pack.id]=pack.start and pack.start(s) or {}
+        elseif pack.restore then pack.restore(s,s.packs[pack.id]) end
     end
 end
 

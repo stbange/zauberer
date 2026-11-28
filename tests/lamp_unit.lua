@@ -65,10 +65,35 @@ s.x,s.z,s.yaw,s.pitch=3.50,-.5,0,50;assert(not lamp.target(s))
 s.yaw,s.pitch=58,-36;assert(lamp.target(s));s.life.charge=5000
 compose();call("cast",nil,"lamp_flash");same(p.remaining,25);near(s.life.charge,4820)
 s.field.packed_water=2.8;call("carry",nil,"pack_full");s.field.packed_water=0
-call("carry",nil,"lamp_carried");near(Atlas.load(s),.38);assert(not lamp.target(s))
-compose();call("cast",nil,"sight");call("carry",nil,"lamp_rack");near(Atlas.load(s),0)
+call("carry",nil,"lamp_carried");near(Atlas.load(s),.38);assert(lamp.target(s))
+compose();call("cast",nil,"no_charge");call("carry",nil,"lamp_rack");near(Atlas.load(s),0)
 s.life.charge=0;compose();call("cast",nil,"no_charge")
 Campaign.spend(s,30);same(lamp.read(s,p),0)
+-- Charge conservation, sight, journal provenance and a readied lens unplugged from its bench.
+call("charge",nil,"no_charge");s.life.charge=90
+same(call("charge",nil,"lamp_charged"),1);near(p.charge,90);near(s.life.charge,0)
+s.life.charge=5000;same(call("charge",nil,"lamp_charged"),3);near(s.life.charge,4730)
+same(call("charge",nil,"lamp_full"),0);call("watch",nil,"not_ready");call("carry",nil,"lamp_carried")
+s.outside=true;s.field.kind="frontier";s.field.axis="hell";s.pitch=-36
+call("charge",nil,"lamp_dock");call("mount",b.art,"lamp_dock")
+assert(lamp.target(s) and not Practice.target(s));s.pitch=70;assert(not lamp.target(s));s.pitch=-36
+s.stock.moonmica=4;local bench_energy=s.life.charge
+compose();call("cast",nil,"lamp_flash");near(p.charge,180);near(s.life.charge,bench_energy)
+same(s.notes[#s.notes].origin,"field_lamp")
+call("shutter",nil,"lamp_shut");assert(not lamp.target(s));compose();call("cast",nil,"sight");near(p.charge,180)
+call("shutter",nil,"lamp_open");same(call("watch",nil,"lamp_watched"),30);same(lamp.read(s,p),0)
+compose();call("cast",nil,"lamp_flash");near(p.charge,0)
+compose();call("cast",nil,"no_charge");near(s.life.charge,bench_energy)
+-- Old active portable lenses transfer at most their remaining energy once, including after re-enabling the pack.
+p.charge=nil;p.mode="reading";p.remaining=24;p.delay=0
+Packs.install(s);near(p.charge,72);near(s.life.charge,bench_energy-72);Packs.install(s);near(p.charge,72)
+Campaign.spend(s,24);same(lamp.read(s,p),0);near(p.charge,0);near(s.life.charge,bench_energy-72)
+p.charge=nil;p.mode="reading";p.remaining=20;s.life.charge=0;Packs.install(s);same(p.mode,"")
+s.outside=false;s.field.kind="valley";p.carried=false;p.charge=nil;Packs.install(s);near(p.charge,0)
+p.mode="reading";p.remaining=300;s.life.charge=1000
+call("carry",nil,"lamp_carried");near(s.life.charge,640);near(p.charge,348)
+Campaign.spend(s,116);near(p.charge,0);same(lamp.read(s,p),0);near(s.life.charge,640)
+call("carry",nil,"lamp_rack")
 -- Actual glTF and atlas with a live light, moving shutter and first-person carry.
 local old_eng=eng;local id=0;local objs={};local lights={}
 eng={asset={},scene={},render={}}
@@ -81,6 +106,8 @@ eng.scene.spawn=function(name)id=id+1;objs[id]={name=name};return id end
 eng.scene.set_mesh=function(i,mesh,material)assert(mesh>0 and material.tex);objs[i].material=material end
 eng.scene.set_pos=function(i,x,y,z)objs[i].x=x;objs[i].y=y;objs[i].z=z end
 eng.scene.set_rot_deg=function(i,x,y,z)objs[i].angle=y end
+eng.scene.register_pocket=function()return 7 end
+eng.scene.set_pocket=function(i,pocket)objs[i].pocket=pocket end
 eng.scene.despawn=function(i)assert(objs[i]);objs[i]=nil end
 eng.render.add_light=function(cfg)lights[#lights+1]=cfg;return #lights end
 eng.render.set_light=function(i,cfg) for k,v in pairs(cfg) do lights[i][k]=v end end
@@ -88,6 +115,10 @@ local ui={x=s.x,z=s.z,yaw=0}
 lamp.scene(nil,ui);lamp.scene(s,ui);same(#lights,1);same(lights[1].color[1],0)
 p.mode="reading";p.remaining=40;s.life.charge=140;lamp.scene(s,ui);assert(lights[1].color[1]>lights[1].color[3])
 local old=lights[1].pos[1];p.carried=true;ui.x=0;lamp.scene(s,ui);assert(lights[1].pos[1]~=old)
+s.stair={angle=math.pi};lamp.scene(s,ui);local stairspace=StairArt.pocket();assert(stairspace>0)
+same(lights[1].pocket,stairspace)
+for _,v in pairs(objs) do same(v.pocket,stairspace);near(v.y,Stair.floor(math.pi)+1.03) end
+s.stair=nil;lamp.scene(s,ui);same(lights[1].pocket,0)
 p.shut=true;lamp.scene(s,ui);same(lights[1].color[1],0)
 p.shut=false;p.mode="flash";lamp.scene(s,ui);assert(lights[1].color[3]>lights[1].color[1])
 s.life.dead=true;lamp.scene(s,ui);same(lights[1].color[2],0);assert(not next(objs))

@@ -5,7 +5,7 @@
     const height = 1.62;
     const ipd = 0.064;
     const size = 288;
-    let session, layer, headX = 0, headYaw = 0, aimY = 0, pointingForward = true;
+    let session, layer, headX = 0, headYaw = 0, headPitch = 0, aimY = 0, pointingForward = true;
     let frameCount = 0;
     const requests = [];
     const labels = new Map();
@@ -24,14 +24,13 @@
         return originalFillText.call(this, label, x, y, ...more);
     };
 
-    const matrix = (x, y, z, yaw) => {
-        const c=Math.cos(yaw),s=Math.sin(yaw);
-        return Float32Array.from([c,0,-s,0, 0,1,0,0, s,0,c,0, x,y,z,1]);
-    };
     const transform = (x, y, z, forward = true) => {
-        const yaw=headYaw+(forward?0:Math.PI),c=Math.cos(yaw),s=Math.sin(yaw);
-        return {position:{x,y,z,w:1},orientation:{x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)},
-            matrix:matrix(x,y,z,yaw),inverse:{matrix:matrix(-c*x+s*z,-y,-s*x-c*z,-yaw)}};
+        const yaw=headYaw+(forward?0:Math.PI);
+        const cy=Math.cos(yaw/2),sy=Math.sin(yaw/2),cx=Math.cos(headPitch/2),sx=Math.sin(headPitch/2);
+        const pose=new DOMMatrix().translateSelf(x,y,z)
+            .rotateAxisAngleSelf(0,1,0,yaw*180/Math.PI).rotateAxisAngleSelf(1,0,0,headPitch*180/Math.PI);
+        return {position:{x,y,z,w:1},orientation:{x:cy*sx,y:sy*cx,z:-sy*sx,w:cy*cx},
+            matrix:pose.toFloat32Array(),inverse:{matrix:pose.inverse().toFloat32Array()}};
     };
     const projection = () => {
         const near = .05, far = 200, f = 1.25;
@@ -54,7 +53,8 @@
             session,
             getViewerPose: () => viewer,
             getPose: source => ({transform:source.side === "right" ?
-                transform(headX,headY+aimY,0,pointingForward) : transform(headX-.3,headY-.2,0)})
+                transform(headX+aimY*Math.sin(headYaw)*Math.sin(headPitch),headY+aimY*Math.cos(headPitch),
+                    aimY*Math.cos(headYaw)*Math.sin(headPitch),pointingForward) : transform(headX-.3,headY-.2,0)})
         };
     };
     class VirtualSession extends EventTarget {
@@ -173,6 +173,8 @@
         },
         moveHead(x){headX=x;},
         turnHead(degrees){headYaw=degrees*Math.PI/180;},
+        nodHead(degrees){headPitch=degrees*Math.PI/180;},
+        squeeze(side){const e=new Event("squeeze");Object.assign(e,{inputSource:side==="left"?left:right,frame:frame()});session.dispatchEvent(e);},
         point(forward){pointingForward=forward;},
         showsLabel(label) { return labels.has(label); },
         pointToLabel(label) {

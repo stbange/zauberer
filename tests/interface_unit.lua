@@ -15,7 +15,7 @@ Sounds={winter_wind=1,hearth_crackle=2,light_hearth=3,pour_water=4,glass_set_dow
 eng={
     asset={load_mesh=function()return 1 end,load_texture=function()return 1 end},
     render={add_light=function()return 1 end,set_light=noop},
-    scene={spawn=function()return 1 end,despawn=noop,set_mesh=noop,set_pos=noop,set_rot_deg=noop},
+    scene={spawn=function()return 1 end,despawn=noop,set_mesh=noop,set_pos=noop,set_rot_deg=noop,set_pocket=noop},
     input={pressed=function(k)return pressed[k] end,down=function(k)return down[k] end,set_mouse_lock=noop},
     camera={set=function(...) last_cam={...} end,fps_steer=function(y,p) return y,p,delta_x,delta_z end},
     xr={set_mode=noop,is_active=function()return immersive end},
@@ -58,6 +58,11 @@ local function visible_label(key)
     error("Absent option "..key)
 end
 mode("folio");visible_label("loc.lamp_card");local slip=ui.view().body;ui.choose(-2);assert(ui.mode=="folio")
+mode("lamplighter");visible_label("do.lamp_charge");assert(ui.view().body:find("360 / 360 J",1,true))
+visible_label("do.lamp_carry");ui.choose(-3);visible_label("loc.field_lamp");visible_label("do.cast_lamp")
+assert(ui.cast_target=="lamplighter");ui.choose(-2);assert(ui.mode=="field_lamp");ui.choose(-2);assert(ui.mode=="journal")
+mode("satchel");visible_label("loc.field_lamp");visible_label("do.lamp_watch");ui.choose(-2);assert(ui.mode=="satchel")
+mode("lamplighter");visible_label("do.lamp_carry")
 mode("patternbook");visible_label("loc.lamp_register");local register=ui.view().body
 assert(slip:find("180",1,true) and register:find("180",1,true) and register:find("6400",1,true))
 mode("lamplighter");visible_label("do.mica_tray");visible_label("loc.lamp_marks");ui.choose(1);ui.choose(-2)

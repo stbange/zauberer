@@ -52,6 +52,10 @@ window.ZaubererXR = {
                     else command(-1);
                 };
                 next.addEventListener("select",onSelect);
+                next.addEventListener("squeeze",event=>{
+                    const state=getState();
+                    if(event.inputSource?.handedness==="left" && state?.alive && state.mode==="walk")command(-3);
+                });
                 function frame(now,xrFrame){
                     if(session!==next || !isLive())return;
                     session.requestAnimationFrame(frame);

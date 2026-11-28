@@ -36,7 +36,7 @@ local sound_for = {glass_breath="magic_resonance",glass_seal="magic_resonance",g
     way_chalked="magic_resonance",way_signed="threshold_arrival",
     hoist_filled="pour_water",hoist_poured="pour_water",hoist_raised="windlass_pawl",hoist_lowered="windlass_brake",
     weighed="glass_set_down",swapped="glass_set_down",borrowed="glass_set_down",
-    blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance",
+    lamp_flash="magic_resonance",blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance",
     planted="greenhouse_work",fine_crop="greenhouse_work",realm_entered="threshold_arrival",frontier_return="threshold_arrival"}
 
 local function region(s) return s and s.field and s.field.kind~="valley" end
@@ -548,7 +548,7 @@ function ui.camera()
     if (ui.mode=="star_sight" or ui.mode=="star_hour" or ui.mode=="star_dec") and not eng.xr.is_active() then
         ObservatoryArt.look();return
     end
-    local floor=s and s.stair and Stair.floor(s.stair.angle) or region(s) and RealmArt.ground(ui.x,ui.z) or (s and s.outside) and TowerArt.ground(ui.x,ui.z) or 0
+    local floor=Practice.floor_height(s,ui.x,ui.z)
     eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,s and s.stair and StairArt.pocket() or 0)
 end
 

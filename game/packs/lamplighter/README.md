@@ -2,6 +2,12 @@
 
 Read the lamplighter’s slip in the handwritten book or at the brass lamp on the worktable. Take a flake from the tray. The sight spell gives an immediate flash. The mounted reading lens uses the index ring, one flake, a minute of preparation and a supply of charge. A village guild register records the same two effects. Moonmica also occurs at the winter bank.
 
+## Carry light on an expedition
+
+Press the belt cell to the stand before picking up the lantern. Its brass dial reads joules and volts. A full 0.20 F cell at 60 V holds 360 J, enough for two flashes at 6 W for 30 seconds each. The mounted reading lens draws 3 W from the tower supply. Lifting a lit lens transfers up to 360 J from the stand to the belt cell for the journey. Its warm light then lasts up to two minutes on a full cell. Both the open mica and the light it casts travel with the mage.
+
+Look down at the lantern, open the journal and choose **Lantern in hand**. The travel satchel also offers this page. On a headset, squeeze the left grip while walking to open the journal and select the marks with the right trigger. Time pauses while choosing. Releasing the spell spends five seconds and one loose flake, including when the glass is covered or the cell is exhausted. The two photographs show the shutter closed and open at the same bend in the stair. [Lantern on the spiral stair](../../../docs/field-lantern.jpg)
+
 ## Edit the installed game
 
 The values at the beginning of `rules.lua` set luminous flux, power drawn by the reading lens, the stock of flakes and the weight of the lantern. A new campaign fixes its exact effects when its mage accepts a vow. Existing campaigns keep the light and procedure originally generated for them.

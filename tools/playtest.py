@@ -141,6 +141,21 @@ def fresh_bench(binary, web, seed, root):
     return starting / "saves"
 
 
+def field_lantern(binary, web, seed, profile, witness_dir):
+    trial = profile / "field-lamp"
+    shutil.copytree(profile / "saves", trial / "saves")
+    script = trial / "field-lamp.lua"
+    fixture = field_fixture("field_lamp_journey.lua")
+    for leg in ("stair", "yard"):
+        script.write_text(f'field_lamp_leg="{leg}"\n' + fixture, encoding="utf-8")
+        run_script(binary, web, seed, script, trial, "4500")
+    result = saved_record(trial / "saves", "field_lamp_outcome")
+    assert result["trials"] == ["lamp_flash", "lamp_flash", "no_charge"] and result["cell_j"] == 0
+    if witness_dir:
+        (witness_dir / "field-lamp.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    print("Field lantern · two 180 J releases at the stair and yard, then an empty cell", flush=True)
+
+
 def bench_sight(binary, web, seed, profile, witness_dir, images=False):
     trial = profile / "sight"
     shutil.copytree(profile / "saves", trial / "saves")
@@ -446,6 +461,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             parish_deed(binary, web, seed, profile, witness_dir)
             glasswright_visit(binary, web, seed, profile, witness_dir)
             bench_sight(binary, web, seed, profile, witness_dir)
+            field_lantern(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

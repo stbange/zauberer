@@ -13,17 +13,24 @@ local function eye_sees(planes,p,center_y,radius)
     return true
 end
 
+function Practice.floor_height(s,x,z)
+    if s and s.stair then return Stair.floor(s.stair.angle) end
+    if s and s.field and s.field.kind~="valley" then return RealmArt.ground(x,z) end
+    if s and s.outside then return TowerArt.ground(x,z) end
+    return 0
+end
+
 function Practice.target(s,point,blocked)
     local p=point or Practice.vessel
     local view=SpellView or default_lens
     local x=view.x or s.x
-    local y=view.y or (1.62+(s.stair and Stair.floor(s.stair.angle) or s.outside and -8 or 0))
+    local y=view.y or (1.62+Practice.floor_height(s,s.x,s.z))
     local z=view.z or s.z
     local center_y=p.y+(p.height or 0)*.5
     local dx,dy,dz=p.x-x,center_y-y,p.z-z
     local distance=math.sqrt(dx*dx+dy*dy+dz*dz)
     if view.untracked then return false,distance,"sight.tracking" end
-    if s.outside or s.stair then return false,distance,"sight.other_room" end
+    if not p.held and (s.outside or s.stair) then return false,distance,"sight.other_room" end
     if blocked or (p==Practice.vessel and s.covered) then
         return false,distance,type(blocked)=="string" and blocked or "sight.screened"
     end
@@ -59,7 +66,7 @@ function Practice.note(s, kind, value)
     return note
 end
 
-function Practice.cast(s,visible,distance,law,on_success)
+function Practice.cast(s,visible,distance,law,on_success,supply,origin)
     law=law or s.world.laws[1]
     local selected,discovery=s.spell,law.discovery or "cast"
     local success=law.success or "cast_ok"
@@ -82,7 +89,7 @@ function Practice.cast(s,visible,distance,law,on_success)
     end
     if result==success then
         local energy=(law.draw_watts or law.watts)*law.duration_s
-        if not Practice.take(s.life,"charge",energy) then result="no_charge"
+        if not Practice.take(supply or s.life,"charge",energy) then result="no_charge"
         else
             if on_success then on_success(s,law) else
                 local sample=s.priority and s.priority.sample
@@ -95,7 +102,7 @@ function Practice.cast(s,visible,distance,law,on_success)
     for i, item in ipairs(selected) do record[i] = item.class .. "=" .. item.value end
     local note=Practice.note(s,result,table.concat(record,","))
     note.tag=result==success and repeated and "confirmation" or "trial"
-    note.origin=law.origin or "bench"
+    note.origin=origin or law.origin or "bench"
     return result, 5
 end
 
