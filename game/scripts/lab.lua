@@ -11,6 +11,14 @@ function Lab.atmosphere(elevation)
     return pressure,boiling
 end
 
+function Lab.conditions(s)
+    local pressure,boil=Lab.atmosphere(s.world.elevation)
+    local change=FieldMagic.value(s,"pressure")
+    if change==0 then return pressure,boil end
+    pressure=pressure+change
+    return pressure,1730.63/(8.07131-math.log(pressure*7.5006168)/math.log(10))-233.426
+end
+
 function Lab.install(s)
     s.world.elevation=s.world.elevation or (75+World.stream(s.world.seed,107)(560))
     s.lab=s.lab or {setting=2,coolant={mass=1.15,energy=0,escaped=0}}
@@ -65,7 +73,7 @@ function Lab.ice(s)
 end
 
 function Lab.transfer(s,liquid_mass,wanted,temp,limit_s)
-    local _,boil=Lab.atmosphere(s.world.elevation)
+    local _,boil=Lab.conditions(s)
     local sensible=math.max(0,boil-temp)*liquid_mass*cp
     local need=sensible+wanted*latent
     local setting=s.lab.setting

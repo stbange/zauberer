@@ -41,6 +41,12 @@ local function fixed_landmarks(s)
         for i=1,3 do
             local x,z=Inkbench.marker(s,i);sites[#sites+1]={"ink_stone_"..i,x,z}
         end
+        if FieldMagic.state(s) then
+            local chapel=TowerArt.landmarks.chapel
+            if chapel then sites[#sites+1]={"field_chapel",chapel.x,chapel.z+2.65} end
+            local x,z=FieldMagic.habitat(s)
+            if x then sites[#sites+1]={"field_fox",x,z} end
+        end
         return sites
     end
     return rooms

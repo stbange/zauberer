@@ -5,7 +5,7 @@ function Trail.duration(s,axis,portion)
     local site=s.world.sites[axis]
     local metres=site.km*1000*portion
     local resistance=(1-site.influence[2]*.08)*(1+Atlas.load(s)*.045)
-    local seconds=math.floor(metres*resistance/Life.trail_speed(s.life))
+    local seconds=math.floor(metres*resistance/(Life.trail_speed(s.life)*FieldMagic.speed(s)))
     return s.manuscript.maps[axis] and math.floor(seconds*.90) or seconds
 end
 
@@ -40,7 +40,7 @@ function Trail.walk(s,axis,returning,stop,cross)
     if stop or (midpoint and returning) then danger=danger-site.baseline+1+math.floor(site.km/4) end
     local guarded=false
     if danger>=3 and (not f.coat or Sky.read(s.world,s.life.seconds).altitude < -6) then
-        guarded=Waypact.protect(s,axis,site.km*1000*portion,seconds)
+        guarded=Waypact.protect(s,axis,site.km*1000*portion,seconds) or FieldMagic.protect(s,"strain")
         if not guarded then Life.injure(s.life,"strain",43200) end
     end
     local destination=returning and "valley" or stop and "road" or "frontier"

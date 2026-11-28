@@ -6,7 +6,7 @@ You wake in the highest room of a cold tower. The hearth is out, the water is co
 
 ![Looking across the winter valley from the tower bedchamber](docs/screenshots/winter-sunrise.jpg)
 
-[Screenshot tour of the opening, workshop, village and realms](docs/screenshots.md) · [Magical effects and open design work](docs/magical-effects.md)
+[Screenshot tour](docs/screenshots.md) · [300 field workings](docs/expanded-magic.md) · [Original magical effects](docs/magical-effects.md)
 
 ## The first morning
 
@@ -19,6 +19,8 @@ Walk with **WASD** and inspect nearby objects with **E**. Look around with the m
 Once a ritual keeps the chamber warm, snow from the sill can thaw in the kitchen pot after the wood burns out. Wait at the shelf, read the ice and water masses and draw a 100 mL cup when enough has melted. [The thaw at the hearth](docs/hearth-thaw.jpg)
 
 Campaigns save on the device. Cold, thirst and hunger can kill the mage. A scalded hand can still cost you material at the still the next day. Clean linen helps steady it, and the brass vise can hold the flask while you pour. Death ends the campaign. From the tower window you can read the altitude of the sun, observe the moon or tend a specimen bed. The glassmaker’s pattern book describes the specimen press, the bellows and the lifting wheel. A summoning can keep an apparatus working while its terms hold.
+
+Open the **Field arts ledger** from the journal. Each school names two places to find its recipes. The tower folio and the winter bank hold the fire leaves. Sight workings can reach the stone fox, the glassmaker and the copyist. The ledger also holds weather rites, protective blessings, affection and instructions for flight. Open **Flight and servants** to give an order or control altitude. [Sorted catalogue and discovery sites](docs/expanded-magic.md)
 
 After proving a hearth ritual, you can use its tracing on the regulator. Set the cutoff, wind its chalk arms, bring firewood over the bridge and latch the insulated shutters before bed. The bedside record shows how long the room stayed warm, what the anchor drew and the temperature at sunrise.
 

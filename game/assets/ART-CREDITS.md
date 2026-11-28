@@ -35,3 +35,5 @@ The frontier sites and six realms include original glTF models, a surface atlas,
 The glasswright’s brass polarimeter, its crown, fish and sheaf, and the three in-game optical views have a separate attribution. [Divided glass](../packs/glasswright/assets/CREDITS.md)
 
 The credits for the six realms also cover their in-engine views. [Realm art](realms/visual/CREDITS.md) · [Realm audio](realms/audio/CREDITS.md)
+
+The field arts add original procedural models and effects for the quarry fox, commanded spirits, clockwork bodies, carpets, chalk boundaries, spell impacts and precipitation. The Zauberer contributors license these shapes, material colours and visual effects under CC BY 4.0. [Field effects artwork](../packs/field_magic/art.lua)

@@ -41,6 +41,10 @@ function RealmArt.ground(x,z)
     return current and surface(current,z-origin_z) or baseline
 end
 
+function RealmArt.fog()
+    return current and current.density+(current_level or 0)*.0015 or .003
+end
+
 local function bounds(x,z,w,d,yaw)
     local a=math.rad(yaw or 0)
     obstacles[#obstacles+1] = {x=x,z=z,w=w,d=d,c=math.cos(a),s=math.sin(a)}
@@ -197,7 +201,10 @@ function RealmArt.show(kind,axis,seed,level)
     if level==3 then
         for i,x in ipairs({-3.20,-2.43,2.51,3.29}) do
             local z=gz+.72+(i%2)*.33
-            waiting[i]=place("traveller_"..i,"traveller-"..i,stone,x,surface(current,z),z,(i-2)*-13)
+            local position=point(x,z)
+            position.yaw=(i-2)*-13
+            position.entity=place("traveller_"..i,"traveller-"..i,stone,x,position.y,z,position.yaw)
+            waiting[i]=position
         end
     end
     if kind=="frontier" then
@@ -243,6 +250,25 @@ function RealmArt.show(kind,axis,seed,level)
     return RealmArt.points
 end
 
+function RealmArt.people(s)
+    local people={}
+    if current_kind==s.field.kind and current_axis==s.field.axis and current_level==s.field.level then
+        for kin=1,4 do
+            local person=waiting[kin]
+            if person then people[kin]=person end
+        end
+    end
+    if s.field.companion and companion.y and companion.scene==RealmArt.points and companion.outside==s.outside
+        and companion.stair==(s.stair~=nil) then
+        people[s.world.kin]=companion
+    end
+    return people
+end
+
+function RealmArt.person_injured(person,fallen)
+    eng.scene.set_rot_deg(person.entity or person.id,fallen and 70 or 0,person.yaw,0)
+end
+
 -- Follow the mage's walked path so the companion passes through doorways and
 -- around the same obstacles. Each transition starts a new trail on its own floor.
 function RealmArt.guide(s,x,z,dt)
@@ -253,10 +279,11 @@ function RealmArt.guide(s,x,z,dt)
     end
     local kin=s.world.kin
     if waiting[kin] then
+        local person=waiting[kin].entity
         for i,id in ipairs(items) do
-            if id==waiting[kin] then table.remove(items,i);break end
+            if id==person then table.remove(items,i);break end
         end
-        despawn(waiting[kin]);waiting[kin]=nil
+        despawn(person);waiting[kin]=nil
     end
     local c=companion
     if not c.id then
@@ -297,11 +324,12 @@ function RealmArt.guide(s,x,z,dt)
     end
     c.scene,c.outside,c.stair=RealmArt.points,s.outside,s.stair~=nil
     local stair_y=s.stair and not f.won and Stair.floor(c.stair_angle)
-    local y=stair_y or current and RealmArt.ground(c.x,c.z) or (s.outside and TowerArt.ground(c.x,c.z) or 0)
+    c.y=stair_y or current and RealmArt.ground(c.x,c.z) or (s.outside and TowerArt.ground(c.x,c.z) or 0)
+    c.yaw=math.deg(math.atan2(x-c.x,z-c.z))
     local pocket=s.stair and not f.won and StairArt.pocket() or TowerArt.view_pocket(s)
     if c.pocket~=pocket then eng.scene.set_pocket(c.id,pocket);c.pocket=pocket end
-    eng.scene.set_pos(c.id,c.x,y,c.z)
-    eng.scene.set_rot_deg(c.id,0,math.deg(math.atan2(x-c.x,z-c.z)),0)
+    eng.scene.set_pos(c.id,c.x,c.y,c.z)
+    RealmArt.person_injured(c,FieldMagic.person(s,"traveller_"..kin).health==0)
 end
 
 function RealmArt.update(time)

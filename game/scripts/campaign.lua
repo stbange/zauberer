@@ -91,7 +91,9 @@ end
 function Campaign.spend(s, seconds, outside)
     if outside==nil then outside=s.outside end
     Life.spend(s.life,seconds,outside,function()
+        local magic=FieldMagic.before(s)
         local event=Workshop.before(s)
+        if magic then event=math.min(event or magic,magic) end
         return s.pulse and math.min(s.pulse.remaining,event or 60) or event
     end,function(dt)
         Practice.advance_heat(s,dt)
@@ -132,6 +134,11 @@ end
 function Campaign.act(s, action, value, limit)
     if s.life.dead then return "ended", 0 end
     if s.pending then return "busy",0 end
+    if s.outside and s.field.kind=="valley" and (action=="borrow" or action=="trade" or action=="woodlot") then
+        local p=FieldMagic.state(s)
+        local keeper=p and p.people.keeper
+        if keeper and keeper.health==0 then return "field_keeper_injured",0 end
+    end
     local b, stock, msg, seconds = s.life, s.stock, "not_ready", 0
     if action == "wood" then
         if Practice.take(stock, "wood", 1) then b.fuel=b.fuel+0.6; msg,seconds="wood_added",20 else msg="empty" end
@@ -246,7 +253,8 @@ function Campaign.act(s, action, value, limit)
             b.charge=b.charge-q; Life.heat(s.kettle,q); s.tools.anchor=true; msg,seconds="anchor_made",law.duration_s
         end
     elseif action == "injure" then
-        Life.injure(b,"scald",172800); msg,seconds="wrist",60
+        if FieldMagic.protect(s,"scald") then msg,seconds="field_ward_used",60
+        else Life.injure(b,"scald",172800); msg,seconds="wrist",60 end
     else
         msg,seconds=Inkbench.act(s,action,value)
         if not msg then msg,seconds=Waypact.act(s,action,value) end

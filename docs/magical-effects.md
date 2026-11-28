@@ -1,6 +1,6 @@
 # Magical effects in Zauberer
 
-The game ships 17 registered effects, including those in the Lamplighter and Glasswright packs. A campaign gives each exact effect one working procedure. Recipes and some of their disciplines vary with the seed. Range, target, timing and physical output distinguish related effects.
+The original catalogue has 17 registered effects, including those in the Lamplighter and Glasswright packs. The field ledger adds 300 workings across 15 schools. A campaign gives each exact effect one working procedure. Recipes and some of their disciplines vary with the seed. Range, target, timing and physical output distinguish related effects. [Field arts catalogue](expanded-magic.md)
 
 ## Playable effects
 
@@ -35,7 +35,7 @@ The registry and the two shipped content packs define the procedures. [Core laws
 
 ## Open design work
 
-The OpenSpec implementation checklist has no remaining named magical effect tasks. The design leaves room for these wider workings without defining individual recipes or their parameters. [Implementation checklist](../openspec/changes/establish-zauberer-campaign/tasks.md)
+The design also leaves room for wider household and realm workings. [Field arts design and remaining work](../openspec/changes/expand-field-magic/tasks.md)
 
 | Design item | Current scope |
 | --- | --- |
@@ -45,4 +45,4 @@ The OpenSpec implementation checklist has no remaining named magical effect task
 
 [Household and realm design](../openspec/changes/establish-zauberer-campaign/design.md#science-belongs-in-the-notebook)
 
-The stone fox is an example raised for the screenshot tour. Its interaction and effect remain unspecified.
+The quarry fox can wake, be examined and receive field impacts. **Animate a Stone Fox** binds a servant that can guard, scout and carry a load.

@@ -24,7 +24,7 @@ function Practice.target(s,point,blocked)
     local p=point or Practice.vessel
     local view=SpellView or default_lens
     local x=view.x or s.x
-    local y=view.y or (1.62+Practice.floor_height(s,s.x,s.z))
+    local y=view.y or (1.62+Practice.floor_height(s,s.x,s.z)+FieldMagic.height(s))
     local z=view.z or s.z
     local center_y=p.y+(p.height or 0)*.5
     local dx,dy,dz=p.x-x,center_y-y,p.z-z
@@ -91,12 +91,11 @@ function Practice.cast(s,visible,distance,law,on_success,supply,origin)
     local pulse
     if result==success then
         local draw=law.draw_watts or law.watts
-        local energy=draw*law.duration_s
+        local energy=law.energy_j or draw*law.duration_s
         if not Practice.take(supply or s.life,"charge",energy) then result="no_charge"
         else
             if on_success then
-                on_success(s,law)
-                s.discoveries[discovery]=true
+                if on_success(s,law)~=false then s.discoveries[discovery]=true end
             else
                 local sample=s.priority and s.priority.sample
                 local tile_draw=(not supply or supply==s.life) and draw or 0

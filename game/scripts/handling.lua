@@ -57,7 +57,7 @@ function Handling.perform(s,request)
             local m=s.lab.measure
             local msg,dt=apply(s,c)
             m.sequence=m.sequence+1;c.sequence=m.sequence;c.result=msg
-            c.glass_ml=m.ml;c.pan_g=m.at=="pan" and m.tare_g+m.ml or 0
+            c.glass_ml=m.ml;c.pan_g=m.at=="pan" and m.tare_g+m.ml-(m.offset_g or 0) or 0
             c.flask_g=math.floor(s.batch.water*1000+.5);c.pitcher_ml=math.floor(s.stock.water*1000+.5)
             m.ledger[#m.ledger+1]=c
             if #m.ledger>16 then table.remove(m.ledger,1) end

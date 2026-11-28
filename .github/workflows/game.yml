@@ -90,6 +90,7 @@ jobs:
           PY
           fi
           python3 tools/lua_units.py --report artifacts/lua-coverage.json
+          python3 tools/field_magic_catalogue.py --check
           lua5.1 tests/generation.lua 96 artifacts/generation.json
       - uses: actions/setup-node@v4
         if: runner.os == 'Linux'
@@ -99,7 +100,9 @@ jobs:
         if: runner.os == 'Linux'
         env:
           OPENSPEC_TELEMETRY: '0'
-        run: npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
+        run: |
+          npx --yes @fission-ai/openspec@2.2.0 validate establish-zauberer-campaign --strict
+          npx --yes @fission-ai/openspec@2.2.0 validate expand-field-magic --strict
       - name: Install loose-file distribution
         run: cmake --install build --config Release --prefix "${{ github.workspace }}/package"
       - name: Start the installed game and play the expedition and four vows
@@ -114,6 +117,7 @@ jobs:
                           '--witness-dir','campaign-records','--bench-save',str(Path('build','qa-bench'))],check=True)
           subprocess.run([sys.executable,'tests/test_content_pack.py','--game',str(game),
                           '--report','campaign-records/lamplighter.json'],check=True)
+          subprocess.run([sys.executable,'tests/test_field_magic.py','--game',str(game)],check=True)
           subprocess.run([sys.executable,'tests/handling_controls.py','--game',str(game),'--save','build/qa-bench',
                           '--report','campaign-records/handling.json'],check=True)
       - uses: actions/upload-artifact@v4
@@ -225,6 +229,7 @@ jobs:
           python3 tests/test_published.py --dist dist/zauberer
           python3 tools/playtest.py --web dist/zauberer --witness-dir campaign-records --bench-save build-web/qa-bench --bed-save build-web/qa-bed
           python3 tests/test_content_pack.py --web dist/zauberer --report campaign-records/lamplighter.json
+          python3 tests/test_field_magic.py --web dist/zauberer
           python3 tests/handling_controls.py --web dist/zauberer --save build-web/qa-bench --report campaign-records/handling.json
       - uses: actions/upload-artifact@v4
         with:

@@ -144,8 +144,13 @@ eng.asset.load_mesh=function(path)
     return original(path)
 end
 assert(not RealmArt.complete_stream(true) and job.invalid=='hell-arms' and not named('land').shape)
-local kin={field={kind='realm',companion=true},world={kin=3},life={},outside=true}
+local kin={field={kind='realm',axis='hell',level=3,companion=true},world={kin=3},life={},outside=true}
+assert(#RealmArt.people(kin)==4)
+local person=RealmArt.people(kin)[3]
+assert(person.x>152 and person.y < -18 and person.z < -188)
+RealmArt.person_injured(person,true)
 RealmArt.guide(kin,150,-188,.02);assert(not named('traveller_3') and not by_name.returning_traveller.shape)
+assert(RealmArt.people(kin)[3].id and not RealmArt.people(kin)[3].entity)
 eng.asset.load_mesh=original
 assert(RealmArt.complete_stream(true) and not RealmArt.transfer and not RealmArt.complete_stream(true))
 assert(named('land').shape:find('hell-circle-3',1,true) and by_name.returning_traveller.shape:find('traveller-3',1,true))

@@ -52,8 +52,9 @@ end
 function Atlas.site(s) return s.world.sites[s.field.axis] end
 function Atlas.load(s)
     local f=s.field
-    return f.packed_water+f.packed_food*.16+(f.open_cake or 0)+(f.coat and .8 or 0)+(f.logs or 0)*.6+
+    local load=f.packed_water+f.packed_food*.16+(f.open_cake or 0)+(f.coat and .8 or 0)+(f.logs or 0)*.6+
         (s.carrying_condenser and .62 or 0)+Packs.weight(s)+Scriptorium.weight(s)+Inkbench.weight(s)+Proof.weight(s)
+    return FieldMagic.load(s,load)
 end
 
 function Atlas.capacity(s)

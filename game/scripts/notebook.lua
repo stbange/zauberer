@@ -99,6 +99,7 @@ end
 
 function Notebook.reading(entry,t)
     if entry.passages then return Notebook.passages(entry.passages,t) end
+    if entry.kind:sub(1,6)=="field_" and entry.readings then return Notebook.passages(entry.readings,t) end
     if entry.kind:sub(1,4)=="ink_" then return InkUI.note(entry,t) end
     if entry.kind:sub(1,4)=="way_" then return WayUI.read(entry,t) end
     local value=entry.value

@@ -9,7 +9,7 @@ local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface, pot_ic
 local sunlight,parish_sun,solar_minute,insulated,parish_space
 local current_seed, last_fire, guild_seal
 local rule,jaw,shadow,rule_minute,rule_mark
-local scholar,register,chord,bridge,poise,last_desk,scribe_smoke
+local scholar,register,chord,bridge,poise,last_desk,scribe_smoke,glassmaker,glassmaker_down
 local scholar_models={"vigil-scholar","ashhand-scholar","ysbet-scholar","rival-scholar"}
 
 local flat = {roughness = 0.86, cast_shadow = true}
@@ -65,6 +65,7 @@ function TowerArt.reset()
     TowerArt.landmarks = {}
     current_seed,guild_seal = nil,nil
     scholar,register,chord,bridge,poise,last_desk=nil,nil,nil,nil,nil,nil
+    glassmaker,glassmaker_down=nil,nil
     rule,jaw,shadow,rule_minute,rule_mark=nil,nil,nil,nil,nil
     solar_minute,insulated=nil,nil
     alignment(0)
@@ -179,7 +180,7 @@ function TowerArt.reveal(seed,copyhouse,distance)
 
     local gx, gz = 3.4 + pick(10) * 0.11, -33.6 - pick(10) * 0.21
     building("glassmakers_workshop", "glassmakers-house", gx, gz, 0, 1, 4.65, 3.76)
-    outside("glassmaker", model("glassmaker"), flat, gx + 0.88, -8, gz + 2.46, -21)
+    glassmaker=outside("glassmaker", model("glassmaker"), flat, gx + 0.88, -8, gz + 2.46, -21)
     outside("glassmakers_priority_register",model("guild-notice"),flat,gx-1.46,-8,gz+2.18)
     if not chimney then
         chimney = eng.fx.spawn(eng, "smoke", gx + 1.30, -3.47, gz - 0.75, "winter_parish",
@@ -263,6 +264,13 @@ function TowerArt.reveal(seed,copyhouse,distance)
         custodian = landmark(gx + 0.88, -8, gz + 2.46), priority_board = landmark(gx-1.46,-8,gz+2.18), specimen = landmark(hx, -8, hz + 0.24),
         scriptorium=landmark(house.x-.24,-8,house.z-.24),moon_staff=landmark(mx,-8,mz),chapel = landmark(chapel_x, -8, chapel_z), village = landmark(0, -8, -33)}
     return TowerArt.landmarks
+end
+
+function TowerArt.keeper_injured(down)
+    if glassmaker and glassmaker_down~=down then
+        glassmaker_down=down
+        eng.scene.set_rot_deg(glassmaker,down and -84 or 0,-21,0)
+    end
 end
 
 function TowerArt.shadow_rule(s)
@@ -368,7 +376,7 @@ local room_props = {
     {3.36,.46,.34,.55}, {-2.67, -3.57, 0.63, 0.29}, {-1.18, -3.65, 0.40, 0.29}, {1.18, -3.65, 0.40, 0.29}
 }
 
-function TowerArt.walkable(x, z, is_outside, radius)
+function TowerArt.walkable(x, z, is_outside, radius, crosses_water)
     local margin = radius or 0.20
     if not is_outside then
         if math.abs(x) > 3.9 - margin or math.abs(z) > 3.84 - margin then return false end
@@ -379,7 +387,7 @@ function TowerArt.walkable(x, z, is_outside, radius)
     end
     if math.abs(x) > 48 or z < -70 or z > 15 then return false end
     if math.abs(x) < 4.52 + margin and math.abs(z) < 4.55 + margin then return false end
-    if z > -19.3 and z < -13.8 and math.abs(x+5) > 1.04-margin then return false end
+    if not crosses_water and z > -19.3 and z < -13.8 and math.abs(x+5) > 1.04-margin then return false end
     for _, p in ipairs(trunks) do
         if (x-p[1])^2 + (z-p[2])^2 < ((p.r or .16)+margin)^2 then return false end
     end

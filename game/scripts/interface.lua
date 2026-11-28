@@ -15,7 +15,7 @@ local function menu(id)
     elseif ui.run and ui.run.pending then id="working" end
     if id=="circle" and ui.mode~="glyphs" and ui.mode~="slate" and ui.mode~="working" then ui.circle_origin=ui.mode end
     if id=="spell" and ui.mode~="parts" and ui.mode~="reorder" and ui.mode~="working" then
-        ui.spell_origin=ui.mode;ui.cast_target=nil
+        ui.spell_origin=ui.mode;ui.cast_target=nil;ui.cast_variant=nil
     end
     if id=="inkbench" and (ui.mode=="walk" or ui.mode=="alchemy") then ui.ink_origin=ui.mode end
     if id=="vellum" and (ui.mode=="inkbench" or ui.mode=="ink_developer") then ui.vellum_origin=ui.mode end
@@ -71,12 +71,13 @@ local function act(name,value)
     local origin=ui.mode
     local message, seconds = Campaign.act(s,name,value,900)
     local journey=name=="parish_travel" and seconds>0
-    if journey then read_pose(s);ui.footsteps=0 end
+    if journey or s.x~=ui.x or s.z~=ui.z then read_pose(s);ui.footsteps=0 end
     local feedback=message
     if s.life.dead and (message=="ritual_ok" or message=="cast_ok") then
         feedback=nil
     elseif message=="ritual_ok" and s.pending then feedback="vigil_begun" end
     if feedback then notify(feedback) end
+    if message=="field_cast" and Sounds.magic_resonance then eng.audio.play(Sounds.magic_resonance) end
     local moved=s.field.kind~=was or s.field.level~=old_level
     if moved then set_region(s,s.field.kind==was and s.field.level<old_level) end
     if s.pending then
@@ -243,7 +244,7 @@ function menus.measure()
         local c=command
         options[#options+1]=button(fmt(Handling.label(c),c.amount or 0),function() act("handle",c) end)
     end
-    local mass=m.at=="pan" and m.tare_g+m.ml or 0
+    local mass=m.at=="pan" and m.tare_g+m.ml-(m.offset_g or 0) or 0
     return t("loc.measure"),fmt("measure.read",t("measure.at_"..m.at),m.ml,mass,m.stop_ml,s.stock.water*1000,s.batch.water*1000),options
 end
 
@@ -264,12 +265,13 @@ function menus.spell()
         end
     end
     local pack=Packs.by_id[ui.cast_target]
-    append(opts,pack and action(pack.id..".cast","do.cast") or action("cast"))
+    append(opts,pack and action(pack.id..".cast","do.cast",ui.cast_variant) or action("cast"))
     if #s.spell>0 then append(opts,button(t("do.undo"),function() table.remove(s.spell); commit() end)) end
     if #s.spell>1 then append(opts,link("reorder")) end
-    local visible,distance,reason
-    if pack then visible,distance,reason=pack.target(s) else visible,distance,reason=Practice.target(s) end
-    local reading=fmt(pack and pack.id..".range" or "spell.range",distance)
+    local visible,distance,reason,aim
+    if pack then visible,distance,reason,aim=pack.target(s,ui.cast_variant) else visible,distance,reason=Practice.target(s) end
+    local reading=pack and pack.read_range and pack.read_range(s,ui.cast_variant,distance,aim,fmt,t)
+        or fmt(pack and pack.id..".range" or "spell.range",distance)
     return t("loc.spell"),fmt("spell.body",seq_text(s),reading,t(reason or (visible and "visible" or "hidden"))),opts
 end
 
@@ -319,7 +321,7 @@ end
 
 function menus.thermal()
     local s=ui.run;local b=s.batch;local jacket=s.lab.coolant
-    local pressure,boil=Lab.atmosphere(s.world.elevation)
+    local pressure,boil=Lab.conditions(s)
     local readings={fmt("thermal.read",pressure,boil,b.second_temp or b.temp,b.energy/1000,b.wood*1000,
         Life.temperature(jacket),(jacket.mass-Life.liquid(jacket))*1000,b.spill*1000,t("lamp."..s.lab.setting))}
     append(readings,fmt("clamp.read",t(s.lab.clamped and "fitted" or "loose"),(b.hand_spill or 0)*1000))
@@ -583,7 +585,7 @@ function ui.camera()
         ObservatoryArt.look();return
     end
     local floor=Practice.floor_height(s,ui.x,ui.z)
-    eng.camera.set(ui.x,floor+1.62,ui.z,ui.pitch,ui.yaw,0,s and s.stair and StairArt.pocket() or TowerArt.view_pocket(s))
+    eng.camera.set(ui.x,floor+1.62+FieldMagic.height(s),ui.z,ui.pitch,ui.yaw,0,s and s.stair and StairArt.pocket() or TowerArt.view_pocket(s))
 end
 
 function ui.look(dx,dy)
@@ -608,9 +610,12 @@ local function account_move(s,ox,oz,previous_y,settle)
     if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
     s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
     local dy=Practice.floor_height(s,ui.x,ui.z)-previous_y
-    ui.footsteps=ui.footsteps+math.sqrt((ui.x-ox)^2+(ui.z-oz)^2+dy*dy)
+    local travelled=math.sqrt((ui.x-ox)^2+(ui.z-oz)^2+dy*dy)
+    FieldMagic.moved(s,travelled)
+    ui.footsteps=ui.footsteps+travelled
     if ui.footsteps>=1 or (settle and ui.footsteps>0) then
         Campaign.spend(s,ui.footsteps*(s.outside and 4 or 1))
+        if s.x~=ui.x or s.z~=ui.z then read_pose(s);ui.dirty=true end
         ui.distance_since_save=ui.distance_since_save+ui.footsteps
         ui.footsteps=0
         if s.life.dead then commit();menu("death")
@@ -652,7 +657,7 @@ function ui.update(dt)
         local p=s.pending
         Campaign.continue(s,900);ui.dirty=true
         if not s.pending then
-            if p.message=="parish_travel" then read_pose(s) end
+            if p.message=="parish_travel" or p.message=="field_cast" then read_pose(s) end
             if p.message~="ritual_ok" or not s.life.dead then
                 notify(p.message)
                 if p.message=="ritual_ok" and Sounds.magic_resonance then eng.audio.play(Sounds.magic_resonance) end
@@ -670,7 +675,7 @@ function ui.update(dt)
             ui.yaw=ui.yaw+turn*dt*75
             local tilt=(eng.input.pressed("look_up") and 1 or 0)-(eng.input.pressed("look_down") and 1 or 0)
             ui.pitch=math.max(-80,math.min(80,ui.pitch+tilt*15))
-            local speed=s and Life.trail_speed(s.life)*2 or 2.7
+            local speed=s and Life.trail_speed(s.life)*2*FieldMagic.speed(s) or 2.7
             local yaw,pitch,dx,dz=eng.camera.fps_steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
             ui.yaw,ui.pitch=yaw,pitch
             local ox,oz=ui.x,ui.z

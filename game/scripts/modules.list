@@ -47,4 +47,8 @@ scripts/map.lua
 packs/lamplighter/rules.lua
 packs/glasswright/rules.lua
 packs/glasswright/instrument.lua
+packs/field_magic/catalogue.lua
+packs/field_magic/effects.lua
+packs/field_magic/art.lua
+packs/field_magic/rules.lua
 scripts/interface.lua

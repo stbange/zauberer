@@ -14,9 +14,10 @@ local last_cam,played
 local noop=function()end
 Sounds={winter_wind=1,hearth_crackle=2,light_hearth=3,pour_water=4,glass_set_down=5,magic_resonance=6}
 eng={
-    asset={load_mesh=function()return 1 end,load_texture=function()return 1 end},
-    render={add_light=function()return 1 end,set_light=noop},
-    scene={spawn=function()return 1 end,despawn=noop,set_mesh=noop,set_pos=noop,set_rot_deg=noop,set_pocket=noop},
+    asset={load_mesh=function()return 1 end,load_texture=function()return 1 end,
+        box=function()return 1 end,sphere=function()return 1 end},
+    render={add_light=function()return 1 end,set_light=noop,set_retro=noop,set_sky_fx=noop},
+    scene={spawn=function()return 1 end,despawn=noop,set_mesh=noop,set_pos=noop,set_rot_deg=noop,set_pocket=noop,set_scale=noop},
     input={pressed=function(k)return pressed[k] end,down=function(k)return down[k] end,set_mouse_lock=noop},
     camera={set=function(...) last_cam={...} end,fps_steer=function(y,p) return y,p,delta_x,delta_z end},
     xr={set_mode=noop,is_active=function()return immersive end},
@@ -24,11 +25,11 @@ eng={
     audio={play=function(id) played=id end},math={range=function()return 2435 end},
     i18n={t=function(k)error("Untranslated label "..k)end}
 }
-TowerArt={scribe=noop,sight_chord=noop,shadow_rule=noop,sight_rule=noop,build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,shutters=noop,wood_stack=noop,guild_seal=noop,
+TowerArt={scribe=noop,sight_chord=noop,shadow_rule=noop,sight_rule=noop,build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,shutters=noop,wood_stack=noop,guild_seal=noop,keeper_injured=noop,
     ground=function()return -8 end,pocket=function()return 2 end,
     view_pocket=function(s)return s and s.outside and s.field.kind=="valley" and 2 or 0 end,
     walkable=function(x,z)return math.abs(x)<30 and math.abs(z)<80 end,
-    landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,z=-33},specimen={x=-16,z=-59},priority_board={x=-9,z=-33},moon_staff={x=-2,z=-62},scriptorium={x=22,z=-64}}}
+    landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,y=-8,z=-33},specimen={x=-16,z=-59},priority_board={x=-9,z=-33},moon_staff={x=-2,z=-62},scriptorium={x=22,z=-64}}}
 local function key(k) pressed[k]=true;update(.03);pressed[k]=nil end
 local function finish_time()
     while ui.run and ui.run.pending do
@@ -161,7 +162,7 @@ s.world.vow="rescue";mode("victory");ui.choose(1);ui.x=.15;ui.z=2;ui.yaw=0
 key("journal");assert(ui.mode=="journal");local page=ui.page
 for i=1,8 do Practice.note(s,"observation","a"..i) end
 ui.choose(1);assert(ui.page>page);ui.snapshot();ui.choose(2);assert(ui.page==page)
-ui.choose(2);assert(ui.notice==Words["msg.saved"])
+visible_label("do.save");assert(ui.notice==Words["msg.saved"])
 mode("bed");ui.choose(3);assert(ui.mode=="folio");ui.choose(-2)
 mode("walk");ui.look(50,100);assert(ui.pitch==-80);ui.look(-50,-200);assert(ui.pitch==80)
 local paused=s.life.seconds;key("look_down");assert(ui.pitch==65)
@@ -204,4 +205,23 @@ local vx,vz=tx-s.x,tz-s.z;local vy=Stair.floor(1.35)-Stair.floor(1)-1.2
 ui.blink(1,0,1.2,0,vx,vy,vz);ui.blink(2,0,1.2,0,vx,vy,vz)
 assert(math.abs(s.stair.angle-1.35)<.002)
 s.stair=nil;s.outside=false;s.life.hydration=.000001;blink(1,2.5);blink(2,2.5);assert(s.life.dead and ui.mode=="death")
+
+local field=Campaign.birth(783,"rescue","comfort",eng.save);ui.run=field;s=field
+immersive=false;SpellView=nil
+ui.x,ui.z,ui.yaw,ui.pitch=-6,-29.5,0,0;s.outside=true
+mode("folio");visible_label("field.clues");visible_label("field.school.fire");ui.choose(-2)
+mode("specimen");visible_label("field.clues");visible_label("field.school.fire");ui.choose(-2)
+mode("journal");visible_label("loc.field_journal");visible_label("field.school.fire")
+visible_label("do.nextpage");visible_label("do.prevpage");visible_label("field.effect.fireball")
+assert(ui.view().body:find("4%.",1,false));visible_label("loc.spell");assert(ui.cast_variant=="fireball")
+local law=FieldMagic.law(field,"fireball")
+for _,class in ipairs(law.order) do visible_label("class."..class);visible_label("part."..law[class]) end
+visible_label("do.cast");assert(FieldMagic.person(field,"keeper").health==68)
+mode("custodian");assert(ui.view().body:find("integrity 68",1,true))
+FieldMagic.apply(field,FieldMagic.entries.flying_carpet)
+mode("journal");visible_label("loc.field_journal");visible_label("loc.field_orders")
+visible_label("field.order.mount");visible_label("field.ascend");assert(FieldMagic.flying(field))
+visible_label("field.descend");visible_label("field.order.dismiss");assert(not FieldMagic.flying(field))
+mode("journal");visible_label("loc.field_journal");visible_label("loc.field_weather")
+assert(ui.view().body:find("Catchment 0.00 L",1,true))
 World.generate=original_generate

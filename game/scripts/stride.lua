@@ -9,7 +9,7 @@ function Stride.clear(s,x,z,angle)
         return a~=nil,a
     end
     if s and s.field and s.field.kind~="valley" then return RealmArt.walkable(x,z,radius) end
-    return TowerArt.walkable(x,z,s and s.outside or false,radius)
+    return TowerArt.walkable(x,z,s and s.outside or false,radius,s and FieldMagic.crosses_water(s))
 end
 
 local function floor_at(s,x,z)

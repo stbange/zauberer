@@ -140,7 +140,7 @@ local function interval(body, dt, burning, outside, magical)
     body.ritual_seconds=math.max(0,body.ritual_seconds-dt)
     if magical then body.charge=math.max(0,body.charge-magic_power*dt) end
     local conductance=Life.conductance(body)
-    local admitted=magic_power
+    local admitted=magic_power+(body.field_magic_coal or 0)
     local equilibrium=body.outdoor+(power*.82+admitted)/conductance
     body.room=equilibrium+(body.room-equilibrium)*math.exp(-conductance*dt/room_capacity)
     body.hearth_j=(body.hearth_j or 0)+admitted*dt
@@ -157,6 +157,7 @@ local function interval(body, dt, burning, outside, magical)
     if (body.shelter_seconds or 0)>0 then
         ambient=15;body.shelter_seconds=math.max(0,body.shelter_seconds-dt)
     end
+    ambient=ambient+(body.field_magic_warmth or 0)
     local cold = ambient < 3 and ((3 - ambient) / 12) or -0.9
     body.exposure = clamp(body.exposure + cold * dt / 25000, 0, 1)
     if body.injury > 0 and ambient > 6 and body.hydration > 0 then
