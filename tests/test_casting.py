@@ -44,8 +44,8 @@ class Controls:
                 const xr=virtualXR;
                 const tap=target=>{xr.pointToLabel(target);xr.tick(2);xr.select();xr.tick(2)};
                 xr.tick(2);
-                for(const direction of ["Next page","Previous page"]){
-                    while(!xr.showsLabel(label) && xr.showsLabel(direction))tap(direction);
+                for(const direction of ["Next panel","Previous panel"]){
+                    for(let n=0;n<64 && !xr.showsLabel(label) && xr.showsLabel(direction);n++)tap(direction);
                 }
                 tap(label);
             }""", label)
@@ -187,7 +187,7 @@ async def exercise(browser, dist, remote, save, mode, screenshots):
         if mode == "xr":
             await controls.select("Distilling apparatus")
             await page.evaluate("""() => {
-                virtualXR.tick(2);virtualXR.pointToLabel("Next page");virtualXR.tick(2);virtualXR.select();
+                virtualXR.tick(2);virtualXR.pointToLabel("Next panel");virtualXR.tick(2);virtualXR.select();
             }""")
             await controls.select("Read the still instruments")
             assert "Barometer" in (await state(page))["body"]

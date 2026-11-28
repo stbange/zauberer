@@ -26,7 +26,7 @@
   "web.frames_measure": "Measure frames",
   "web.frames_measuring": "Measuring…",
   "web.frames_download": "Save timings",
-  "web.prev": "Previous page", "web.next": "Next page", "web.page": "Page %d of %d",
+  "web.prev": "Previous panel", "web.next": "Next panel", "web.page": "Panel %d of %d",
   "web.back": "Back",
   "web.walk": "Walk",
   "web.controls": "Controls",

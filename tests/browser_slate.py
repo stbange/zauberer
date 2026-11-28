@@ -48,6 +48,7 @@ async def read_register(page, controls):
             await controls.inspect()
             return glyphs[1]
         await controls.select("Next page")
+        assert (await state(page))["body"] != book["body"], "The journal stayed on the same page"
 
 
 async def observation(page, controls, marks, png):
