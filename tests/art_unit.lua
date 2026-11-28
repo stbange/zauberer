@@ -104,6 +104,9 @@ for seed=1,cases do
     clear_path(-.5,-40,-.5,-56)
     clear_path(-.5,-56,marked.specimen.x,marked.specimen.z)
 end
+TowerArt.guild_seal(nil);assert(not named("guild_wax_seal") and named("glassmakers_priority_register"))
+TowerArt.guild_seal(0);local stamp=alive();TowerArt.guild_seal(0)
+assert(named("guild_wax_seal") and alive()==stamp)
 local village_count=alive()
 TowerArt.wood_stack(10);TowerArt.wood_stack(10)
 assert(alive()==village_count+10 and named("seasoned_billet_10"))

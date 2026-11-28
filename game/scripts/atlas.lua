@@ -77,6 +77,7 @@ function Atlas.advance(s,dt)
     for i,r in ipairs(s.opponents) do
         while s.life.seconds>=r.next do
             r.leg=r.leg+1;r.phase=r.leg%4
+            Priority.rival(s,r,r.phase,r.next)
             if r.phase==1 then r.claims=r.claims+1;r.debt=r.debt+1;Archive.claim(s,r.id,r.next)
             elseif r.phase==2 then r.supplies=math.max(0,r.supplies-1)
             elseif r.phase==3 then r.site=interests[r.goal][math.floor(r.leg/4)%2+1]
@@ -84,6 +85,7 @@ function Atlas.advance(s,dt)
             r.next=r.next+(i+2)*3600
         end
     end
+    Priority.advance(s)
     if f.wards>0 and f.wards<3 then
         if s.life.charge<20*dt then f.wards=0;f.ward_charge=0
         else s.life.charge=s.life.charge-20*dt;f.ward_charge=f.ward_charge+dt

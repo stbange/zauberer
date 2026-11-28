@@ -52,6 +52,13 @@ AI rival mages SHALL pursue identifiable goals using spent in-world time and tra
 - **WHEN** a rival purchases a manuscript during the player's expedition
 - **THEN** the seller can explain where it went and a viable route to the necessary knowledge remains.
 
+#### Scenario: The winter commission
+
+- **WHEN** the mage lodges two independent calorimeter trials at the village guild, using fresh water charges of 100 and 250 grams
+- **THEN** the clerk records the time after checking both measured energy transfers, and the first valid claimant can collect the single binder prize.
+- **WHEN** another mage obtains two measured trials using their supplies and reaches the guild first
+- **THEN** the register bears that mage's name and seal, and the player's later measurements are still admitted.
+
 #### Scenario: Time at the table
 
 - **WHEN** the player pauses in the journal, closes the game and later resumes

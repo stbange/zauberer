@@ -194,7 +194,7 @@ end
 function menus.bench()
     local s=ui.run
     return t("loc.bench"),fmt("bench.body",Life.temperature(s.kettle),s.life.charge/1000),
-        {link("spell"),link("alchemy"),link("circle"),link("plate"),link("folio"),action("cover"),action("charge"),action("use_distillate"),link("workshop"),link("measure")}
+        {link("spell"),link("alchemy"),link("circle"),link("plate"),link("folio"),action("cover"),action("charge"),action("use_distillate"),link("workshop"),link("measure"),link("calorimeter")}
 end
 
 function menus.measure()
@@ -343,7 +343,7 @@ function menus.specimen() return t("loc.specimen"),t("specimen.body"),{action("g
 function menus.custodian()
     local s=ui.run
     local body=t("village.keeper").."\n"..t("village.ledger").."\n"..fmt("archive.where_tool",Archive.source_label(s.world.archive.condenser,t))
-    body=body.."\n"..fmt("woodshed.read",Atlas.woodlot(s),s.field.logs or 0)
+    body=body.."\n"..fmt("woodshed.read",Atlas.woodlot(s),s.field.logs or 0).."\n"..t("priority.door")
     return t("person."..s.world.witness),body,{action("borrow"),link("register"),action("trade"),link("patternbook"),
         link("delegation"),link("chronicle"),ui.shelf_link("keeper"),action("return_loan"),action("woodlot")}
 end
@@ -408,12 +408,13 @@ function menus.death()
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
-    measure="bench",serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
+    calorimeter="bench",measure="bench",serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
     armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
     routes="specimen",scout_routes="routes",delegation="custodian",gate_signs="r_gate",travellers="r_gate",slate="circle",slate_socket="slate",
     reorder="spell",move_part="reorder",compare="journal"}
 
+Priority.attach(menus,ui,t,fmt,action)
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
 CircleUI.attach(menus,ui,t,fmt,link,action,button,menu)
 AtlasUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
@@ -552,7 +553,7 @@ function ui.update(dt)
     TowerArt.update(s and s.life.lit or false,ui.elapsed,s and math.min(1,s.life.pot.mass) or 0.25)
     if s and not s.life.dead and not region(s) then
         TowerArt.shutters(s.life.shutters);TowerArt.solar(s.world,s.life.seconds)
-        TowerArt.wood_stack(Atlas.woodlot(s))
+        TowerArt.wood_stack(Atlas.woodlot(s));TowerArt.guild_seal(s.priority.first)
     elseif s and not s.life.dead and s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds) end
     InstrumentArt.sync(s,ui.elapsed)
     RealmArt.guide(s,ui.x,ui.z,dt)

@@ -37,6 +37,7 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         for _,r in ipairs(s.opponents) do
             lines[#lines+1]=fmt("rival.read",t("rival."..r.id),t("rival.phase."..r.phase),t("frontier."..r.site),r.supplies,r.debt,r.claims).."\n"..fmt("archive.rival_goal",t("vow."..r.goal..".name"),r.research or 0)
         end
+        lines[#lines+1]=Priority.headline(s,t,fmt)
         return t("loc.chronicle"),table.concat(lines,"\n\n"),{}
     end
     function m.r_entry()

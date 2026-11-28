@@ -95,6 +95,8 @@ function Notebook.reading(entry,t)
     elseif entry.kind=="measure_charge" then return string.format(t("measure.note"),entry.tare,entry.measured,entry.received)
     elseif entry.kind=="serving_read" then
         return string.format(t("stand.record"),t("stand."..entry.by),entry.grams,t("stand."..value),entry.before*100,entry.after*100,entry.joules)
+    elseif entry.kind=="calorimeter_observed" then
+        return string.format(t("priority.measurement"),entry.grams,entry.initial,entry.final,entry.joules)
     elseif entry.kind=="archive_claim" then return string.format(t("archive.claim_note"),t("rival."..value))
     elseif entry.kind=="archive_rubbing" then return string.format(t("archive.copy_note"),Archive.source_label(value,t))
     elseif entry.kind=="chart_copied" then return t("charter."..value)

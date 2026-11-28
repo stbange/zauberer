@@ -39,7 +39,7 @@ end
 function Campaign.resume(store)
     local _,s=newest(store,true)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
-    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s);Packs.install(s) end
+    if s and not s.life.dead then Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s);Packs.install(s);Priority.install(s) end
     return s
 end
 
@@ -59,7 +59,7 @@ function Campaign.birth(seed, vow, price, store)
         kettle=Life.water(0.25, 20), rival_claim=false, loans=0}
     s.life.charge = 4320000 + 6000
     Workshop.install(s)
-    Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s);Packs.install(s)
+    Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s);Packs.install(s);Priority.install(s)
     return s
 end
 
@@ -88,7 +88,7 @@ function Campaign.spend(s, seconds)
         local dt = math.min(seconds, s.pulse.remaining)
         Life.heat(s.kettle, dt * s.pulse.watts)
         s.pulse.remaining = s.pulse.remaining - dt
-        if s.pulse.remaining <= 0 then s.pulse = nil end
+        if s.pulse.remaining <= 0 then Priority.observe(s,s.pulse,dt);s.pulse = nil end
     end
     Life.spend(s.life, seconds, s.outside, function() return Workshop.before(s) end,
         function(dt) Workshop.elapse(s,dt);Atlas.advance(s,dt);Packs.elapse(s,dt) end)
@@ -224,7 +224,8 @@ function Campaign.act(s, action, value, limit)
     elseif action == "injure" then
         Life.injure(b,"scald",172800); msg,seconds="wrist",60
     else
-        msg,seconds=Packs.act(s,action,value)
+        msg,seconds=Priority.act(s,action,value)
+        if not msg then msg,seconds=Packs.act(s,action,value) end
         if not msg then msg,seconds=Atlas.act(s,action,value) end
         if not msg then msg,seconds=Workshop.act(s,action,value) end
     end

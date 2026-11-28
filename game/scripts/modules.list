@@ -11,6 +11,7 @@ scripts/life.lua
 scripts/lab.lua
 scripts/handling.lua
 scripts/practice.lua
+scripts/priority.lua
 scripts/herbs.lua
 scripts/household.lua
 scripts/workshop.lua

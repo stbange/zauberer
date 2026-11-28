@@ -52,7 +52,10 @@ function Practice.cast(s,visible,distance,law,on_success)
         local energy=(law.draw_watts or law.watts)*law.duration_s
         if not Practice.take(s.life,"charge",energy) then result="no_charge"
         else
-            if on_success then on_success(s,law) else s.pulse={remaining=law.duration_s,watts=law.watts} end
+            if on_success then on_success(s,law) else
+                local sample=s.priority and s.priority.sample
+                s.pulse={remaining=law.duration_s,watts=law.watts,serial=sample and sample.serial}
+            end
             s.discoveries[discovery]=true
         end
     end

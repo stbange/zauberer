@@ -21,9 +21,9 @@ eng={
     audio={play=function(id) played=id end},math={range=function()return 2435 end},
     i18n={t=function(k)error("Untranslated label "..k)end}
 }
-TowerArt={build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,shutters=noop,wood_stack=noop,
+TowerArt={build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,shutters=noop,wood_stack=noop,guild_seal=noop,
     ground=function()return -8 end,walkable=function(x,z)return math.abs(x)<30 and math.abs(z)<80 end,
-    landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,z=-33},specimen={x=-16,z=-59}}}
+    landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,z=-33},specimen={x=-16,z=-59},priority_board={x=-9,z=-33}}}
 local function key(k) pressed[k]=true;update(.03);pressed[k]=nil end
 local function finish_time()
     while ui.run and ui.run.pending do

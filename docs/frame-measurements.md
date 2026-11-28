@@ -4,7 +4,7 @@ The reference desktop is an Intel Core i5-1135G7 with Iris Xe, driving a 1280 ×
 
 ## Seed 42
 
-A mage walked to the tower bench, bridge, village and winter bank, then travelled to each of the six frontier thresholds. Every reference starts from an ordinary campaign checkpoint with a saved camera. At 640 × 400 the bank had the most outdoor draw batches. The bank had 59 batches and 99 visible objects, the bridge had 24 and 47, and the village had 17 and 37. The populated tower had 25 and 30. The tower still took longer to shade.
+In the first benchmark build, `8010942`, a mage walked to the tower bench, bridge, village and winter bank, then travelled to each of the six frontier thresholds. Every reference starts from an ordinary campaign checkpoint with a saved camera. At 640 × 400 the bank had the most outdoor draw batches. The bank had 59 batches and 99 visible objects, the bridge had 24 and 47, and the village had 17 and 37. The populated tower had 25 and 30. The tower still took longer to shade.
 
 The native probe ran the game update, rendered the scene and native HUD, and swapped an SDL window through Mesa llvmpipe (LLVM 19.1.7). The table gives median and 95th-percentile frame time over 72 frames following 12 warm-up frames, with swap interval zero. The revised loose forward shader skips sources that emit zero light, fragments beyond the source radius and back-facing diffuse/specular evaluations.
 

@@ -118,6 +118,7 @@ jobs:
           python -m pip install 'Pillow>=10,<14'
           xvfb-run -a -s '-screen 0 960x600x24' python tests/handling_controls.py --game package/zauberer --save build/qa-bench --surface window --expect campaign-records/handling.json
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_views.py --game package/zauberer --save build/qa-bench --out visual-reference
+          xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_guild.py --game package/zauberer --save build/qa-bench --out visual-reference
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux' && always()
         with:
@@ -218,6 +219,11 @@ jobs:
         with:
           name: browser-captures
           path: artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zauberer-WebAssembly
+          path: dist/zauberer
+          include-hidden-files: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/zauberer

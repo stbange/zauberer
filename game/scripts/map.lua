@@ -21,7 +21,7 @@ function Survey.landmarks(s)
     end
     if s and s.outside then
         local sites={}
-        for _,id in ipairs({"entrance","bridge","custodian","specimen"}) do
+        for _,id in ipairs({"entrance","bridge","custodian","specimen","priority_board"}) do
             local p=TowerArt.landmarks[id]
             sites[#sites+1]={id,p.x,p.z}
         end

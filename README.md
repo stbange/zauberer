@@ -24,6 +24,8 @@ The kitchen stand has a graduated carafe and a covered crock. You can draw a cup
 
 The two window beds have independent shades. A rooted silverfrond from the winter bank lets you compare them. Split two fronds from one cutting between specimen drawers, preserve one with its discovered seal, and use their films on the workshop’s paired clay plates. Both plates start at five volts. The reading five minutes later tells you what the growing and storage conditions changed.
 
+The glassmakers offer a winter commission for the first verified measurement of a sight-working. Weigh fresh charges at the calorimetry bench, record how much each warmed and carry your notes to the board beside the village workshop. Other mages spend their own supplies on the same commission. A wax seal marks the winning entry, and the clerk issues exactly one stick of binder. Later researchers can still file their results. [The village register after filing](docs/winter-commission.jpg)
+
 ## Beyond the winter bank
 
 The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence. If another mage takes the register first, the keeper can sell a copy or direct you to the matching impression in the field. The 620 g condenser must fit in your satchel on the journey home.
@@ -62,6 +64,8 @@ python3 -m http.server 3000 --directory dist
 ```
 
 Open `http://localhost:3000/zauberer/`. The deployed game uses WebGL 2 and local browser storage. A compatible headset browser can request an immersive WebXR session.
+
+The main workflow also provides a **Zauberer-WebAssembly** download. Extract it, run `python3 -m http.server 8000` in the folder containing `index.html`, and open `http://localhost:8000/`. The archive includes the same loose scripts, models, sounds and WebAssembly game used by Pages. [Main-branch builds and downloads](https://github.com/stbange/zauberer/actions/workflows/game.yml?query=branch%3Amain)
 
 ## Change the game
 

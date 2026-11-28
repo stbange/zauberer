@@ -131,6 +131,29 @@ def hand_care(binary, web, seed, profile, witness_dir):
     print(f"Scald persisted after sleep and restart · {result['recovery_hours']} h left · 180/190/200 g recovered.", flush=True)
 
 
+def winter_commission(binary, web, seed, profile, witness_dir):
+    fixture = field_fixture("priority_journey.lua")
+    def run(leg, source):
+        trial = profile / ("priority-" + leg)
+        shutil.copytree(source, trial / "saves")
+        script = trial / "commission.lua"
+        script.write_text(f'priority_leg="{leg}"\n' + fixture, encoding="utf-8")
+        run_script(binary, web, seed, script, trial, "6500")
+        return trial / "saves"
+    partial = run("small", profile / "saves")
+    outcomes = {leg: saved_record(run(leg, partial), "guild_entry") for leg in ("early", "late")}
+    early, late = outcomes["early"], outcomes["late"]
+    assert early["id"] == late["id"] and early["binder"] == 1 and late["binder"] == 0
+    assert early["first"] == 0 and late["first"] == late["opponent"] and late["rival_trials"] == 2
+    assert early["rival_binder"] == 0 and late["rival_binder"] == 1
+    assert early["filed"] < late["first_second"] < late["filed"]
+    for outcome in outcomes.values():
+        assert outcome["small_j"] == outcome["large_j"] == 1000 and outcome["read_sheets"]
+    if witness_dir:
+        (witness_dir / f"priority-{seed}.json").write_text(json.dumps(outcomes, indent=2, sort_keys=True) + "\n")
+    print("Winter commission · two 1,000 J readings · first filer received the single binder award.", flush=True)
+
+
 def kitchen_trial(binary, web, seed, profile, witness_dir):
     preparation = profile / "kitchen"
     shutil.copytree(profile / "saves", preparation / "saves")
@@ -231,6 +254,8 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             scout_road(binary, web, seed, profile, witness_dir)
             winter_garden(binary, web, seed, profile, witness_dir)
             kitchen_trial(binary, web, seed, profile, witness_dir)
+        if mode == "bench":
+            winter_commission(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

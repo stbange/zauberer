@@ -8,7 +8,7 @@ local flames, flame_frame = {}, 1
 local outdoors, trees, buildings, trunks = {}, {}, {}, {}
 local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface
 local sunlight,solar_minute,insulated
-local current_seed, last_fire
+local current_seed, last_fire, guild_seal
 
 local flat = {roughness = 0.86, cast_shadow = true}
 local glass = {color = {0.68, 0.86, 0.86, 0.34}, roughness = 0.11, cast_shadow = false}
@@ -50,7 +50,7 @@ function TowerArt.reset()
     for _, id in ipairs(outdoors) do eng.scene.despawn(id) end
     outdoors, trees, buildings, trunks = {}, {}, {}, {}
     TowerArt.landmarks = {}
-    current_seed = nil
+    current_seed,guild_seal = nil,nil
     solar_minute,insulated=nil,nil
     alignment(0)
     if chimney then eng.particles.set_rate(chimney, 0) end
@@ -149,6 +149,7 @@ function TowerArt.reveal(seed)
     local gx, gz = 3.4 + pick(10) * 0.11, -33.6 - pick(10) * 0.21
     building("glassmakers_workshop", "glassmakers-house", gx, gz, 0, 1, 4.65, 3.76)
     outside("glassmaker", model("glassmaker"), flat, gx + 0.88, -8, gz + 2.46, -21)
+    outside("glassmakers_priority_register",model("guild-notice"),flat,gx-1.46,-8,gz+2.18)
     if not chimney then
         chimney = eng.fx.spawn(eng, "smoke", gx + 1.30, -3.47, gz - 0.75, "world",
             {rate = 0, dir = {0.29, 1, -0.14}, speed = 0.79, spread = 0.18, life = 2.62,
@@ -194,9 +195,15 @@ function TowerArt.reveal(seed)
             (i - 6) * 4.25 + pick(4) * 0.19, -8, z, pick(20) - 10)
     end
     TowerArt.landmarks = {entrance = landmark(0, -8, 5.9), bridge = landmark(-5, -7.67, -16.5),
-        custodian = landmark(gx + 0.88, -8, gz + 2.46), specimen = landmark(hx, -8, hz + 0.24),
+        custodian = landmark(gx + 0.88, -8, gz + 2.46), priority_board = landmark(gx-1.46,-8,gz+2.18), specimen = landmark(hx, -8, hz + 0.24),
         chapel = landmark(chapel_x, -8, chapel_z), village = landmark(0, -8, -33)}
     return TowerArt.landmarks
+end
+
+function TowerArt.guild_seal(first)
+    local p=TowerArt.landmarks.priority_board
+    if not p or first==nil or guild_seal then return end
+    guild_seal=outside("guild_wax_seal",model("guild-seal"),flat,p.x+.23,-6.82,p.z+.083)
 end
 
 function TowerArt.wood_stack(count)
