@@ -19,7 +19,8 @@ void za_sight_reset(void) {
 static void flat_lens(eng_runtime_t *rt) {
     int width, height;
     const eng_platform_t *platform = eng_runtime_platform(rt);
-    if (eng_platform_is_headless(platform)) eng_platform_get_pixel_size(platform, &width, &height);
+    // A hidden SDL window can retain its previous pixel size until the display processes a resize.
+    if (eng_platform_is_headless(platform)) eng_platform_get_size(platform, &width, &height);
     else eng_renderer_get_size(eng_runtime_renderer(rt), &width, &height);
     const eng_camera_t *camera = eng_runtime_camera(rt);
     if (width <= 0 || height <= 0) return;
