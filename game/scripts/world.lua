@@ -53,6 +53,10 @@ function World.physical(effect)
         d.lumens=quantity(effect,"lumens",1000,"kilolumens",1000000)/1000
         d.colour_k=quantity(effect,"colour_k",1,"colour_mk",.001)
     else d.watts=quantity(effect,"watts",1000,"power_kw",1000000)/1000 end
+    if effect.family=="resonance" then
+        d.frequency_millihertz=quantity(effect,"frequency_hz",1000,"frequency_millihertz",1)
+        assert(d.frequency_millihertz>0,"Invalid resonance frequency")
+    end
     if effect.family=="track" then
         d.turn_us=quantity(effect,"turn_s",1000000,"turn_ms",1000)
         assert(d.turn_us>0 and (effect.sense=="west" or effect.sense=="east"),"Invalid tracking motion")
@@ -70,6 +74,7 @@ function World.signature(effect)
     for _,value in ipairs({d.reach_mm,d.onset_s*1000,d.duration_s*1000,(d.lumens or d.watts)*1000,d.colour_k or 0}) do
         key[#key+1]=string.format("%.0f",value)
     end
+    if d.frequency_millihertz then key[#key+1]=string.format("%.0f",d.frequency_millihertz) end
     if d.turn_us then
         key[#key+1]=string.format("%.0f",d.turn_us);key[#key+1]=effect.sense
     end
@@ -112,6 +117,6 @@ function World.generate(seed, vow, price)
         witness=history(8), faction=history(8), rival=history(4), scenery=history(1000000),
         laws=laws, distance={village=42, bank=76}, axes={heaven=0, order=0, magic=0}}
     CraftCatalog.extend(world);Packs.extend(world)
-    Atlas.generate(world);Archive.generate(world)
+    Atlas.generate(world);Archive.generate(world);Scriptorium.extend(world)
     return world
 end

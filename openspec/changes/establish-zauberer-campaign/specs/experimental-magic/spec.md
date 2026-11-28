@@ -94,3 +94,10 @@ The player SHALL assemble, inspect, operate and repair mundane and enchanted com
 
 - **WHEN** the player fits a rune actuator to a bellows linkage and engages it
 - **THEN** the bellows produce the same airflow as an equivalent hand stroke. Breaking the link interrupts the flow. Repair restores it.
+
+#### Scenario: A sympathetic bell across the parish
+
+- **WHEN** the mage varies the speaking length or tension of a borrowed monochord, plucks the wire and sounds it alongside its reference pipe
+- **THEN** the simulated fundamental is proportional to the square root of tension divided by linear density and inversely proportional to twice the speaking length. The two sounds mix into audible beats with the frequency difference recorded in the notebook.
+- **AND** striking a correctly tuned and marked bridge within range delivers one finite powered pulse to the distant bell and only an occupied copying house can send back an answer.
+- **AND** restoring a checkpoint between delivery and the response preserves both counts, the reference frequency and the instrument’s physical location.

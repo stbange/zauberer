@@ -118,13 +118,18 @@ static int test_runtime(const char *root, const char *repo) {
     return 0;
 }
 
-int za_mix_package_wind(const char *game_dir, const char *destination);
+int za_mix_package_audio(const char *game_dir, const char *destination, const char *const *paths, int count);
 
 int za_profile_scene(char **args);
 
 int main(int argc, char **argv) {
     if (argc==8 && strcmp(argv[1],"--measure-frames")==0) return za_profile_scene(argv+2);
-    if (argc==4 && strcmp(argv[1],"--mix-package-wind")==0) return za_mix_package_wind(argv[2],argv[3]);
+    if (argc==4 && strcmp(argv[1],"--mix-package-wind")==0) {
+        const char *wind = "assets/audio/winter_wind.wav";
+        return za_mix_package_audio(argv[2],argv[3],&wind,1);
+    }
+    if (argc>=5 && strcmp(argv[1],"--mix-package-audio")==0)
+        return za_mix_package_audio(argv[2],argv[3],(const char *const *)(argv+4),argc-4);
     CHECK(argc==3);
     SDL_Time now;
     CHECK(SDL_GetCurrentTime(&now));

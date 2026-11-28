@@ -105,6 +105,10 @@ for seed=1,cases do
     clear_path(-.5,-40,-.5,-56)
     clear_path(-.5,-56,marked.specimen.x,marked.specimen.z)
     clear_path(-.5,-56,marked.moon_staff.x,marked.moon_staff.z+1.15)
+    local h=Scriptorium.site(seed)
+    clear_path(-.5,-56,-.5,-59.8);clear_path(-.5,-59.8,h.x,-59.8);clear_path(h.x,-59.8,h.x,h.z+.63)
+    assert(not TowerArt.walkable(h.x+2.27,h.z,true) and not TowerArt.walkable(h.x,h.z-2.02,true))
+    assert(not TowerArt.walkable(h.x-.24,h.z-.75,true) and TowerArt.walkable(h.x,h.z+2.02,true))
 end
 TowerArt.guild_seal(nil);assert(not named("guild_wax_seal") and named("glassmakers_priority_register"))
 TowerArt.guild_seal(0);local stamp=alive();TowerArt.guild_seal(0)
@@ -122,6 +126,18 @@ TowerArt.shutters(false);TowerArt.solar(orbital,21600);assert(named("west_froste
 for _,light in pairs(lights) do if light.pos and math.abs(light.pos[1]-.05)<.01 then assert(light.color[1]>dim*8) end end
 local mage=Campaign.birth(52,"research","comfort",{read=function()end})
 mage.world.orbit={epoch=355,latitude=50,moon_day=14};mage.life.seconds=17*3600
+mage.world.copyhouse=Scriptorium.site(cases);local h=mage.world.copyhouse;mage.life.seconds=0
+TowerArt.scribe(mage);TowerArt.scribe(mage)
+local resident=named("resident_copyist");local lute=named("portable_monochord");local peg=named("monochord_moving_bridge")
+assert(resident.y> -8 and lute.y> -8 and named("travelling_original").y< -90)
+mage.manuscript.owner=mage.opponents[1].id;TowerArt.scribe(mage);assert(named("travelling_original").y> -8)
+mage.scriptorium.where="pack";mage.life.seconds=7*3600;TowerArt.scribe(mage)
+assert(lute.y< -90 and resident.y< -90 and named("travelling_original").y< -90)
+mage.scriptorium.where="bench";mage.scriptorium.length=240;TowerArt.scribe(mage)
+assert(lute.x==0 and math.abs(peg.x-lute.x+.034)<1e-7)
+local initial=named("monochord_counterweight").z;mage.scriptorium.lever=3;TowerArt.scribe(mage)
+assert(math.abs(named("monochord_counterweight").z-initial-.04)<1e-7)
+TowerArt.sight_chord();mage.life.seconds=17*3600
 TowerArt.shadow_rule(mage);TowerArt.shadow_rule(mage);TowerArt.sight_rule(mage)
 local cast=named("lunar_cast_shadow");local rule=named("rotating_shadow_rule");local jaw=named("sliding_rule_marker")
 local v=Sky.moon(mage.world,mage.life.seconds);assert(math.abs(cast.scale[3]-v.shadow)<1e-7 and jaw.y==-8)
@@ -138,7 +154,9 @@ local wet_radius=water.scale[1]
 assert(wet_radius>.16)
 TowerArt.draw()
 assert(#sprites==62 and sprites[3][2]==-8)
-for _,emitter in pairs(emitters) do assert(emitter.rate>0) end
+for _,emitter in pairs(emitters) do
+    if emitter.pos and emitter.pos[2]==-4.12 then assert(emitter.rate==0) else assert(emitter.rate>0) end
+end
 TowerArt.update(true,2,2)
 assert(water.scale[1]>=wet_radius)
 TowerArt.reset()

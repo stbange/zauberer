@@ -32,6 +32,8 @@ The painted lunar volvelle gives the Moon’s phase, bearing and next rise and s
 
 The glassmakers offer a winter commission for the first verified measurement of a sight-working. Weigh fresh charges at the calorimetry bench, record how much each warmed and carry your notes to the board beside the village workshop. Other mages spend their own supplies on the same commission. A wax seal marks the winning entry, and the clerk issues exactly one stick of binder. Later researchers can still file their results. [The village register after filing](docs/winter-commission.jpg)
 
+Follow the footprints beyond the winter bank to a rival’s copying house. A witnessed calorimetry reading buys the scholar’s bell-working notes. Leave a stick of binder as a pledge, carry the monochord back to the tower and compare its string against the reference pipe. A correctly marked bridge can ring the copying-house bell from home. The scholar can answer while at the desk. [The scholar, the empty desk and the instrument](docs/copying-house.jpg)
+
 ## Beyond the winter bank
 
 The parish register at the glassmaker’s names a witness to your vow. Pack food and water, follow the road past the bridge and find the six routes at the winter bank. The survey map shows your heading, the local paths and measured distances. At each frontier, inspect the ground and its instruments before attempting the crossing. Three other mages pursue their own work. Their loans, journeys and claims appear in the tower correspondence. If another mage takes the register first, the keeper can sell a copy or direct you to the matching impression in the field. The 620 g condenser must fit in your satchel on the journey home.

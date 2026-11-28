@@ -10,6 +10,8 @@ local flame, smoke, sparks, chimney, hearth_light, daylight, pot_surface
 local sunlight,solar_minute,insulated
 local current_seed, last_fire, guild_seal
 local rule,jaw,shadow,rule_minute,rule_mark
+local scholar,register,chord,bridge,poise,last_desk,scribe_smoke
+local scholar_models={"vigil-scholar","ashhand-scholar","ysbet-scholar","rival-scholar"}
 
 local flat = {roughness = 0.86, cast_shadow = true}
 local glass = {color = {0.68, 0.86, 0.86, 0.34}, roughness = 0.11, cast_shadow = false}
@@ -52,10 +54,12 @@ function TowerArt.reset()
     outdoors, trees, buildings, trunks = {}, {}, {}, {}
     TowerArt.landmarks = {}
     current_seed,guild_seal = nil,nil
+    scholar,register,chord,bridge,poise,last_desk=nil,nil,nil,nil,nil,nil
     rule,jaw,shadow,rule_minute,rule_mark=nil,nil,nil,nil,nil
     solar_minute,insulated=nil,nil
     alignment(0)
     if chimney then eng.particles.set_rate(chimney, 0) end
+    if scribe_smoke then eng.particles.set_rate(scribe_smoke,0) end
     eng.render.set_light(daylight, {color = {0.48, 0.73, 1.06}})
     TowerArt.update(false, 0, 0)
 end
@@ -132,7 +136,7 @@ local function building(name, shape, x, z, angle, scale, width, depth)
         d = depth * scale * 0.5, c = math.cos(a), s = math.sin(a)}
 end
 
-function TowerArt.reveal(seed)
+function TowerArt.reveal(seed,copyhouse)
     if current_seed == seed then return TowerArt.landmarks end
     if current_seed then TowerArt.reset() end
     current_seed,insulated=seed,false
@@ -173,6 +177,33 @@ function TowerArt.reveal(seed)
     local hx, hz = -4.4 - pick(12) * 0.16, -58.1 - pick(9) * 0.21
     outside("field_specimen", model("specimen-shrine"), flat, hx, -8, hz)
 
+    local house=copyhouse or Scriptorium.site(seed)
+    outside("rivals_copying_house",model("copying-house"),flat,house.x,-8,house.z)
+    local function footprints(x,z,xx,zz)
+        local dx,dz=xx-x,zz-z;local distance=math.sqrt(dx*dx+dz*dz)
+        local count=math.max(1,math.floor(distance/4+.5))
+        for i=1,count do
+            local t=(i-.5)/count
+            local track=outside("copyists_winter_steps",model("copyist-footprints"),flat,x+t*dx,-8,z+t*dz,
+                math.deg(math.atan2(dx,dz)))
+            eng.scene.set_scale(track,1,1,distance/(4*count))
+        end
+    end
+    footprints(-.5,-59.8,house.x,-59.8);footprints(house.x,-59.8,house.x,house.z+2.12)
+    if not scribe_smoke then
+        scribe_smoke=eng.fx.spawn(eng,"smoke",house.x+1.44,-4.12,house.z-1.30,"world",
+            {rate=0,dir={.18,1,.04},speed=.66,life=2.8,spread=.17,size_start=.10,size_end=.38})
+    else eng.particles.set_pos(scribe_smoke,house.x+1.44,-4.12,house.z-1.30) end
+    local function wall(x,z,w,d)
+        buildings[#buildings+1]={x=house.x+x,z=house.z+z,w=w*.5,d=d*.5,c=1,s=0}
+    end
+    wall(-2.27,0,.16,4.10);wall(2.27,0,.16,4.10);wall(0,-2.02,4.66,.18)
+    wall(-1.65,2.02,1.32,.18);wall(1.65,2.02,1.32,.18);wall(-.24,-.75,1.72,.82)
+    scholar=outside("resident_copyist",model("rival-scholar"),flat,house.x+1,-108,house.z-1,-18)
+    register=outside("travelling_original",model("loaned-register"),flat,house.x,-108,house.z)
+    chord=outside("portable_monochord",model("portable-monochord"),flat,house.x,-108,house.z)
+    bridge=outside("monochord_moving_bridge",model("monochord-bridge"),flat,house.x,-108,house.z)
+    poise=outside("monochord_counterweight",model("monochord-poise"),flat,house.x,-108,house.z)
     local mx,mz=hx+4.8,hz-1.4
     outside("lunar_staff",model("lunar-staff"),flat,mx,-8,mz)
     rule=outside("rotating_shadow_rule",model("shadow-rule"),flat,mx,-8,mz)
@@ -204,7 +235,7 @@ function TowerArt.reveal(seed)
     end
     TowerArt.landmarks = {entrance = landmark(0, -8, 5.9), bridge = landmark(-5, -7.67, -16.5),
         custodian = landmark(gx + 0.88, -8, gz + 2.46), priority_board = landmark(gx-1.46,-8,gz+2.18), specimen = landmark(hx, -8, hz + 0.24),
-        moon_staff=landmark(mx,-8,mz),chapel = landmark(chapel_x, -8, chapel_z), village = landmark(0, -8, -33)}
+        scriptorium=landmark(house.x-.24,-8,house.z-.24),moon_staff=landmark(mx,-8,mz),chapel = landmark(chapel_x, -8, chapel_z), village = landmark(0, -8, -33)}
     return TowerArt.landmarks
 end
 
@@ -235,6 +266,31 @@ function TowerArt.sight_rule(s)
     local a=math.rad(moon.az);local dx,dz=-math.sin(a),math.cos(a)
     local tx,tz=p.x+dx*mark/100,p.z+dz*mark/100
     eng.camera.look_at(tx+dz*.47,p.y+.72,tz-dx*.47,tx,p.y+.041,tz)
+end
+
+local chord_x,chord_y,chord_z=Scriptorium.bench.x,Scriptorium.bench.y,Scriptorium.bench.z
+function TowerArt.scribe(s)
+    if not scholar then return end
+    local c=s.scriptorium
+    local home,owner=Scriptorium.resident(s)
+    local book=Scriptorium.original(s)
+    if last_desk and home==last_desk.home and book==last_desk.book and c.where==last_desk.where
+        and c.length==last_desk.length and c.lever==last_desk.lever then return end
+    if not last_desk then eng.scene.set_mesh(scholar,model(scholar_models[owner.id]),flat) end
+    eng.particles.set_rate(scribe_smoke,home and 3 or 0)
+    last_desk={home=home,book=book,where=c.where,length=c.length,lever=c.lever}
+    local p=s.world.copyhouse
+    eng.scene.set_pos(scholar,p.x+1.03,home and -7.94 or -108,p.z-1.03)
+    eng.scene.set_pos(register,p.x-.35,book and -7.09 or -108,p.z-.84)
+    local x,y,z=p.x+.14,-7.09,p.z-.57
+    if c.where=="pack" then y=-108
+    elseif c.where=="bench" then x,y,z=chord_x,chord_y,chord_z end
+    eng.scene.set_pos(chord,x,y,z);eng.scene.set_pos(bridge,x-.274+c.length/1000,y,z)
+    eng.scene.set_pos(poise,x+.272,y+.061,z+.044+.020*c.lever)
+end
+
+function TowerArt.sight_chord()
+    eng.camera.look_at(chord_x+.005,chord_y+.33,chord_z+.55,chord_x,chord_y+.085,chord_z)
 end
 
 function TowerArt.guild_seal(first)

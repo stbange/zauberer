@@ -55,7 +55,7 @@ function WorkshopUI.attach(m,ui,t,fmt,link,action,button,menu,act,commit)
         return t("loc.plates"),text,{action("plate_pick"),action("drawer"),action("coat_plate"),action("test_plates")}
     end
     function m.workshop()
-        return t("loc.workshop"),t("workshop.read"),{link("fabricate"),link("tools"),link("herbarium"),link("summon"),link("controller")}
+        return t("loc.workshop"),t("workshop.read"),{link("fabricate"),link("tools"),link("herbarium"),link("summon"),link("controller"),link("monochord")}
     end
     function m.fabricate()
         local w=ui.run.works

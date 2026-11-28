@@ -141,6 +141,29 @@ def fresh_bench(binary, web, seed, root):
     return starting / "saves"
 
 
+def copyist_visit(binary, web, seed, profile, witness_dir, images=False):
+    results = {}
+    for world in (seed, 51):
+        trial = profile/f"copyist-{world}"
+        source = profile/"saves" if world == seed else fresh_bench(binary, web, world, profile)
+        shutil.copytree(source, trial/"saves")
+        script = trial/"copyhouse.lua"
+        script.write_text('priority_leg="small"\n'+field_fixture("priority_journey.lua"), encoding="utf-8")
+        run_script(binary, web, world, script, trial, "2000")
+        for leg in ("borrow", "tune", "reply"):
+            script.write_text(f'scribe_leg="{leg}"\nscribe_images={str(images).lower()}\n' +
+                              field_fixture("scriptorium_journey.lua"), encoding="utf-8")
+            run_script(binary, web, world, script, trial, "14000")
+        result = saved_record(trial/"saves", "copyist_outcome")
+        results[result["bank"]] = result
+    assert set(results) == {"east","west"}
+    assert {row["art"] for row in results.values()} == {"rune","enchant"}
+    assert len({row["frequency_millihertz"] for row in results.values()}) == 1
+    if witness_dir:
+        (witness_dir/"copyist.json").write_text(json.dumps(results, indent=2, sort_keys=True)+"\n")
+    print("Copying house · two parishes · same tuned bell · two strikes and one occupied reply per parish", flush=True)
+
+
 def lunar_field(binary, web, profile, witness_dir):
     fixture = field_fixture("lunar_journey.lua")
     outcomes = {}
@@ -320,6 +343,7 @@ def exercise(binary, web, seed, mode, witness_dir, bench_save):
             winter_commission(binary, web, seed, profile, witness_dir)
             observatory_night(binary, web, seed, profile, witness_dir)
             lunar_field(binary, web, profile, witness_dir)
+            copyist_visit(binary, web, seed, profile, witness_dir)
         if mode == "bench" and bench_save:
             bench_save.mkdir(parents=True, exist_ok=True)
             for src in saves.glob("*.engb"):

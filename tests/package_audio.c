@@ -3,16 +3,18 @@
 #include <engine/engine.h>
 #include <stdio.h>
 
-int za_mix_package_wind(const char *game_dir, const char *destination) {
+int za_mix_package_audio(const char *game_dir, const char *destination, const char *const *paths, int count) {
     eng_vfs_t *vfs = eng_vfs_create();
     eng_audio_t *mixer = eng_audio_create(true);
     FILE *file = fopen(destination, "wb");
     int result = 1;
     if (!vfs || !mixer || !file || !eng_vfs_mount(vfs, game_dir, 0, false)) goto cleanup;
-    uint32_t clip = eng_audio_load_vfs(mixer, vfs, "assets/audio/winter_wind.wav");
-    if (!clip) goto cleanup;
-    eng_voice_desc_t voice = eng_voice_default_desc(clip);
-    if (!eng_audio_play(mixer, &voice)) goto cleanup;
+    for (int i = 0; i < count; i++) {
+        uint32_t clip = eng_audio_load_vfs(mixer, vfs, paths[i]);
+        if (!clip) goto cleanup;
+        eng_voice_desc_t voice = eng_voice_default_desc(clip);
+        if (!eng_audio_play(mixer, &voice)) goto cleanup;
+    }
     for (int block = 0; block < 48; block++) {
         float frames[1000 * 2];
         eng_audio_mix_frames(mixer, NULL, NULL, frames, 1000);

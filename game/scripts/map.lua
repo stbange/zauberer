@@ -21,7 +21,7 @@ function Survey.landmarks(s)
     end
     if s and s.outside then
         local sites={}
-        for _,id in ipairs({"entrance","bridge","custodian","specimen","priority_board","moon_staff"}) do
+        for _,id in ipairs({"entrance","bridge","custodian","specimen","priority_board","moon_staff","scriptorium"}) do
             local p=TowerArt.landmarks[id]
             sites[#sites+1]={id,p.x,p.z}
         end
@@ -41,8 +41,9 @@ function Survey.read(s,ui,t)
         local p=TowerArt.landmarks
 
         road={{0,5.9},{-6.6,5.9},{-6.6,-12.5},{-5,-13.7},{-5,-20.3},{.1,-24.4},
-            {.1,p.custodian.z+.8},{-.5,-40},{-.5,-56},{p.specimen.x,p.specimen.z}}
-        x0,x1,z0,z1=-17,16,-66,12
+            {.1,p.custodian.z+.8},{-.5,-40},{-.5,-56},{p.specimen.x,p.specimen.z},
+            {p.specimen.x,-59.8},{p.scriptorium.x+.24,-59.8},{p.scriptorium.x+.24,p.scriptorium.z+.9}}
+        x0,x1,z0,z1=math.min(-17,p.scriptorium.x-3),math.max(16,p.scriptorium.x+3),-69,12
     end
     local function position(x,z)
         return {x=math.max(0,math.min(1,(x-x0)/(x1-x0))),y=math.max(0,math.min(1,(z-z0)/(z1-z0)))}

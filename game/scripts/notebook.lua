@@ -95,6 +95,14 @@ function Notebook.reading(entry,t)
     elseif entry.kind=="measure_charge" then return string.format(t("measure.note"),entry.tare,entry.measured,entry.received)
     elseif entry.kind=="serving_read" then
         return string.format(t("stand.record"),t("stand."..entry.by),entry.grams,t("stand."..value),entry.before*100,entry.after*100,entry.joules)
+    elseif entry.kind=="scribe_exchanged" then
+        return string.format(t("scribe.exchange_note"),t("rival."..entry.person),entry.joules).."\n"..ScriptoriumUI.leaf(entry.law,t)
+    elseif entry.kind=="chord_heard" then
+        local text=string.format(t("chord.measure_note"),entry.length,entry.lever,entry.frequency)
+        if entry.beats then text=text.." · "..string.format(t("chord.beats"),entry.beats) end
+        return text
+    elseif entry.kind=="chord_answered" or entry.kind=="chord_quiet" then
+        return string.format(t("chord.return_note"),t("rival."..entry.person),entry.seconds/3600)
     elseif entry.kind=="moon_forecast" then
         return string.format(t("moon.crossings"),Lunar.table_time(entry.rise,t),Lunar.table_time(entry.set,t))
     elseif entry.kind=="moon_measured" then

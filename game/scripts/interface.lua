@@ -13,6 +13,7 @@ local function menu(id)
         ui.spell_origin=ui.mode;ui.cast_target=nil
     end
     if id=="register" and ui.mode~="working" then ui.register_origin=ui.mode end
+    if id=="monochord" and (ui.mode=="window" or ui.mode=="workshop") then ui.chord_origin=ui.mode end
     ui.mode, ui.focus, ui.page = id, 1, 1
     eng.input.set_mouse_lock(id == "walk")
 end
@@ -61,6 +62,7 @@ local function act(name,value)
         menu("working")
     end
     if message=="vow_kept" then menu("victory") end
+    ScriptoriumUI.sound(s,message)
     local sound = sound_for[message]
     if sound and Sounds[sound] then eng.audio.play(Sounds[sound]) end
     if seconds > 0 or name=="handle" or message=="terms_set" or message=="address_set" or message=="bed_picked" or message=="plate_selected" or message=="drawer_selected" then commit() end
@@ -156,7 +158,7 @@ function menus.oath()
             local seed=math.floor(eng.math.range(1,1000000000))
             ui.run=Campaign.birth(seed,ui.vow,ui.price,eng.save)
             ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
-            TowerArt.reveal(ui.run.world.scenery)
+            TowerArt.reveal(ui.run.world.scenery,ui.run.world.copyhouse)
             notify("vow"); commit(); menu("walk")
         end),link("case","do.reconsider")}
 end
@@ -166,7 +168,7 @@ function menus.window()
     local village=t("place."..s.world.village)
     return village,Notebook.history(s,t).."\n"..fmt("vow."..s.world.vow..".lead",village),
         {button(t("do.observe"),function() Practice.note(s,"observation",tostring(s.world.village)); Campaign.spend(s,60); commit(); notify("observed") end),
-         link("armillary"),link("herbarium"),link("chronicle"),link("spell"),action("shutters")}
+         link("armillary"),link("herbarium"),link("chronicle"),link("spell"),action("shutters"),link("monochord")}
 end
 
 function menus.hearth()
@@ -344,6 +346,7 @@ function menus.custodian()
     local s=ui.run
     local body=t("village.keeper").."\n"..t("village.ledger").."\n"..fmt("archive.where_tool",Archive.source_label(s.world.archive.condenser,t))
     body=body.."\n"..fmt("woodshed.read",Atlas.woodlot(s),s.field.logs or 0).."\n"..t("priority.door")
+    body=body.."\n"..fmt("scribe.directions",t(s.world.copyhouse.x<0 and "map.w" or "map.e"),t("rival."..s.opponents[1].id))
     return t("person."..s.world.witness),body,{action("borrow"),link("register"),action("trade"),link("patternbook"),
         link("delegation"),link("chronicle"),ui.shelf_link("keeper"),action("return_loan"),action("woodlot")}
 end
@@ -356,6 +359,10 @@ function menus.register()
     end
     local text=Notebook.still_clue(s,t).."\n\n"..Notebook.circle_clue(s,t)
     if s.manuscript.rubbing then text=text.."\n"..fmt("archive.fee",s.manuscript.fee,s.manuscript.relationship) end
+    if s.manuscript.owner~=0 then
+        text=fmt("scribe.personal_copy",t("rival."..s.manuscript.owner)).."\n"..text
+        return t("loc.register_copy"),text,{action("quote","do.quote","register")}
+    end
     return t("loc.register"),text,{action("quote","do.quote","register")}
 end
 
@@ -409,6 +416,7 @@ end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
     calorimeter="bench",measure="bench",serving="pantry",samples="alchemy",thermal="alchemy",gauge="alchemy",glyphs="circle",circle="bench",plate="bench",register="custodian",
+    chord_length="monochord",chord_lever="monochord",chord_work="monochord",chord_first="chord_work",chord_second="chord_work",chord_leaf="scriptorium",
     moon_sky="moon_staff",moon_table="armillary",star_sight="armillary",star_chart="star_sight",star_hour="star_sight",star_dec="star_sight",clockwork="star_sight",
     star_first="clockwork",star_second="clockwork",star_drawing="patternbook",armillary="window",herbarium="window",drawers="herbarium",plates="fabricate",workshop="bench",fabricate="workshop",inscribe="fabricate",
     tools="workshop",controller="hearth",summon="workshop",spirits="summon",boundaries="summon",patternbook="custodian",
@@ -416,6 +424,7 @@ local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="be
     reorder="spell",move_part="reorder",compare="journal"}
 
 ObservatoryUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
+ScriptoriumUI.attach(menus,ui,t,fmt,link,action,button,menu,act)
 Lunar.attach(menus,ui,t,fmt,link,action,button,act)
 Priority.attach(menus,ui,t,fmt,action)
 WorkshopUI.attach(menus,ui,t,fmt,link,action,button,menu,act,commit)
@@ -431,7 +440,7 @@ function ui.choose(index)
     if index==-2 then
         if ui.mode=="death" then return false end
         local parent=(ui.mode=="circle" and ui.circle_origin) or (ui.mode=="spell" and ui.spell_origin)
-            or (ui.mode=="shelf" and ui.shelf_parent) or (ui.mode=="register" and ui.register_origin) or back_to[ui.mode]
+            or (ui.mode=="monochord" and ui.chord_origin) or (ui.mode=="shelf" and ui.shelf_parent) or (ui.mode=="register" and ui.register_origin) or back_to[ui.mode]
         if type(parent)=="function" then parent=parent() end
         menu(parent or "walk"); return true
     end
@@ -480,7 +489,7 @@ function ui.init()
     LunarArt.build()
     InstrumentArt.build()
     if s and not s.life.dead then
-        TowerArt.reveal(s.world.scenery)
+        TowerArt.reveal(s.world.scenery,s.world.copyhouse)
         if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level) end
         if s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds,true) end
         ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
@@ -494,6 +503,7 @@ function ui.camera()
     local s=ui.run
     if ui.mode=="gauge" and not eng.xr.is_active() then InstrumentArt.read_receiver(s.batch.receiver);return end
     if ui.mode=="moon_sky" and not eng.xr.is_active() then LunarArt.look_sky(s,ui);return end
+    if ui.mode=="monochord" and s.scriptorium.where=="bench" and not eng.xr.is_active() then TowerArt.sight_chord();return end
     if ui.mode=="moon_staff" and not eng.xr.is_active() then TowerArt.sight_rule(s);return end
     if ui.mode=="moon_table" and not eng.xr.is_active() then LunarArt.look();return end
     if (ui.mode=="star_sight" or ui.mode=="star_hour" or ui.mode=="star_dec") and not eng.xr.is_active() then
@@ -565,7 +575,7 @@ function ui.update(dt)
     if s and not s.life.dead and not region(s) then
         TowerArt.shutters(s.life.shutters);TowerArt.solar(s.world,s.life.seconds)
         TowerArt.wood_stack(Atlas.woodlot(s));TowerArt.guild_seal(s.priority.first)
-        TowerArt.shadow_rule(s)
+        TowerArt.shadow_rule(s);TowerArt.scribe(s)
     elseif s and not s.life.dead and s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds) end
     InstrumentArt.sync(s,ui.elapsed)
     ObservatoryArt.sync(s)

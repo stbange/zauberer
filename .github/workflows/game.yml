@@ -121,6 +121,8 @@ jobs:
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_guild.py --game package/zauberer --save build/qa-bench --out visual-reference
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_stars.py --game package/zauberer --save build/qa-bench --out visual-reference
           xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_lunar.py --game package/zauberer --save build/qa-bench --out visual-reference
+          xvfb-run -a -s '-screen 0 960x600x24' python tests/reference_copyhouse.py --game package/zauberer --save build/qa-bench --out visual-reference
+          python tests/check_monochord_audio.py --probe build/tests/za_host_tests --game package/game
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux' && always()
         with:
@@ -213,6 +215,7 @@ jobs:
           python tests/handling_controls.py --web dist/zauberer --save build-web/qa-bench --surface touch --expect campaign-records/handling.json
           python tests/browser_gauge.py --dist dist/zauberer --save build-web/qa-bench --out artifacts
           python tests/browser_sidereal.py --dist dist/zauberer --save build-web/qa-bench
+          python tests/browser_monochord.py --dist dist/zauberer --save build-web/qa-bench
           python tests/profile_sites.py --web dist/zauberer --save build-web/qa-bench --out build-web/profile-scenes
           python tests/browser_frames.py --dist dist/zauberer --sites build-web/profile-scenes --frames 40 --touch-density 3 --out artifacts/browser-frames.json
           python tests/browser_lantern.py --dist dist/zauberer --save build-web/qa-bench --screenshots artifacts

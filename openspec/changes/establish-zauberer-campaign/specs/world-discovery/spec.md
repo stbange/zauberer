@@ -57,3 +57,14 @@ The visible Moon, its illuminated limb and the direction of moonlight SHALL foll
 
 - **WHEN** a faint crescent supplies less than 0.010 lx or the Moon is below the horizon
 - **THEN** the field rule gives an observable reason for the missed measurement, and a new sighting requires different observing conditions.
+
+### Requirement: Rival contact and the physical custody of knowledge
+
+The generated parish SHALL contain an enterable copying house occupied by a named rival during the home phases of that rival’s existing itinerary. A borrowed original and a portable instrument SHALL each have one location. Copying a record SHALL preserve its provenance and leave custody of the original with its borrower.
+
+#### Scenario: Calling on the manuscript borrower
+
+- **WHEN** the mage brings a witnessed thermal measurement to the occupied house while the rival has the original register
+- **THEN** the resident can exchange a private acoustic leaf, permit a direct copy of the alchemical and ritual entries and lend a 620 g instrument against one binder.
+- **AND** while the resident is travelling the room is empty, the original travels with the resident and its location is reflected by the village clerk.
+- **AND** returning the instrument to its owner refunds the one pledge and removes the carried mass.
