@@ -35,8 +35,16 @@ async def exercise(browser, dist, url):
         await page.wait_for_function("() => virtualXR.ready")
         await page.evaluate("() => virtualXR.tick(132)")
         await page.evaluate("() => virtualXR.end()")
+        # Verify the touch target even when the simulated headset delays the next rendered frame.
+        centre = await save.evaluate("""button => {
+            const rect = button.getBoundingClientRect();
+            const x = rect.x + rect.width/2, y = rect.y + rect.height/2;
+            if (rect.width > 0 && rect.height > 0 && button.contains(document.elementFromPoint(x, y)))
+                return {x, y};
+        }""")
+        assert centre and await save.is_enabled(), "The timings button cannot receive a touch"
         async with page.expect_download() as completed:
-            await save.tap()
+            await page.touchscreen.tap(centre["x"], centre["y"])
         download = await completed.value
         report = json.loads((await download.path()).read_text(encoding="utf-8"))
         assert report["schema"] == 1 and report["url"] == url

@@ -18,7 +18,7 @@
 - [x] 3.1 Release each of the 300 workings through the campaign API with its own recipe, costs and observed outcome.
 - [x] 3.2 Exercise cover, injury, goodwill expiry, chalk marks, rain collection, ward consumption and carpet cargo or landing in focused fixtures.
 - [x] 3.3 Complete the Fireball clue-to-cast journey and reload its outcome in the native game and packaged WebAssembly. Check separate C and Lua unit coverage against the 95% gates.
-- [ ] 3.4 Qualify the new release on GitHub Actions and verify the catalogue in the published Pages build.
+- [x] 3.4 Publish the qualified distribution through GitHub Actions and verify the catalogue and matching runtime files at the public Pages URL.
 
 ## 4. Deeper world behavior
 
