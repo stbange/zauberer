@@ -32,6 +32,7 @@ scripts/herbs.lua
 scripts/household.lua
 scripts/workshop.lua
 scripts/tower_house.lua
+scripts/tower_repairs.lua
 scripts/campaign.lua
 scripts/notebook.lua
 scripts/tower_art.lua

@@ -115,6 +115,89 @@ end
 
 do
     local archive=store()
+    local s=mage(493,archive)
+    inside(s,T.forge)
+    eq(Campaign.act(s,"tower_hire_fitter"),"not_ready")
+    eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_away")
+    inside(s,T.foot)
+    local ledger=s.tower.household
+    local purse=ledger.purse
+    ledger.purse=6;eq(Campaign.act(s,"tower_hire_fitter"),"tower_fitter_no_pay");ledger.purse=purse
+    eq(Campaign.act(s,"tower_hire_fitter"),"tower_fitter_hired")
+    eq(Campaign.act(s,"tower_hire_fitter"),"tower_fitter_on_shift")
+    eq(ledger.purse,purse-7);eq(ledger.wages,7)
+    eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_no_fault")
+    local w=s.works
+    s.stock.binder=3
+    w.glyph=Workshop.law(s,"drive").sign
+    eq(Campaign.act(s,"assemble","drive"),"fitted")
+    eq(Campaign.act(s,"linkage"),"link_set")
+    local binder=s.stock.binder
+    s.stock.binder=0;eq(Campaign.act(s,"tower_order_repair"),"empty");s.stock.binder=binder
+    for lane=1,2 do
+        local door=T.door(T.foot,lane,true)
+        s.x,s.z=door.x,door.z
+        eq(Campaign.act(s,"tower_bar",door.id),"tower_barred")
+    end
+    eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_ordered")
+    eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_busy")
+    Campaign.spend(s,ledger.repair.prepare-s.life.seconds+1)
+    eq(ledger.repair.reason,"stairs");eq(ledger.repair.filler,1);eq(s.stock.binder,binder-1)
+    assert(not w.linkage and not ledger.fitter.entered)
+    eq(Campaign.act(s,"tower_bar","tower_stair_2_up"),"tower_unbarred")
+    eq(ledger.repair.stage,"working");assert(ledger.fitter.entered)
+    assert(Campaign.persist(s,archive));s=assert(Campaign.resume(archive))
+    ledger=s.tower.household;w=s.works
+    local job=ledger.repair
+    Campaign.spend(s,job.finish-s.life.seconds-1)
+    eq(job.stage,"working");assert(not w.linkage)
+    Campaign.spend(s,1)
+    eq(job.stage,"complete");eq(job.closed,job.finish);eq(job.filler,0);eq(ledger.repairs,1)
+    eq(s.stock.binder,binder-1);assert(w.linkage)
+    local note=s.notes[#s.notes]
+    eq(note.kind,"tower_fitter_receipt")
+    local end_time,notes=s.life.seconds,Notebook.count(s)
+    local write=archive.write
+    archive.write=function(key,bytes) return write(key,key=="living_b" and bytes:sub(1,-12) or bytes) end
+    local kept,message=Campaign.persist(s,archive)
+    eq(kept,false);eq(message,"save_error")
+    archive.write=write
+    s=assert(Campaign.resume(archive));ledger=s.tower.household;w=s.works;job=ledger.repair
+    assert(job.stage=="working" and not ledger.repairs)
+    Campaign.spend(s,end_time-s.life.seconds)
+    eq(job.stage,"complete");eq(Notebook.count(s),notes);eq(s.stock.binder,binder-1)
+    eq(Codec.save(s.notes[#s.notes]),Codec.save(note));note=s.notes[#s.notes]
+    assert(Campaign.persist(s,archive))
+    Campaign.spend(s,90);eq(s.notes[#s.notes],note);eq(ledger.repairs,1)
+    eq(Campaign.act(s,"tower_cancel_repair"),"not_ready")
+
+    eq(Campaign.act(s,"linkage"),"link_set")
+    eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_ordered")
+    eq(Campaign.act(s,"tower_cancel_repair"),"tower_fitter_cancelled")
+    eq(s.stock.binder,binder-1);eq(ledger.repair.reason,"withdrawn")
+    eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_ordered")
+    s.stock.binder=s.stock.binder+1
+    eq(Campaign.act(s,"repair"),"repaired")
+    eq(ledger.repair.reason,"changed");eq(s.stock.binder,binder-1)
+
+    eq(Campaign.act(s,"cell"),"cell_charged")
+    eq(Campaign.act(s,"drive"),"bellows_working")
+    eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_ordered")
+    Campaign.spend(s,45)
+    eq(ledger.repair.reason,"running");eq(ledger.repair.stage,"ordered")
+    Campaign.spend(s,math.min(w.drive_seconds,w.cell/8))
+    eq(ledger.repair.stage,"working");near(ledger.repair.finish-s.life.seconds,180)
+    Campaign.spend(s,180);eq(ledger.repair.stage,"complete");eq(ledger.repairs,2)
+
+    s.stock.binder=1
+    eq(Campaign.act(s,"linkage"),"link_set")
+    s.life.seconds=ledger.fitter.leaves-1
+    eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_ordered")
+    eq(ledger.repair.reason,"shift");eq(s.stock.binder,1)
+end
+
+do
+    local archive=store()
     local house=mage(51,archive)
     inside(house,T.stillhouse)
     local water=house.tower.waterworks

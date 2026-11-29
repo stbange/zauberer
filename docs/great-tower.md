@@ -15,6 +15,8 @@ The lower goods cage can carry a covered breakfast from the kitchen to the trans
 
 At the entrance petition desk, five silver hires a parish cook for one shift. You can order a breakfast for the solar there or at the kitchen's serving stand. The cook takes the surveyed road, uses your hearth and pantry, and sends the covered tray through the goods cages. The household book shows the order, wages and any shortage that held up cooking.
 
+The same desk can hire a parish millwright for seven silver. Order a repair for a worn or disconnected fitting at the entrance or forge. The order holds one measure of binder for the installed part. The millwright waits outside a barred stair until a lane opens, then checks the fitting on the forge bench. If the fitting changes or the order is withdrawn, the binder returns to your supplies. The signed receipt gives the restored wear capacity.
+
 The washroom measures the hot and cold feeds and shows the resulting temperature. It records the mass raised and work spent on the bath supply. The roof pipe reaches a separate rain rinse tank. Used water goes to the sump, which you can empty from the foundation outfall.
 
 The stillhouse wash bench has its own cooling branch. Its piston lifts water from the kitchen tank to the header at +15 m. Close the stopcock to hold a measure in the pipe. When you reopen it, the same measure completes the climb with its original work charge. Draw from the header into the condenser jacket or drain the jacket into the foundation sump. At the hearths and furnace, the damper controls the chimney and the draft control feeds the fire. Inspect the three outlets on the crown to see which rooms have been burning and how much smoke each flue vented.
@@ -45,6 +47,7 @@ These frames show campaigns played in the browser and native builds. The native 
 | [![A star centred on the clockroom sight](screenshots/great-tower-clockroom.jpg)](screenshots/great-tower-clockroom.jpg)<br>The centred reference star in the equatorial sight after dusk. | [![A rival mage binding a stone fox at the snowy quarry](screenshots/quarry-fox.jpg)](screenshots/quarry-fox.jpg)<br>The copyist's working and the fox's sample at the quarry. |
 | [![Snowy valley after sunrise from the highest bedroom](screenshots/great-tower-winter-view.jpg)](screenshots/great-tower-winter-view.jpg)<br>The winter valley from the highest bedroom after sunrise. | [![A sheet of ice between two gauge posts at the ford](screenshots/ford-ice.jpg)](screenshots/ford-ice.jpg)<br>A freshly bound crossing at the marked ford. |
 | [![The cooling header and wash bench in the stillhouse](screenshots/stillhouse-header.jpg)](screenshots/stillhouse-header.jpg)<br>The stillhouse cooling header and its stopcock. | [![Smoke rising from the tower’s three chimneys into a snowy sky](screenshots/tower-flues.jpg)](screenshots/tower-flues.jpg)<br>Separate chimney outlets on the observing crown. |
+| [![The forge repair record after the millwright refitted the drive](screenshots/forge-repair.jpg)](screenshots/forge-repair.jpg)<br>The millwright’s signed repair for the bellows drive. | |
 
 The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-ART.md).
 
@@ -53,9 +56,9 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.70% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.69% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.66% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
-| Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
+| Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
 | Earlier campaigns | First-release checkpoints restored their campaign, learned law and measured charge in native and WASM. A first-preview checkpoint reopened on both hosts with the same terrain, vow and Frost Across the Ford signature. |
 | Permanent death | Native and WASM both reopened a dead Great Tower campaign on the ending screen. Swearing a new vow created another world and preserved the old death record. |

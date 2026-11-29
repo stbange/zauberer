@@ -80,6 +80,7 @@ function H.before(s)
     end
     local job=household.job
     if job and job.prepare and job.prepare>time then due=math.min(due,job.prepare) end
+    due=math.min(due,TowerRepairs.next(s))
     if due<math.huge then return math.max(.001,due-time) end
 end
 
@@ -315,6 +316,7 @@ function H.advance(s,dt)
         end
     end
     staff(s)
+    TowerRepairs.advance(s)
 end
 
 function H.act(s,id,value)
@@ -335,7 +337,9 @@ function H.act(s,id,value)
         return h.bedfire.shutters and "shutters_closed" or "shutters_open",4
     end
     if h.flight then return end
-    if id=="tower_flue" then
+    if id=="tower_hire_fitter" or id=="tower_order_repair" or id=="tower_cancel_repair" then
+        return TowerRepairs.act(s,id)
+    elseif id=="tower_flue" then
         local fire=T.fire(s,h.floor)
         if not fire then return "not_ready",0 end
         fire.flue.open=not fire.flue.open
@@ -348,7 +352,10 @@ function H.act(s,id,value)
         local wage=5
         if house.purse<wage then return "tower_staff_no_pay",0 end
         local parish=Overland.site(s.world,"parish")
-        local household=Civilization.household(s.world,parish,1+s.world.seed%parish.households)
+        local number=1+s.world.seed%parish.households
+        local household=Civilization.household(s.world,parish,number)
+        local fitter=TowerRepairs.worker(s)
+        if fitter and household.id==fitter.home then household=Civilization.household(s.world,parish,1+number%parish.households) end
         local length=assert(Overland.road_distance(s.world,"gate","parish"))
         local arrives=b.seconds+math.ceil(length/1.08)+105
         house.purse,house.wages=house.purse-wage,house.wages+wage

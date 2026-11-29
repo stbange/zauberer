@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- Elevations are metres above the gate. The engine's local zero is the bedroom.
-GreatTower = {version=1, foot=3, kitchen=4, stillhouse=6, hall=9, bedroom=18}
+GreatTower = {version=1, foot=3, kitchen=4, stillhouse=6, forge=7, hall=9, bedroom=18}
 local T=GreatTower
 T.floors={
     {"foundation",-9,20,{{"seep",0,-4,"spring"},{"outfall",4,2,"barrel"}}},
@@ -12,7 +12,8 @@ T.floors={
     {"stillhouse",15,19,{{"bench",3.04,-1.3,"still"},{"alchemy",2.7,-2.2},{"measure",2.86,-.53},
         {"inkbench",3.26,.46,"ink"},{"receiver_store",0,-4,"rack"},{"wash_bench",-4,-4,"tub"},
         {"lab_fire",-3.2,-.7,"hearth"}}},
-    {"forge",21,19,{{"workshop",3.04,-1.3,"workbench"},{"fabricate",4,2,"anvil"},{"proof",-4,-4,"workbench"}}},
+    {"forge",21,19,{{"workshop",3.04,-1.3,"workbench"},{"fabricate",4,2,"anvil"},{"proof",-4,-4,"workbench"},
+        {"fitter_book",0,-4,"desk"}}},
     {"measures",27,19,{{"measure",3.04,-1.3,"still"},{"calorimeter",4,2,"table"},{"proof",-4,-4,"workbench"},{"monochord",0,-4,"table"}}},
     {"ritual",33,18,{{"floor_circle",0,0},{"slate",1.77,-2.62},{"chalk_store",0,13.1,"chest"}}},
     {"pacts",45,18,{{"summon",3.04,-1.3,"pact"},{"boundaries",0,-4,"table"},{"guest_cell",4,2,"bed"},

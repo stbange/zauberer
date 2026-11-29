@@ -244,6 +244,30 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         local s=ui.run
         return fmt("tower.winter_record",s.stock.wood,s.works.well,s.stock.grain)
     end,function() return {link("well_hoist")} end)
+    local function fitter_record(s)
+        local worker,where=TowerRepairs.worker(s)
+        local body=t(worker and "tower.fitter_"..where or "tower.fitter_absent")
+        if worker then
+            local minutes=math.max(0,math.ceil((worker.arrives-s.life.seconds)/60))
+            body=string.format(body,Civilization.person_name(worker.name,t),minutes)
+        end
+        local job=s.tower.household.repair
+        if job then
+            body=body.."\n"..fmt("tower.fitter_job",t("part."..job.part),t("tower.fitter_job."..job.stage))
+            if job.filler>0 then body=body.." "..t("tower.fitter_reserved") end
+            if job.reason then body=body.." "..t("tower.fitter_stop."..job.reason) end
+            if job.cycles then body=body.." "..fmt("tower.fitter_cycles",job.cycles) end
+        end
+        return body
+    end
+    local function fitter_choices(s,options)
+        if TowerRepairs.worker(s) then
+            local job=s.tower.household.repair
+            if job and not job.closed then options[#options+1]=action("tower_cancel_repair")
+            else options[#options+1]=action("tower_order_repair") end
+        elseif s.tower.floor==T.foot then options[#options+1]=action("tower_hire_fitter") end
+        return options
+    end
     local function staff_book()
         local s=ui.run
         local house=s.tower.household
@@ -258,6 +282,7 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
             body=body.."\n"..t("tower.staff_job."..job.stage)
             if job.reason then body=body.." "..t("tower.staff_stop."..job.reason) end
         end
+        if s.tower.floor==T.foot then body=body.."\n\n"..fitter_record(s) end
         return body
     end
     local function staff_choices()
@@ -265,10 +290,14 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         local options={}
         if s.tower.floor==T.foot and not H.worker(s) then options[#options+1]=action("tower_hire_cook") end
         if H.worker(s) then options[#options+1]=action("tower_order_breakfast") end
+        if s.tower.floor==T.foot then fitter_choices(s,options) end
         return options
     end
     read("petition",staff_book,staff_choices)
     read("staff_book",staff_book,staff_choices)
+    read("fitter_book",function() return fitter_record(ui.run) end,function()
+        return fitter_choices(ui.run,{link("fabricate"),action("wait")})
+    end)
     local serving=m.serving
     function m.serving()
         local title,body,options=serving()

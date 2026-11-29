@@ -307,6 +307,9 @@ local function floor(s,index)
         if where=="kitchen" then
             object("household_cook",asset("rival-scholar"),bench,-2.35,y,-2.40,.93,.93,.93,42)
         end
+    elseif index==T.forge then
+        local _,where=TowerRepairs.worker(s)
+        if where=="forge" then object("household_fitter",asset("rival-scholar"),bench,-1.46,y,-3.46,.97,.97,.97,112) end
     end
     if index==T.hall then
         circle_gallery(y)
@@ -518,6 +521,9 @@ function A.sync(s)
     elseif not flight and tower.floor==T.stillhouse then
         local still=tower.waterworks.still
         wanted=wanted.."/"..still.kg.."/"..tostring(still.open)
+    elseif not flight and tower.floor==T.forge then
+        local _,where=TowerRepairs.worker(s)
+        wanted=wanted.."/"..tostring(where)
     elseif not flight and tower.floor==T.bedroom then
         wanted=wanted.."/"..tostring(tower.bedfire.shutters)
     end

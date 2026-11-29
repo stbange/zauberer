@@ -141,6 +141,19 @@ function Workshop.elapse(s,dt)
 end
 
 local function record(s,id) Practice.note(s,id);return id end
+
+function Workshop.needs_repair(s)
+    local w=s.works
+    return w.part~="" and (not w.linkage or w.wear<CraftCatalog.substrates[w.mounted or w.substrate].cycles)
+end
+
+function Workshop.refit(s)
+    local w=s.works
+    w.wear=CraftCatalog.substrates[w.mounted or w.substrate].cycles
+    w.linkage=true
+    w.fitting=(w.fitting or 0)+1
+end
+
 function Workshop.act(s,action,value)
     local w,b=s.works,s.life
     local botanical,elapsed=Herbs.act(s,action,value)
@@ -154,7 +167,7 @@ function Workshop.act(s,action,value)
         if not law or w.glyph~=law.sign then return "no_impression",25 end
         if not Practice.take(s.stock,"binder",1) then return "empty",0 end
         if value~=w.part then w.pump=false;w.drive_seconds=0;w.hourglass=0 end
-        w.part=value;w.mounted=w.substrate;w.wear=CraftCatalog.substrates[w.mounted].cycles;w.linkage=true
+        w.part=value;w.mounted=w.substrate;Workshop.refit(s)
         local overflow=math.max(0,w.cell-CraftCatalog.substrates[w.mounted].charge)
         w.cell=w.cell-overflow;b.charge=b.charge+overflow
         s.discoveries[value]=true;return record(s,"fitted"),180
@@ -179,7 +192,7 @@ function Workshop.act(s,action,value)
     elseif action=="linkage" then w.linkage=not w.linkage;return "link_set",15
     elseif action=="repair" then
         if not Practice.take(s.stock,"binder",1) then return "empty",0 end
-        w.wear=CraftCatalog.substrates[w.mounted or w.substrate].cycles;w.linkage=true;return "repaired",180
+        Workshop.refit(s);return "repaired",180
     elseif action=="shutters" then
         b.shutters=not b.shutters;return b.shutters and "shutters_closed" or "shutters_open",18
     elseif action=="heat_source" then

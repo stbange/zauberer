@@ -94,6 +94,16 @@ def play(game, web, out):
         staffed = saved_record(household / "saves", "staffed_breakfast")
         assert staffed["wages"] == 5 and staffed["id"] == staffed["received"] == staffed["amount"] == 1
         records[493]["staffed_breakfast"] = staffed
+        repairs = root / "repairs"
+        repairs.mkdir()
+        path = repairs / "journey.lua"
+        fixture = field_fixture("tower_repair_journey.lua")
+        for phase in ("hire", "resume"):
+            path.write_text(f'repair_phase="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, repairs, "12000")
+        fitted = saved_record(repairs / "saves", "forge_repair")
+        assert fitted["wages"] == 7 and fitted["count"] == 1 and fitted["part"] == "drive" and fitted["cycles"] > 0
+        records[493]["forge_repair"] = fitted
         night = root / "clockroom"
         night.mkdir()
         path = night / "astronomy.lua"
