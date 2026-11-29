@@ -48,7 +48,12 @@ Personal flight and rideable artifacts SHALL move the mage through the real scen
 #### Scenario: Cross by carpet
 
 - **WHEN** the mage loads and flies a charged carpet over an obstacle, saves and lands at an admissible site
-- **THEN** its position and load survive resuming. The same carpet can be unloaded, readied again and flown with a new load.
+- **THEN** its altitude, position, heading and load survive resuming. The mage steers during a continuous takeoff and descent. The same carpet can be unloaded, readied again and flown with a new load.
+
+#### Scenario: Lift fails above the ground
+
+- **WHEN** an airborne mage loses lift to an exhausted working or an ended binding
+- **THEN** the fall begins at the mage's actual altitude and location. The impact resolves on the surface the mage reaches, including injury or immersion where applicable.
 
 #### Scenario: Move rainfall
 

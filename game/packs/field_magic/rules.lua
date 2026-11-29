@@ -3,7 +3,11 @@
 local magic=FieldMagic
 local pack={id="field_magic",start=magic.start,elapse=magic.elapse,scene=FieldMagicArt.scene}
 function pack.design() return {} end
-function pack.restore(_,p) p.catchments=p.catchments or {} end
+function pack.restore(s,p)
+    p.catchments=p.catchments or {}
+    magic.restore_height(p)
+    if p.motion and p.motion.target>0 and not magic.flying(s) then magic.land(s,true) end
+end
 
 local orders={}
 local function permutations(prefix,remaining)
@@ -99,8 +103,9 @@ local function available(s,law)
     local station=FieldMagicExpansion.available(s,law)
     if station then return station end
     if law.op=="craft" and (s.outside or s.stair) then return "field_need_bench" end
-    if law.op=="travel" and law.channel=="flight" and not GreatTower.can_fly(s) and (not s.outside or s.stair) then
-        return "field_grounded"
+    if law.op=="travel" and law.channel=="flight" then
+        if Ford.immersed(s) or (Overland.active(s) and s.land.room)
+            or (not GreatTower.can_fly(s) and (not s.outside or s.stair)) then return "field_grounded" end
     end
     if law.op=="call" and law.channel=="carpet" and s.stair then return "field_grounded" end
     if law.op=="call" and law.art=="artifact" and not ((s.stock.binder or 0)>0) then return "field_need_binder" end
@@ -260,7 +265,7 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
             local id=group.id
             choices[#choices+1]=button(t("field.school."..id),function() school=id;page=1;menu("field_school") end)
         end
-        if p.servant or magic.flying(ui.run) then choices[#choices+1]=link("field_orders") end
+        if p.servant or p.motion then choices[#choices+1]=link("field_orders") end
         choices[#choices+1]=link("field_weather")
         local body=t("field.journal")
         if p.last then body=body.."\n\n"..fmt("field.record",t("field.effect."..p.last.id),p.last.value,t("field.unit."..p.last.unit)) end
@@ -341,12 +346,13 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
         return t("loc.field_ring"),t("field.ring"),choices
     end
     function m.field_orders()
-        local s=ui.run;local servant=magic.state(s).servant
+        local s=ui.run;local p=magic.state(s);local servant=p.servant
         local choices={};local body=t("field.orders")
+        if p.motion then body=body.."\n"..fmt("field.height",magic.height(s)) end
         if magic.flying(s) then
-            body=body.."\n"..fmt("field.height",magic.height(s))
             choices[#choices+1]=action("field_magic.altitude","field.ascend",1)
             choices[#choices+1]=action("field_magic.altitude","field.descend",-1)
+            choices[#choices+1]=action("field_magic.altitude","field.touchdown",0)
         end
         if servant then
             body=body.."\n"..fmt("field.servant",t("field.effect."..servant.id),servant.fuel,servant.logs,

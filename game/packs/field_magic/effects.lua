@@ -129,9 +129,12 @@ function magic.collect(s)
     return "field_collected",12
 end
 
-function magic.height(s) return magic.value(s,"altitude") end
+function magic.height(s)
+    local p=magic.state(s)
+    return p and p.motion and p.motion.height or magic.value(s,"altitude")
+end
 function magic.flying(s) return magic.value(s,"flight")>0 end
-function magic.crosses_water(s) return magic.flying(s) or magic.value(s,"span")>0 end
+function magic.crosses_water(s) return magic.height(s)>0 or magic.value(s,"span")>0 end
 function magic.speed(s) return 1+(magic.value(s,"pace")+10*(magic.value(s,"grip"))-magic.weather(s,"wind")*.28)/100 end
 function magic.warmth(s) return magic.value(s,"warmth")/10+2*magic.value(s,"ward/cold")+magic.weather(s,"air") end
 
@@ -254,7 +257,7 @@ end
 
 function magic.moved(s,metres)
     local p=magic.state(s)
-    if not p or metres<=0 or magic.flying(s) then return end
+    if not p or metres<=0 or magic.height(s)>0 then return end
     p.heard=s.life.seconds
     if s.outside then p.tracks=s.life.seconds;p.tracks_place=magic.place(s) end
 end
@@ -384,12 +387,32 @@ local measures={
 
 local function sense(s,law) return measures[law.channel](s,law.magnitude) end
 
+local function flight_cap(s,cap)
+    return GreatTower.inside(s) and math.min(cap,GreatTower.clearance(s)) or cap
+end
+
+local function fly(s,power,height,seconds)
+    local p=magic.state(s)
+    local current=magic.height(s)
+    local target=math.min(height,flight_cap(s,power))
+    magic.set(s,"flight",power,seconds)
+    p.active.altitude,p.airborne=nil,nil
+    p.motion={height=current,target=target}
+    if p.servant then p.servant.riding=nil end
+    return target
+end
+
+-- Older checkpoints used an altitude effect for both the visible height and the setpoint.
+function magic.restore_height(p)
+    local altitude=p.active.altitude
+    if altitude and not p.motion then p.motion={height=altitude.value,target=altitude.value} end
+    p.active.altitude,p.airborne=nil,nil
+end
+
 local function travel(s,law)
     local p=magic.state(s);local m=law.magnitude;local channel=law.channel
     if channel=="flight" then
-        magic.set(s,"flight",m,law.duration_s);magic.set(s,"altitude",law.extent,law.duration_s)
-        p.airborne=true
-        return law.extent,"metres"
+        return fly(s,m,law.extent,law.duration_s),"metres"
     elseif channel=="mark" then
         local outdoors=Overland.active(s) and not s.land.room
         local x,z=s.x,s.z
@@ -415,32 +438,54 @@ local function travel(s,law)
     return m,channel=="pace" and "percent" or "points"
 end
 
-function magic.land(s)
+function magic.land(s,falling)
     local p=magic.state(s)
-    p.active.flight=nil;p.active.altitude=nil;p.airborne=nil
-    if Stride.clear(s,s.x,s.z,s.stair and s.stair.angle) then return end
-    for radius=.25,8,.25 do
-        for step=0,7 do
-            local a=step*math.pi/4
-            local x,z=s.x+radius*math.cos(a),s.z+radius*math.sin(a)
-            if Stride.clear(s,x,z,s.stair and s.stair.angle) then s.x,s.z=x,z;return end
-        end
+    local height=magic.height(s)
+    p.active.flight,p.active.altitude,p.airborne=nil,nil,nil
+    if height>0 then
+        p.motion={height=height,target=0,fall=falling and (p.motion and p.motion.fall or 0) or nil}
+    else
+        p.motion=nil
+        if p.servant then p.servant.riding=nil end
     end
 end
 
 function magic.altitude(s,step)
-    local cap=magic.value(s,"flight")
-    if GreatTower.inside(s) then cap=math.min(cap,GreatTower.clearance(s)) end
+    local cap=flight_cap(s,magic.value(s,"flight"))
     if cap<=0 then return "field_no_flight",0 end
-    if step<0 and magic.height(s)<=1 then
+    local p=magic.state(s)
+    magic.restore_height(p)
+    local motion=p.motion
+    if step==0 or (step<0 and motion.target<=1) then
         magic.land(s)
-        local t=magic.state(s).servant
-        if t then t.riding=nil end
-        return "field_landed",3
+        return "field_landing",3
     end
-    local old=magic.active(s,"altitude")
-    old.value=clamp(old.value+step,1,cap)
+    motion.target=clamp(motion.target+step,1,cap)
     return "field_altitude",3
+end
+
+function magic.motion(s,dt)
+    local p=magic.state(s)
+    local motion=p and p.motion
+    if not motion or dt<=0 or motion.height==motion.target then return false end
+    local before=motion.height
+    if motion.fall then
+        motion.height=math.max(0,before-motion.fall*dt-4.905*dt*dt)
+        motion.fall=motion.fall+9.81*dt
+    elseif motion.height<motion.target then
+        motion.height=math.min(motion.target,before+dt*1.8)
+    else
+        motion.height=math.max(motion.target,before-dt*1.4)
+    end
+    if motion.height>0 then return motion.height~=before end
+    p.motion=nil
+    if p.servant then p.servant.riding=nil end
+    if Ford.splash(s) then return true,"field_water_landing" end
+    if motion.fall and motion.fall>2.6 and magic.value(s,"fall")==0 and not magic.protect(s,"fall") then
+        Life.injure(s.life,"strain",math.max(600,90*motion.fall^2))
+        return true,"field_hard_landing"
+    end
+    return true,"field_landed"
 end
 
 local function weather(s,law)
@@ -472,7 +517,7 @@ local function call(s,law)
     local p=magic.state(s)
     if p.servant then
         s.stock.wood=s.stock.wood+p.servant.logs
-        if p.servant.riding then magic.land(s) end
+        if p.servant.riding then magic.land(s,true) end
     end
     p.servant={id=law.id,profile=law.channel,strength=law.magnitude,fuel=law.extent*120,
         until_s=s.life.seconds+law.duration_s,order="follow",logs=0,x=s.x,z=s.z,place=magic.place(s),school=law.school}
@@ -570,7 +615,7 @@ local function servant_order(s,t,order)
     if order=="follow" then t.order="follow";return "field_followed",4 end
     if order=="dismiss" then
         s.stock.wood=s.stock.wood+t.logs
-        if t.profile=="carpet" then magic.land(s) end
+        if t.riding then magic.land(s,true) end
         magic.state(s).servant=nil;return "field_dismissed",4
     end
     local profile=magic.profiles[t.profile]
@@ -578,10 +623,10 @@ local function servant_order(s,t,order)
     for _,known in ipairs(profile.orders) do if order==known then valid=true end end
     if not valid or t.fuel<12 then return "field_order_refused",0 end
     if order=="mount" then
-        if not s.outside or s.stair or Atlas.load(s)>2+t.strength*.55 then return "field_grounded",0 end
+        if not s.outside or s.stair or Ford.immersed(s) or (Overland.active(s) and s.land.room)
+            or Atlas.load(s)>2+t.strength*.55 then return "field_grounded",0 end
         local remaining=t.until_s-s.life.seconds
-        magic.set(s,"flight",t.strength+2,remaining);magic.set(s,"altitude",1+t.strength*.5,remaining)
-        magic.state(s).airborne=true;t.riding=true
+        fly(s,t.strength+2,1+t.strength*.5,remaining);t.riding=true
     elseif order=="carry" then
         local cargo=s.tower and s.tower.delivery
         if t.id=="copper_stairwalker" and cargo and GreatTower.inside(s) and s.tower.floor==10 then
@@ -592,7 +637,7 @@ local function servant_order(s,t,order)
         t.logs=t.logs+1
     elseif order=="return" then
         s.stock.wood=s.stock.wood+t.logs;t.logs=0
-        if t.riding then magic.land(s);t.riding=nil end
+        if t.riding then magic.land(s) end
     elseif order=="strike" then
         local aim=magic.look(s,{op="impact",reach_mm=9000})
         if aim.id=="ground" then return "field_order_refused",0 end
@@ -640,6 +685,7 @@ function magic.before(s)
 end
 
 function magic.elapse(s,p,dt)
+    if p.active.altitude then magic.restore_height(p) end
     for key,effect in pairs(p.active) do
         local site=effect.value>0 and key:match("^weather/(.+)/rain$")
         if site then
@@ -654,16 +700,13 @@ function magic.elapse(s,p,dt)
         local pending=p.pending;p.pending=nil
         if not s.life.dead then magic.complete(s,assert(magic.law(s,pending.id)),pending.aim) end
     end
-    if p.airborne and not magic.flying(s) then
-        magic.land(s)
-        if not magic.protect(s,"fall") and magic.value(s,"fall")==0 then Life.injure(s.life,"strain",600) end
-    end
+    if p.motion and p.motion.target>0 and not magic.flying(s) then magic.land(s,true) end
     local t=p.servant
     if t then
         t.fuel=math.max(0,t.fuel-dt*.15)
         if t.fuel==0 or t.until_s<=s.life.seconds then
             s.stock.wood=s.stock.wood+t.logs;p.servant=nil
-            if t.riding then magic.land(s) end
+            if t.riding then magic.land(s,true) end
         elseif t.order~="guard" then
             t.x,t.z,t.place=s.x,s.z,magic.place(s)
         end

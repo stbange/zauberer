@@ -27,6 +27,7 @@ eng={
 }
 TowerArt={scribe=noop,sight_chord=noop,shadow_rule=noop,sight_rule=noop,build=noop,reset=noop,reveal=noop,update=noop,draw=noop,solar=noop,shutters=noop,wood_stack=noop,guild_seal=noop,keeper_injured=noop,
     ground=function()return -8 end,pocket=function()return 2 end,
+    stream=function()return false end,
     view_pocket=function(s)return s and s.outside and s.field.kind=="valley" and 2 or 0 end,
     walkable=function(x,z)return math.abs(x)<30 and math.abs(z)<80 end,
     landmarks={entrance={x=0,z=6},bridge={x=-5,z=-16},custodian={x=-6,y=-8,z=-33},specimen={x=-16,z=-59},priority_board={x=-9,z=-33},moon_staff={x=-2,z=-62},scriptorium={x=22,z=-64}}}
@@ -221,8 +222,13 @@ visible_label("do.cast");assert(FieldMagic.person(field,"keeper").health==68)
 mode("custodian");assert(ui.view().body:find("integrity 68",1,true))
 FieldMagic.apply(field,FieldMagic.entries.flying_carpet)
 mode("journal");visible_label("loc.field_journal");visible_label("loc.field_orders")
-visible_label("field.order.mount");visible_label("field.ascend");assert(FieldMagic.flying(field))
-visible_label("field.descend");visible_label("field.order.dismiss");assert(not FieldMagic.flying(field))
+visible_label("field.order.mount");assert(ui.mode=="walk" and FieldMagic.height(field)==0)
+update(.05);local altitude=FieldMagic.height(field)
+assert(altitude>0 and altitude<.1 and math.abs(last_cam[2]-(-8+1.62+altitude))<1e-6)
+mode("field_orders");update(.05);assert(FieldMagic.height(field)==altitude)
+visible_label("field.ascend");assert(ui.mode=="walk" and FieldMagic.flying(field))
+mode("field_orders");visible_label("field.descend");assert(ui.mode=="walk")
+mode("field_orders");visible_label("field.order.dismiss");assert(not FieldMagic.flying(field))
 mode("journal");visible_label("loc.field_journal");visible_label("loc.field_weather")
 assert(ui.view().body:find("Catchment 0.00 L",1,true))
 World.generate=original_generate

@@ -33,6 +33,8 @@ After obtaining a charter, visit the capital court to call the assize for six si
 
 The field arts ledger includes 312 workings for this campaign. Its permanent recipe slots preserve learned workings in older saves. The ford gauges show the thickness and bearing limit of a sheet raised by **Frost Across the Ford**. The ferry counterfoil requires separate marks on the same clause to complete **The Two-Handed Oath**. [The changes to the catalogue](../openspec/changes/expand-tower-and-world/magic.md)
 
+Use **Flight and servants** in the field arts journal to mount a bound carpet, adjust altitude, or land. Steer during the climb and descent. A checkpoint preserves the mage’s height and the carpet’s load. Hovering in the scene uses charge time, and the clock pauses while the journal is open. Aim for a dry bank if you need to land near water.
+
 In the stillhouse, **The Telltale Joint** stains the first leaking joint during the next ten minutes. Compare a dry run with a loose inlet or outlet at the thermal bench. The two joints put losses in different places and need to be tightened by hand. **Prime the Pump** transfers a measured priming charge beside the cistern windlass. The next pump stroke is faster when the kitchen tank can supply the rest of the measure.
 
 ## Screens from the preview
@@ -55,14 +57,15 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 
 | Check | Local result |
 | --- | --- |
-| C host unit tests | Passed at 98.70% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.66% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| C host unit tests | Passed at 98.73% executable-line coverage |
+| Lua campaign and pack units | Passed at 95.57% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
 | Earlier campaigns | First-release checkpoints restored their campaign, learned law and measured charge in native and WASM. A first-preview checkpoint reopened on both hosts with the same terrain, vow and Frost Across the Ford signature. |
 | Permanent death | Native and WASM both reopened a dead Great Tower campaign on the ending screen. Swearing a new vow created another world and preserved the old death record. |
 | Extended walk and recovery | Both hosts completed a 37-flight circuit through both stairs and all 19 levels. Both recovered the same stopped tray after a truncated checkpoint and retrieved the same parcel after a round trip across a region boundary at −65,536 m. A separate native expedition travelled more than 31 km by surveyed roads and reached a further generated district. |
-| OpenSpec and catalogue | All four OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
+| Flight and landing | Native and packaged WASM crossed the ford on a loaded carpet, restarted in flight, landed and retrieved the load. A second landing in the ford left the mage swimming at the point of contact, with a continuous route to shore. |
+| OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

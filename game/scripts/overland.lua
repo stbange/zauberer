@@ -466,9 +466,9 @@ end
 
 function L.rebase(s)
     if s.x>=-64 and s.x<64 and s.z>=-64 and s.z<64 then return false end
-    local room,ward,physical,wading=s.land.room,s.land.ward,s.land.physical,s.land.wading
+    local room,ward,physical,wading,swimming=s.land.room,s.land.ward,s.land.physical,s.land.wading,s.land.swimming
     L.place(s,L.position(s))
-    s.land.room,s.land.ward,s.land.physical,s.land.wading=room,ward,physical,wading
+    s.land.room,s.land.ward,s.land.physical,s.land.wading,s.land.swimming=room,ward,physical,wading,swimming
     return true
 end
 
@@ -619,7 +619,7 @@ function L.step_gate(s,x,z,xx,zz,margin)
     elseif z<=plane or zz>plane then return end
     local point=x+(xx-x)*(plane-z)/(zz-z)
     if not T.gate_clear(point,plane,margin) then return end
-    if not T.gate_open(s) or FieldMagic.height(s)+1.62>T.gate.height then return false end
+    if not T.gate_open(s) or FieldMagic.height(s)>0 then return false end
     if inside then
         s.outside=true
         s.land={cx=0,cz=0}
@@ -668,7 +668,7 @@ function L.step_hall(s,x,z,xx,zz,margin)
         if wz>plane or tz<=plane then return end
     elseif wz<=plane or tz>plane then return end
     local at=wx+(tx-wx)*(plane-wz)/(tz-wz)
-    if math.abs(at-h.x)>=L.hall.door_width/2-margin then return false end
+    if math.abs(at-h.x)>=L.hall.door_width/2-margin or FieldMagic.height(s)>0 then return false end
     if from_room then
         s.land.room,s.land.physical=nil,nil
     else

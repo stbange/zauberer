@@ -68,6 +68,8 @@ local function act(name,value)
     local budget=name=="tower_route" and 60 or 900
     local message, seconds = Campaign.act(s,name,value,budget)
     local journey=seconds>0 and (name=="parish_travel" or message=="land_travel" or message=="tower_travel")
+    local flight_order=name=="field_magic.order" and message=="field_ordered" and
+        (value=="mount" or (value=="return" and FieldMagic.height(s)>0))
     if journey or s.x~=ui.x or s.z~=ui.z then read_pose(s);ui.footsteps=0 end
     local feedback=message
     if s.life.dead and (message=="ritual_ok" or message=="cast_ok") then
@@ -83,7 +85,8 @@ local function act(name,value)
     elseif journey or message=="tower_crossed" or message=="tower_travel"
         or message=="land_departed" or message=="land_arrived" or message=="land_room"
         or message=="gate_opening" or message=="gate_closing"
-        or message=="hall_opened" or message=="hall_closed" then menu("walk")
+        or message=="hall_opened" or message=="hall_closed"
+        or flight_order or message=="field_altitude" or message=="field_landing" then menu("walk")
     end
     if message=="vow_kept" then menu("victory") end
     ScriptoriumUI.sound(s,message)
@@ -509,6 +512,7 @@ function menus.death()
         if not commit() then return end
         ui.run=nil; ui.vow=nil; ui.price=nil;ui.morning=nil
         ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
+        ui.hover_seconds=0
         RealmArt.hide();TowerArt.reset(); ui.notice=""; menu("walk")
     end)}
 end
@@ -629,7 +633,7 @@ function ui.snapshot() return Codec.json(ui.view()) end
 
 function ui.init()
     ui.run,ui.saved_slot=Campaign.resume(eng.save)
-    ui.notice=""; ui.elapsed=0; ui.footsteps=0; ui.wind=0; ui.crackle=0;ui.dirty=false;ui.distance_since_save=0
+    ui.notice=""; ui.elapsed=0; ui.footsteps=0;ui.hover_seconds=0;ui.wind=0;ui.crackle=0;ui.dirty=false;ui.distance_since_save=0
     local s=ui.run
     local marks=s and s.tower and s.tower.experiments
     ui.freight_bell=marks and marks.bell_rung
@@ -719,18 +723,22 @@ function ui.ray(x,z,dx,dz)
     ui.point={ui.x+c*x+s*z,ui.z-s*x+c*z,(c*dx+s*dz)/length,(-s*dx+c*dz)/length}
 end
 
-local function account_move(s,ox,oz,previous_y)
+local function account_move(s,ox,oz,previous_y,dt)
     if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
     s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
-    local dy=Practice.floor_height(s,ui.x,ui.z)-previous_y
+    local dy=Practice.floor_height(s,ui.x,ui.z)+FieldMagic.height(s)-previous_y
     local travelled=math.sqrt((ui.x-ox)^2+(ui.z-oz)^2+dy*dy)
     local mark=GreatTower.chalk_step(s,ox,oz,ui.x,ui.z)
     if mark then notify(mark);ui.dirty=true end
     FieldMagic.moved(s,travelled)
     ui.footsteps=ui.footsteps+travelled
-    if ui.footsteps>=1 or (travelled==0 and ui.footsteps>0) then
+    if not FieldMagic.flying(s) then ui.hover_seconds=0
+    elseif travelled==0 then ui.hover_seconds=ui.hover_seconds+dt end
+    local hover=ui.hover_seconds>=1
+    if ui.footsteps>=1 or (travelled==0 and ui.footsteps>0) or hover then
         local measured=GreatTower.inside(s) or Overland.active(s)
         local seconds=measured and GreatTower.walk_seconds(s,ui.footsteps) or ui.footsteps*(s.outside and 4 or 1)
+        if hover then seconds=seconds+ui.hover_seconds;ui.hover_seconds=0;ui.dirty=true end
         Campaign.spend(s,seconds)
         if s.x~=ui.x or s.z~=ui.z then read_pose(s);ui.dirty=true end
         ui.distance_since_save=ui.distance_since_save+ui.footsteps
@@ -784,18 +792,23 @@ function ui.update(dt)
             local tilt=(eng.input.pressed("look_up") and 1 or 0)-(eng.input.pressed("look_down") and 1 or 0)
             ui.pitch=math.max(-80,math.min(80,ui.pitch+tilt*15))
             local speed=s and Life.trail_speed(s.life)*2*FieldMagic.speed(s) or 2.7
-            if Overland.active(s) and s.land.wading then speed=speed*.42 end
-            local yaw,pitch,dx,dz=steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
+            if Ford.immersed(s) then speed=speed*.42 end
+            local step=math.min(dt,0.06)
+            local yaw,pitch,dx,dz=steer(ui.yaw,ui.pitch,speed,step)
             ui.yaw,ui.pitch=yaw,pitch
             local ox,oz=ui.x,ui.z
-            Ford.wade(s,dt)
-            local previous_y=Practice.floor_height(s,ox,oz)
+            if Ford.wade(s,step) then ui.dirty=true end
+            local previous_y=Practice.floor_height(s,ox,oz)+FieldMagic.height(s)
+            local changed,landing=FieldMagic.motion(s,step)
+            if changed then ui.dirty=true end
+            if landing then notify(landing) end
             local function clear(x,z) return Stride.walk(s,ui.x,ui.z,x,z) end
             if clear(ui.x+dx,ui.z) then ui.x=ui.x+dx end
             if clear(ui.x,ui.z+dz) then ui.z=ui.z+dz end
             if s then
-                account_move(s,ox,oz,previous_y)
+                account_move(s,ox,oz,previous_y,step)
                 recenter(s)
+                if landing and ui.dirty and not s.life.dead then commit() end
             end
         end
     elseif eng.input.pressed("next") then ui.choose(-6)

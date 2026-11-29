@@ -47,6 +47,7 @@ magic.apply(s,magic.entries.animate_a_stone_fox);art.scene(s,ui)
 assert(named("summoned_stone_animal").paint==named("quarry_fox").paint)
 magic.apply(s,magic.entries.flying_carpet);art.scene(s,ui);assert(named("enchanted_carpet") and not named("summoned_stone_animal"))
 assert(Campaign.act(s,"field_magic.order","mount")=="field_ordered")
+assert(magic.motion(s,.25))
 art.scene(s,ui);assert(named("enchanted_carpet").y>-8)
 s.x=x+7;ui.x=s.x
 assert(Campaign.act(s,"field_magic.ring",1)=="field_ring_set");art.scene(s,ui)

@@ -41,8 +41,87 @@ local function parish_bank(s)
     return bank
 end
 
+local function flight_orders()
+    choose(-3);label("loc.field_journal");label("loc.field_orders")
+end
+
+local function carpet_trial()
+    local L,magic=Overland,FieldMagic
+    if field_stage=="carpet_setup" then
+        -- Set the approach and recipe once so the journey can measure flight and recovery.
+        local s=Campaign.birth(493,"research","comfort",eng.save,GreatTower.version)
+        L.enter(s);L.place(s,unpack(Ford.banks(s.world)[1]))
+        assert(Campaign.act(s,"field_magic.copy","artifacts1")=="field_copied")
+        assert(Campaign.act(s,"field_magic.copy","artifacts2")=="field_copied")
+        assert(Campaign.persist(s,eng.save))
+        return
+    end
+    local s=assert(ui.run)
+    local p=magic.state(s)
+    local x,z=Ford.site(s.world)
+    if field_stage=="carpet_launch" then
+        choose(-3);label("loc.field_journal");label("field.school.artifacts");label("do.nextpage")
+        label("field.effect.flying_carpet")
+        local recipe=field_body(4)
+        label("loc.spell")
+        for _,row in ipairs(recipe) do choose_text(row[1]);choose_text(row[2]) end
+        label("do.cast")
+        assert(p.servant and p.servant.profile=="carpet")
+        flight_orders();label("field.order.carry")
+        assert(p.servant.logs==1)
+        local bx,bz=L.position(s)
+        label("field.order.mount")
+        assert(ui.mode=="walk" and magic.height(s)>0 and magic.height(s)<.25)
+        local wx,wz=L.position(s)
+        assert(wx==bx and wz==bz)
+        choose(-3)
+        local height,seconds=magic.height(s),s.life.seconds
+        for _=1,20 do tick() end
+        assert(magic.height(s)==height and s.life.seconds==seconds)
+        choose(-2)
+        walk_overland(x,z)
+        tick()
+        wx,wz=L.position(s)
+        assert(L.water(s.world,wx,wz) and magic.height(s)==1.5)
+        assert(ui.flush())
+        local receipt={x=wx,z=wz,yaw=ui.yaw,height=magic.height(s),wood=s.stock.wood}
+        assert(eng.save.write("carpet_checkpoint",Codec.save(receipt)))
+    else
+        local receipt=assert(Codec.load(eng.save.read("carpet_checkpoint")))
+        local wx,wz=L.position(s)
+        assert(wx==receipt.x and wz==receipt.z and ui.yaw==receipt.yaw and magic.height(s)==receipt.height)
+        assert(p.servant.riding and p.servant.logs==1 and s.stock.wood==receipt.wood)
+        local time=s.life.seconds
+        for _=1,75 do tick() end
+        assert(s.life.seconds>time and magic.height(s)==receipt.height)
+        local eastern=Ford.banks(s.world)[2]
+        walk_overland(unpack(eastern));tick()
+        wx,wz=L.position(s)
+        assert(not L.water(s.world,wx,wz))
+        flight_orders();label("field.order.return")
+        assert(ui.mode=="walk" and magic.height(s)>1.25 and magic.height(s)<receipt.height)
+        while magic.height(s)>0 do tick() end
+        local lx,lz=L.position(s)
+        assert(lx==wx and lz==wz and not p.servant.riding and p.servant.logs==0 and s.stock.wood==receipt.wood+1)
+
+        flight_orders();label("field.order.mount")
+        walk_overland(x,z);tick()
+        wx,wz=L.position(s)
+        flight_orders();label("field.touchdown")
+        assert(ui.mode=="walk" and magic.height(s)>0)
+        while magic.height(s)>0 do tick() end
+        lx,lz=L.position(s)
+        assert(lx==wx and lz==wz and Ford.immersed(s))
+        walk_overland(unpack(eastern))
+        for _=1,24 do tick() end
+        assert(not Ford.immersed(s) and not s.life.dead and ui.flush())
+    end
+end
+
 local function exercise()
-    if field_stage=="resume" then
+    if field_stage and field_stage:sub(1,7)=="carpet_" then
+        carpet_trial()
+    elseif field_stage=="resume" then
         local s=assert(ui.run)
         assert(s.discoveries.field_fireball and FieldMagic.state(s).people.fox.health==68)
         sheet();field_body(4)

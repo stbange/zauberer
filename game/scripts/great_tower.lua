@@ -95,7 +95,7 @@ function T.clearance(s)
 end
 
 function T.can_fly(s)
-    return T.inside(s) and not s.tower.flight and not s.tower.gallery_step and T.clearance(s)>=3
+    return T.inside(s) and not s.tower.flight and not s.tower.gallery and not s.tower.gallery_step and T.clearance(s)>=3
 end
 
 -- The opposite stair keeps the same width, slope and endpoint rules.
@@ -349,6 +349,7 @@ local function gallery_walk(s,x,z,xx,zz,margin)
         return false
     end
     if threshold(x,z,xx,zz,cx,cz,nx,nz,.58-margin) then
+        if FieldMagic.height(s)>0 then return false end
         local p=T.stair_position(f,xx,zz,end_t,margin)
         if not p then return false end
         tower.gallery_step,tower.gallery=p,nil
@@ -380,7 +381,7 @@ function T.walk(s,x,z,xx,zz,margin)
     end
     for _,d in ipairs(T.doors(tower.floor)) do
         if distance2(x,z,d.x,d.z)<1.1^2 and threshold(x,z,xx,zz,d.x,d.z,d.nx,d.nz,.76-margin) then
-            if tower.doors[T.door_key(d)] then return false end
+            if tower.doors[T.door_key(d)] or FieldMagic.height(s)>0 then return false end
             local p=T.stair_position(T.flight(d.lower,d.lane),xx,zz,d.t,margin)
             if not p then return false end
             tower.flight={lower=d.lower,lane=d.lane,t=p}

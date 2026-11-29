@@ -6,6 +6,7 @@ local half_channel,half_width=9,1.8
 local area=4*half_channel*half_width
 local density,body_kg=917,72
 local latent=Life.water(1,0).energy
+local swimming_depth=1.25
 
 function F.site(w)
     local parish=L.site(w,"parish")
@@ -77,22 +78,54 @@ end
 
 function F.wadable(s,z)
     local _,centre=F.site(s.world)
-    return s.land.wading~=nil and math.abs(z-centre)<4.5
+    return s.land.wading~=nil and (s.land.swimming or math.abs(z-centre)<4.5)
 end
 
 function F.depth(s,x,z)
     if not s.land.wading then return 0 end
+    if s.land.swimming then return swimming_depth*s.land.wading end
     local bank=math.min(1,math.abs(x-L.river_x(s.world,z))/half_channel)
     return 1.05*(1-bank*bank)*s.land.wading
 end
 
+function F.immersed(s)
+    if L.active(s) then return s.land.wading~=nil end
+    return s and s.swimming~=nil
+end
+
+function F.legacy_depth(s) return swimming_depth*(s.swimming or 0) end
+
+function F.splash(s)
+    if FieldMagic.crosses_water(s) then return false end
+    if L.active(s) then
+        local x,z=L.position(s)
+        if s.land.room or not L.water(s.world,x,z) or F.supports(s,x,z,.18) then return false end
+        s.land.wading,s.land.swimming=0,true
+    elseif s.outside and not s.stair and s.field.kind=="valley" and TowerArt.stream(s.x,s.z,0) then
+        s.swimming=0
+    else return false end
+    s.life.exposure=math.min(1,s.life.exposure+.06)
+    Practice.note(s,"field_water_landing")
+    return true
+end
+
+local function immersion(progress,dt,in_water)
+    if in_water then return math.min(1,progress+dt*3.4) end
+    local next_progress=progress-dt*3.4
+    return next_progress>0 and next_progress or nil
+end
+
 function F.wade(s,dt)
-    if not L.active(s) or not s.land.wading then return end
-    local x,z=L.position(s)
-    if not L.water(s.world,x,z) or FieldMagic.crosses_water(s) then
-        s.land.wading=nil
-    else
-        s.land.wading=math.min(1,s.land.wading+dt*3.4)
+    if L.active(s) and s.land.wading then
+        local x,z=L.position(s)
+        local old=s.land.wading
+        s.land.wading=immersion(old,dt,L.water(s.world,x,z) and not FieldMagic.crosses_water(s))
+        if not s.land.wading then s.land.swimming=nil end
+        return s.land.wading~=old
+    elseif s and s.swimming then
+        local old=s.swimming
+        s.swimming=immersion(old,dt,TowerArt.stream(s.x,s.z,0))
+        return s.swimming~=old
     end
 end
 
@@ -108,7 +141,7 @@ function F.advance(s,ice)
     if F.on_sheet(s,x,z) and not F.supports(s,x,z,.18) and L.water(s.world,x,z) then
         s.land.wading=0
         Life.injure(s.life,"strain",1200)
-        s.life.exposure=s.life.exposure+6
+        s.life.exposure=math.min(1,s.life.exposure+.06)
         Practice.note(s,"ford_break","ice")
     end
 end

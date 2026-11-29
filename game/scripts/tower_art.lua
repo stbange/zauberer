@@ -378,6 +378,10 @@ local room_props = {
     {3.36,.46,.34,.55}, {-2.67, -3.57, 0.63, 0.29}, {-1.18, -3.65, 0.40, 0.29}, {1.18, -3.65, 0.40, 0.29}
 }
 
+function TowerArt.stream(x,z,margin)
+    return z>-19.3 and z< -13.8 and math.abs(x+5)>1.04-margin
+end
+
 function TowerArt.walkable(x, z, is_outside, radius, crosses_water)
     local margin = radius or 0.20
     if not is_outside then
@@ -389,7 +393,7 @@ function TowerArt.walkable(x, z, is_outside, radius, crosses_water)
     end
     if math.abs(x) > 48 or z < -70 or z > 15 then return false end
     if math.abs(x) < 4.52 + margin and math.abs(z) < 4.55 + margin then return false end
-    if not crosses_water and z > -19.3 and z < -13.8 and math.abs(x+5) > 1.04-margin then return false end
+    if not crosses_water and TowerArt.stream(x,z,margin) then return false end
     for _, p in ipairs(trunks) do
         if (x-p[1])^2 + (z-p[2])^2 < ((p.r or .16)+margin)^2 then return false end
     end
