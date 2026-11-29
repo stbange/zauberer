@@ -115,11 +115,12 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         local wash=s.tower.bath
         local tank=s.tower.waterworks
         return fmt("tower.mixed_water",wash.cold,wash.hot,H.bath_temperature(s),wash.waste).."\n"..
-            fmt("tower.pipe_reading",tank.kitchen,tank.bath,t(tank.valve and "open" or "closed"),tank.raised,tank.work)
+            fmt("tower.pipe_reading",tank.kitchen,tank.bath,t(tank.valve and "open" or "closed"),tank.raised,tank.work).."\n"..
+            fmt("tower.rinse_reading",tank.rinse)
     end,function()
         return {action("tower_wash","do.bath_cold","cold"),action("tower_wash","do.bath_hot","hot"),
             action("tower_wash","do.bath_pipe_cold","pipe_cold"),action("tower_wash","do.bath_pipe_hot","pipe_hot"),
-            action("tower_water_valve"),
+            action("tower_water_valve"),action("tower_wash","do.tower_rain_rinse","rain"),
             action("tower_wash","do.bath_wash","wash")}
     end)
     read("infirmary",function()
@@ -198,8 +199,12 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     read("receiver_store",description("receiver_store"),function() return {link("thermal"),link("gauge")} end)
     read("wash_bench",description("wash_bench"),function() return {action("clean")} end)
     read("roof_rain",function()
-        return fmt("tower.roof_collection",ui.run.tower.roof_water or 0)
-    end,function() return {action("tower_roof_water"),action("wait")} end)
+        local h=ui.run.tower
+        local body=fmt("tower.roof_collection",h.roof_water or 0)
+        local rain=h.waterworks.rain
+        if rain then body=body.."\n"..fmt("tower.rain_travel",rain.kg,math.ceil(rain.eta-ui.run.life.seconds)) end
+        return body
+    end,function() return {action("tower_roof_water"),action("tower_send_rinse"),action("wait")} end)
     read("outfall",function()
         local h=ui.run.tower
         return fmt("tower.outfall_reading",h.bath.waste,h.outflow or 0)
@@ -211,7 +216,41 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         local s=ui.run
         return fmt("tower.winter_record",s.stock.wood,s.works.well,s.stock.grain)
     end,function() return {link("well_hoist")} end)
-    for _,id in ipairs({"seep","petition","receiving","privy",
+    local function staff_book()
+        local s=ui.run
+        local house=s.tower.household
+        local worker,where=H.worker(s)
+        local body=fmt("tower.staff_budget",house.purse,house.wages,house.trays)
+        if worker then
+            local minutes=math.ceil((worker.arrives-s.life.seconds)/60)
+            body=body.."\n"..fmt("tower.staff_"..where,Civilization.person_name(worker.name,t),math.max(0,minutes))
+        end
+        local job=house.job
+        if job then
+            body=body.."\n"..t("tower.staff_job."..job.stage)
+            if job.reason then body=body.." "..t("tower.staff_stop."..job.reason) end
+        end
+        return body
+    end
+    local function staff_choices()
+        local s=ui.run
+        local options={}
+        if s.tower.floor==T.foot and not H.worker(s) then options[#options+1]=action("tower_hire_cook") end
+        if H.worker(s) then options[#options+1]=action("tower_order_breakfast") end
+        return options
+    end
+    read("petition",staff_book,staff_choices)
+    read("staff_book",staff_book,staff_choices)
+    local serving=m.serving
+    function m.serving()
+        local title,body,options=serving()
+        local s=ui.run
+        if T.inside(s) and not s.tower.flight and s.tower.floor==T.kitchen then
+            options[#options+1]=link("staff_book")
+        end
+        return title,body,options
+    end
+    for _,id in ipairs({"seep","receiving","privy",
             "chalk_store","guest_cell","parlour","drying","guest"}) do
         read(id,description(id))
     end

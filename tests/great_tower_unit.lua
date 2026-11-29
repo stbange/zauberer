@@ -232,3 +232,69 @@ assert(Campaign.act(s,"tower_wash","wash")=="tower_washed")
 T.arrive(s,1)
 assert(Campaign.act(s,"tower_drain")=="tower_drained")
 near(s.tower.outflow,1.75)
+T.arrive(s,#T.floors)
+s.tower.roof_water=.5
+assert(Campaign.act(s,"tower_send_rinse")=="tower_rain_sent")
+assert(Campaign.act(s,"tower_send_rinse")=="tower_rain_in_pipe")
+local rinsed=s.tower.waterworks.rain.eta
+assert(Campaign.persist(s,storage))
+s=Campaign.resume(storage)
+assert(s.tower.waterworks.rain.eta==rinsed and s.tower.waterworks.rinse==0)
+Campaign.spend(s,rinsed-s.life.seconds)
+near(s.tower.waterworks.rinse,.25)
+assert(not s.tower.waterworks.rain)
+T.arrive(s,5)
+local carried=s.stock.water
+assert(Campaign.act(s,"tower_wash","rain")=="tower_bath_filled")
+near(s.stock.water,carried)
+near(s.tower.waterworks.rinse,0)
+near(s.tower.bath.cold,.25)
+
+local cook_records={}
+local cook_storage={read=function(k) return cook_records[k] end,
+    write=function(k,v) cook_records[k]=v;return true end}
+local staffed=Campaign.birth(760,"rescue","comfort",cook_storage,T.version)
+T.arrive(staffed,T.foot)
+local house=staffed.tower.household
+local purse=house.purse
+assert(Campaign.act(staffed,"tower_order_breakfast")=="tower_staff_away")
+assert(Campaign.act(staffed,"tower_hire_cook")=="tower_staff_hired")
+assert(Campaign.act(staffed,"tower_hire_cook")=="tower_staff_on_shift")
+assert(house.purse+house.wages==purse and house.wages==5)
+local worker,where=H.worker(staffed)
+assert(where=="road" and worker.arrives>300 and worker.leaves-worker.arrives==28800)
+assert(Campaign.act(staffed,"tower_order_breakfast")=="tower_staff_ordered")
+assert(Campaign.act(staffed,"tower_order_breakfast")=="tower_tray_busy")
+staffed.stock.grain=0
+local prepare=house.job.prepare
+Campaign.spend(staffed,prepare-staffed.life.seconds-1)
+assert(house.job.stage=="ordered" and not staffed.life.oats)
+assert(Campaign.persist(staffed,cook_storage))
+staffed=Campaign.resume(cook_storage)
+house=staffed.tower.household
+Campaign.spend(staffed,1)
+assert(house.job.stage=="held" and house.job.reason=="grain")
+staffed.stock.grain=2
+assert(Campaign.act(staffed,"tower_order_breakfast")=="tower_staff_ordered")
+Campaign.spend(staffed,33)
+assert(house.job.stage=="cooking" and staffed.life.oats and staffed.life.lit)
+assert(staffed.stock.grain==1 and staffed.stock.tinder==2)
+T.arrive(staffed,10)
+assert(Campaign.act(staffed,"tower_freight")=="tower_barred")
+Campaign.spend(staffed,1500)
+local tray=staffed.tower.delivery
+assert(house.job.stage=="freight" and tray.id==house.job.tray and tray.blocked)
+assert(Campaign.persist(staffed,cook_storage))
+staffed=Campaign.resume(cook_storage)
+house=staffed.tower.household
+assert(staffed.tower.delivery.id==tray.id)
+assert(Campaign.act(staffed,"tower_freight")=="tower_unbarred")
+Campaign.spend(staffed,420)
+assert(house.job.stage=="received" and house.trays==1 and staffed.tower.breakfast.id==tray.id)
+T.arrive(staffed,17)
+assert(Campaign.act(staffed,"tower_eat_tray")=="eaten")
+T.arrive(staffed,T.foot)
+staffed.life.seconds=house.worker.leaves
+assert(Campaign.act(staffed,"tower_order_breakfast")=="tower_staff_away")
+house.purse=0
+assert(Campaign.act(staffed,"tower_hire_cook")=="tower_staff_no_pay")

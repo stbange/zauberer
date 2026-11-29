@@ -149,11 +149,17 @@ local function fitting(kind,x,y,z,index,s)
             box("bath_spout",gold,x,y+1.0,z-.67,.079,.08,.36)
             local yaw=s.tower.waterworks.valve and 0 or 90
             box("bath_stopcock",iron,x,y+1.12,z-.79,.27,.06,.055,yaw)
+            box("rain_rinse_pipe",iron,x+.36,y+.39,z-.74,.078,.78,.08)
+            box("rain_rinse_spout",iron,x+.36,y+.72,z-.60,.08,.08,.33)
         end
     elseif kind=="barrel" or kind=="spring" then
         local r=.57
         object(kind,disc,wood,x,y+.33,z,r,.66,r)
         if kind~="barrel" then object("water",disc,water,x,y+.66,z,r*.89,.02,r*.89) end
+        if index==#T.floors then
+            box("roof_rinse_outlet",iron,x-.37,y+.12,z,.68,.098,.09)
+            box("roof_rinse_stopcock",gold,x-.57,y+.20,z,.09,.12,.29)
+        end
     elseif kind=="bed" then
         box("bedframe",wood,x,y+.24,z,1.24,.46,2.0)
         box("mattress",linen,x,y+.49,z,1.15,.14,1.82)
@@ -267,6 +273,12 @@ local function floor(s,index)
     end
     for _,d in ipairs(T.doors(index)) do threshold(d,y,s.tower.doors[T.door_key(d)]) end
     for _,node in ipairs(T.floors[index][4]) do fitting(node[4],node[2],y,node[3],index,s) end
+    if index==T.kitchen then
+        local _,where=TowerHouse.worker(s)
+        if where=="kitchen" then
+            object("household_cook",asset("rival-scholar"),bench,-2.35,y,-2.40,.93,.93,.93,42)
+        end
+    end
     if index==T.hall then
         circle_gallery(y)
         object("clear_field",disc,tile,0,y+.011,0,12,.019,12)
@@ -469,7 +481,8 @@ function A.sync(s)
         wanted=wanted.."/"..tostring(not not T.screen_opaque(s,s.z)).."/"..(tower.bath.cold+tower.bath.hot)
             .."/"..tostring(tower.waterworks.valve)
     elseif not flight and tower.floor==T.kitchen then
-        wanted=wanted.."/"..tower.waterworks.kitchen
+        local _,where=TowerHouse.worker(s)
+        wanted=wanted.."/"..tower.waterworks.kitchen.."/"..where
     elseif not flight and tower.floor==T.bedroom then
         wanted=wanted.."/"..tostring(tower.bedfire.shutters)
     end

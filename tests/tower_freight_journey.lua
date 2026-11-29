@@ -11,8 +11,37 @@ local function transfer()
     walk(1.8,2.8);walk(1.8,-2.78);walk(7.17,-2.78);inspect(8.56,-2.78,"freight")
 end
 
+local function staffed()
+    choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
+    local s=ui.run
+    floor(T.foot)
+    walk(0,-2.6);inspect(0,-4,"petition")
+    local house=s.tower.household
+    local purse=house.purse
+    label("do.tower_hire_cook");label("do.tower_order_breakfast")
+    assert(house.purse==purse-5 and house.job.stage=="ordered")
+    choose(-2);floor(10);transfer();label("do.tower_freight")
+    for _=1,45 do
+        if s.tower.delivery and s.tower.delivery.blocked then break end
+        label("do.wait")
+    end
+    assert(house.wages==5 and house.job.stage=="freight")
+    local tray=s.tower.delivery
+    assert(tray.id==house.job.tray and tray.stop=="bar" and s.stock.grain==2)
+    label("do.tower_freight");choose(-2);floor(17)
+    walk(1.8,2.5);walk(1.8,-2.8);walk(3.2,-2.8);inspect(4,-4,"breakfast_shelf")
+    for _=1,3 do if not s.tower.breakfast then label("do.wait") end end
+    assert(house.job.stage=="received" and house.trays==1 and s.tower.breakfast.id==tray.id)
+    label("do.tower_eat_tray")
+    assert(s.life.meal and not s.tower.breakfast)
+    assert(eng.save.write("staffed_breakfast",Codec.json({id=tray.id,wages=house.wages,grain=s.stock.grain,
+        received=house.trays,amount=s.tower.freight.trips})))
+end
+
 local function exercise()
-    if freight_phase=="out" then
+    if freight_phase=="staff" then
+        staffed()
+    elseif freight_phase=="out" then
         choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
         floor(10);transfer();label("do.tower_freight");choose(-2)
         floor(T.kitchen)

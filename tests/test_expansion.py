@@ -69,6 +69,14 @@ def play(game, web, out):
         result = saved_record(freight / "saves", "tower_freight")
         assert result["id"] == result["trips"] == 1 and result["height"] == 96 and result["worked"] > 5000
         records[493]["freight"] = result
+        household = root / "household"
+        household.mkdir()
+        path = household / "journey.lua"
+        path.write_text('freight_phase="staff"\n' + fixture, encoding="utf-8")
+        run_script(game, web, 493, path, household, "12000")
+        staffed = saved_record(household / "saves", "staffed_breakfast")
+        assert staffed["wages"] == 5 and staffed["id"] == staffed["received"] == staffed["amount"] == 1
+        records[493]["staffed_breakfast"] = staffed
         night = root / "clockroom"
         night.mkdir()
         path = night / "astronomy.lua"

@@ -13,7 +13,9 @@ Choose a keepsake and a price, then select **Accept and enter the great tower**.
 
 The lower goods cage can carry a covered breakfast from the kitchen to the transfer at +45 m. The upper cage takes it as far as the solar at +96 m. Inspect a winding drum to read the cage height, counterweight reserve and reason for a stop. The clockroom has a separate eyepiece shutter. Its armillary records the daytime sun, and the equatorial sight uses the star chart and the clock to align its two verniers.
 
-The washroom measures the hot and cold feeds and shows the resulting temperature. It records the mass raised and work spent on the bath supply. Used water goes to the sump, which you can empty from the foundation outfall.
+At the entrance petition desk, five silver hires a parish cook for one shift. You can order a breakfast for the solar there or at the kitchen's serving stand. The cook takes the surveyed road, uses your hearth and pantry, and sends the covered tray through the goods cages. The household book shows the order, wages and any shortage that held up cooking.
+
+The washroom measures the hot and cold feeds and shows the resulting temperature. It records the mass raised and work spent on the bath supply. The roof pipe reaches a separate rain rinse tank. Used water goes to the sump, which you can empty from the foundation outfall.
 
 ## Beyond the tower
 
@@ -43,7 +45,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | --- | --- |
 | C host unit tests | Passed at 98.70% executable-line coverage |
 | Lua campaign and pack units | Passed at 95.98% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
-| Native and packaged WASM journeys | Both hosts walked the tower, pumped cistern water into the bath, borrowed the condenser, completed ordered double distillation, corrected a reversed glyph and entered the market granary. All four vows were fulfilled on each of two seeds. A breakfast tray resumed after reload, the star aligned and the quarry witness recorded one carried sample. The parish fireball and campaign reports agreed across hosts. |
+| Native and packaged WASM journeys | Both hosts walked the tower, pumped cistern water into the bath, borrowed the condenser, completed ordered double distillation, corrected a reversed glyph and entered the market granary. All four vows were fulfilled on each of two seeds. The manual and staffed breakfast journeys each delivered one tray. The star aligned and the quarry witness recorded one carried sample. The parish fireball and campaign reports agreed across hosts. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
 | Earlier campaigns | First-release checkpoints restored their campaign, learned law and measured charge in native and WASM. A first-preview checkpoint reopened on both hosts with the same terrain, vow and Frost Across the Ford signature. |
 | Permanent death | Native and WASM both reopened a dead Great Tower campaign on the ending screen. Swearing a new vow created another world and preserved the old death record. |
