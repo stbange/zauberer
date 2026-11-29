@@ -73,6 +73,12 @@ function H.cage_height(s,leg)
     return T.base(a)+(T.base(b)-T.base(a))*fraction
 end
 
+function H.bath_temperature(s)
+    local bath=s.tower.bath
+    local total=bath.hot+bath.cold
+    return total>0 and (4*bath.cold+44*bath.hot)/total or 4
+end
+
 function H.freight_help(s,servant)
     local d=s.tower and s.tower.delivery
     if not d or d.carrier or d.shelf~="solar" or d.kg>servant.strength*2 then return false end
@@ -148,6 +154,12 @@ function H.act(s,id,value)
                 return h.doors[key] and "tower_barred" or "tower_unbarred",4
             end
         end
+    elseif id=="tower_drain" and h.floor==1 then
+        local kg=h.bath.waste
+        if kg<.02 then return "tower_dry_outfall",0 end
+        h.bath.waste=0
+        h.outflow=(h.outflow or 0)+kg
+        return "tower_drained",30
     elseif id=="tower_wash" and h.floor==5 then
         local bath=h.bath
         if value=="cold" or value=="hot" then
@@ -161,6 +173,8 @@ function H.act(s,id,value)
             return "tower_bath_filled",22
         end
         if bath.cold+bath.hot<.5 then return "tower_bath_short",0 end
+        local temperature=H.bath_temperature(s)
+        if temperature>42 then return "tower_bath_hot",0 end
         bath.waste=bath.waste+bath.cold+bath.hot
         bath.cold,bath.hot=0,0
         return "tower_washed",150

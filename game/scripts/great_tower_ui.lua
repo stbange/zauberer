@@ -59,7 +59,15 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return {action("land_walk"),action("parish_travel","do.depart","village"),link("satchel"),link("tower_index")}
     end)
     read("land_gate",description("land_gate"),function() return {action("land_enter"),link("land_routes")} end)
-    read("land_routes",description("land_routes"),function()
+    read("land_routes",function()
+        local receipt=ui.run.land_receipt
+        local routes=t("tower.land_routes")
+        if receipt then
+            return routes.."\n"..fmt("land.last_route",receipt.metres,
+                t(receipt.surveyed and "land.surveyed_route" or "land.open_ground"),receipt.seconds/60)
+        end
+        return routes
+    end,function()
         local options={action("land_travel","loc.land_gate","gate")}
         for _,site in ipairs(ui.run.world.landscape.places) do
             options[#options+1]=action("land_travel","loc.land_"..site.id,site.id)
@@ -103,8 +111,9 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
             action("tower_lab_fire","do.draft","draft")}
     end)
     read("wash",function()
-        local wash=ui.run.tower.bath
-        return fmt("tower.bath_reading",wash.cold,wash.hot,wash.waste)
+        local s=ui.run
+        local wash=s.tower.bath
+        return fmt("tower.mixed_water",wash.cold,wash.hot,H.bath_temperature(s),wash.waste)
     end,function()
         return {action("tower_wash","do.bath_cold","cold"),action("tower_wash","do.bath_hot","hot"),
             action("tower_wash","do.bath_wash","wash")}
@@ -187,7 +196,18 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     read("roof_rain",function()
         return fmt("tower.roof_collection",ui.run.tower.roof_water or 0)
     end,function() return {action("tower_roof_water"),action("wait")} end)
-    for _,id in ipairs({"seep","outfall","winter_store","petition","receiving","linen","privy",
+    read("outfall",function()
+        local h=ui.run.tower
+        return fmt("tower.outfall_reading",h.bath.waste,h.outflow or 0)
+    end,function() return {action("tower_drain")} end)
+    read("linen",function() return fmt("tower.linen_reading",ui.run.stock.linen) end,function()
+        return {action("dress"),link("infirmary")}
+    end)
+    read("winter_store",function()
+        local s=ui.run
+        return fmt("tower.winter_record",s.stock.wood,s.works.well,s.stock.grain)
+    end,function() return {link("well_hoist")} end)
+    for _,id in ipairs({"seep","petition","receiving","privy",
             "chalk_store","guest_cell","parlour","drying","guest"}) do
         read(id,description(id))
     end

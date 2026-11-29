@@ -157,6 +157,11 @@ local function seq_text(s)
 end
 local function progress(s)
     local body=s.life
+    if Overland.active(s) and not s.land.room then
+        return fmt("status.land",math.floor(body.seconds/86400)+1,
+            math.floor((body.seconds/3600+7)%24),math.floor(body.seconds/60)%60,
+            body.field_temperature or body.outdoor,Overland.danger(s))
+    end
     local ambient=s.stair and Stair.temperature(s) or GreatTower.inside(s) and TowerHouse.temperature(s) or body.room
     return fmt(s.stair and "status.stair" or "status.reading",math.floor(body.seconds/86400)+1,
         math.floor((body.seconds/3600+7)%24),math.floor(body.seconds/60)%60,ambient)
@@ -624,9 +629,15 @@ function ui.camera()
     if GreatTower.inside(s) or Overland.active(s) then
         local floor=Practice.floor_height(s,ui.x,ui.z)
         local pocket=GreatTower.inside(s) and GreatTowerArt.pocket() or OverlandArt.pocket()
-        if GreatTower.inside(s) and s.tower.floor==6 and ui.mode=="gauge" and not eng.xr.is_active() then
-            InstrumentArt.read_receiver(s.batch.receiver,floor,pocket)
-            return
+        if GreatTower.inside(s) and not s.tower.flight and not eng.xr.is_active() then
+            if s.tower.floor==6 and ui.mode=="gauge" then
+                InstrumentArt.read_receiver(s.batch.receiver,floor,pocket)
+                return
+            end
+            if (s.tower.floor==6 or s.tower.floor==8) and ui.mode=="proof" and s.lab.proof.where=="bench" then
+                InstrumentArt.read_proof(s.lab.proof.target,floor,pocket)
+                return
+            end
         end
         if GreatTower.inside(s) and s.tower.floor==16 and not eng.xr.is_active()
             and (ui.mode=="star_sight" or ui.mode=="star_hour" or ui.mode=="star_dec") then
@@ -806,6 +817,12 @@ function ui.update(dt)
         if region(s) and s.field.kind=="realm" then
             local periods={heaven=6,hell=6.25,order=6,chaos=7.5,magic=7,mundane=6.5}
             eng.audio.play(Sounds["realm_"..s.field.axis]);ui.wind=periods[s.field.axis]
+        elseif GreatTower.inside(s) then
+            local h=s.tower
+            if h.floor>=GreatTower.foot and not h.flight and (h.floor~=GreatTower.bedroom or not h.bedfire.shutters) then
+                eng.audio.play(Sounds.winter_wind,0,GreatTower.base(h.floor)+1.52,-GreatTower.inner(h.floor))
+            end
+            ui.wind=8
         else eng.audio.play(Sounds.winter_wind); ui.wind=8 end
     end
     local tower_fire=GreatTower.inside(s) and GreatTower.visible_fire(s)

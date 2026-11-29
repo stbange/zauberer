@@ -98,12 +98,19 @@ end
 -- a standard lapse of 6.5 K/km and a reproducible multi-day weather anomaly.
 function Sky.air(world,seconds)
     local orbit=world.orbit
-    local day=orbit.epoch+(seconds+7*3600)/86400
-    local hour=(seconds/3600+7)%24
-    local annual=12.5*math.cos(2*math.pi*(day-202)/365.2422)
+    local longitude=orbit.offset_hours or 0
+    local day=orbit.epoch+(seconds+(7+longitude)*3600)/86400
+    local hour=(seconds/3600+7+longitude)%24
+    local latitude=orbit.latitude
+    local seasonal=12.5
+    if orbit.offset_hours then
+        seasonal=12.5*math.sin(math.rad(latitude))/math.sin(math.rad(48))
+        latitude=math.abs(latitude)
+    end
+    local annual=seasonal*math.cos(2*math.pi*(day-202)/365.2422)
     local daily=3.2*math.cos((hour-15)*math.pi/12)
     local weather=1.2*math.sin(day*.93+orbit.moon_day)+.7*math.sin(day*1.72+orbit.latitude)
-    return 7.5-.20*(orbit.latitude-48)-(world.elevation or 0)*.0065+annual+daily+weather
+    return 7.5-.20*(latitude-48)-(world.elevation or 0)*.0065+annual+daily+weather
 end
 
 function Sky.orbit(seed)

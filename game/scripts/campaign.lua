@@ -93,7 +93,10 @@ end
 
 function Campaign.spend(s, seconds, outside)
     if outside==nil then outside=s.outside end
-    if Overland.active(s) and s.land.room then outside=false end
+    if Overland.active(s) then
+        if s.land.room then outside=false end
+        s.life.field_temperature=outside and Overland.temperature(s) or nil
+    end
     Life.spend(s.life,seconds,outside,function()
         local magic=FieldMagic.before(s)
         local event=Workshop.before(s)

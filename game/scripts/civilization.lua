@@ -3,10 +3,23 @@ Civilization={}
 local C,L=Civilization,Overland
 
 local places={"parish","market","capital","port","province"}
-local production={parish=.78,market=.43,capital=.18,port=.24,province=.71}
+local livelihoods={
+    ferry={yield=.77,jobs={"ferrier","fisher","fisher","miller","carrier","potter"}},
+    roadside={yield=.71,jobs={"carrier","tavernkeeper","baker","farmer","mason","miller"}},
+    hamlets={yield=.91,jobs={"farmer","farmer","herder","miller","herder","potter"}},
+    market={yield=.43,jobs={"baker","carrier","scribe","dyer","mason","potter"}},
+    capital={yield=.18,jobs={"scribe","baker","mason","dyer","carrier","tavernkeeper"}},
+    port={yield=.24,jobs={"fisher","ferrier","carrier","carrier","mason","scribe"}},
+    province={yield=.71,jobs={"farmer","herder","farmer","miller","carrier","mason"}},
+}
 local grant={rescue="record",rule="charter",research="measure",defend="watch"}
 local phenomena={"river","ash","tide","canal"}
 local cult_forms={"ferry","kiln","stars","spring"}
+
+function C.livelihood(site)
+    local kind=livelihoods[site.id] and site.id or site.style
+    return kind,livelihoods[kind]
+end
 
 function C.generate(w)
     local era=World.stream(w.seed,741)
@@ -45,11 +58,21 @@ function C.generate(w)
         province={holder="empire",rights="pasture",due="waggons",since=chronicles[4].year},
     }
     w.landscape.scar={kind=kind,centre_x=w.landscape.home.river+65+era(80),centre_z=-1900-era(920)}
+    local aftermath=World.stream(w.seed,746)
+    local extra={
+        {id="survey",year=failure-25-aftermath(35),site="province",cause="covenant"},
+        {id="exodus",year=failure+8+aftermath(8),site="market",cause=kind},
+        {id="port_grant",year=chronicles[4].year+8+aftermath(11),site="port",cause="settlement"},
+        {id="rites",year=chronicles[5].year+21+aftermath(30),site="capital",cause="foundation"},
+    }
+    for _,event in ipairs(extra) do chronicles[#chronicles+1]=event end
+    table.sort(chronicles,function(a,b) return a.year<b.year end)
 end
 
 function C.household(w,site,index)
     local seed=L.hash(w.seed,755,site.name,index)
-    local trade={"baker","carrier","scribe","herder","miller","dyer","mason","potter"}
+    local _,economy=C.livelihood(site)
+    local trade=economy.jobs
     local charters=w.civilization.charters[site.id]
     return {id=site.id.."_"..index,name=seed%24+1,people=3+seed%5,
         work=trade[1+math.floor(seed/7)%#trade],trust=seed%11-5,
@@ -64,7 +87,8 @@ function C.install(s)
     for _,site in ipairs(s.world.landscape.places) do
         local people=site.households*(4+site.name%3)
         local consume=math.floor(people*.48)
-        local yield=math.floor(people*production[site.id])
+        local _,economy=C.livelihood(site)
+        local yield=math.floor(people*economy.yield)
         supply[site.id]={people=people,food=consume*(2+site.name%4),use=consume,yield=yield,
             credit=site.households*3,exports=0,imports=0}
     end
@@ -197,9 +221,7 @@ local function dispatch(s,from,buy)
         c.payables=c.payables or {}
         c.payables[from]=(c.payables[from] or 0)+price
     end
-    local source,to=L.site(s.world,from),L.site(s.world,"capital")
-    local dx,dz=source.x-to.x,source.z-to.z
-    local elapsed=math.ceil(math.sqrt(dx*dx+dz*dz)*1.25/.83)
+    local elapsed=math.ceil(assert(L.road_distance(s.world,from,"capital"))/.83)
     c.serial=c.serial+1
     c.cargo={id=c.serial,from=from,to="capital",kg=load,eta=s.life.seconds+elapsed,paid=buy,price=price}
     a.food=a.food-load;a.exports=a.exports+load
@@ -216,9 +238,7 @@ local function send_courier(s,source)
     if not claim then return "history_need_witness",0 end
     local funds=c.supply[source]
     if funds.credit<18 then return "history_no_credit",0 end
-    local start,finish=L.site(s.world,source),L.site(s.world,"capital")
-    local dx,dz=start.x-finish.x,start.z-finish.z
-    local eta=s.life.seconds+math.ceil(math.sqrt(dx*dx+dz*dz)*1.15/1.14)
+    local eta=s.life.seconds+math.ceil(assert(L.road_distance(s.world,source,"capital"))/1.14)
     funds.credit=funds.credit-18
     c.courier={from=source,to="capital",source=evidence,year=claim.year,dispatch=s.life.seconds,eta=eta}
     return "history_courier_sent",180

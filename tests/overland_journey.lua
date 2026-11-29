@@ -33,6 +33,8 @@ local function exercise()
         local x,z=point.x-s.land.cx*L.chunk,point.z-s.land.cz*L.chunk
         walk(x,z+3.3);inspect(x,z+4,"land_hall_exit");label("do.land_hall_exit")
         road("gate")
+        assert(s.land_receipt.surveyed and s.land_receipt.metres>=s.world.distance.sight)
+        local receipt=s.land_receipt
         walk_world(s.land_parcel.x,s.land_parcel.z+.6)
         local px,pz=s.land_parcel.x-s.land.cx*L.chunk,s.land_parcel.z-s.land.cz*L.chunk
         inspect(px,pz,"land_parcel");label("do.land_pickup");choose(-2)
@@ -44,7 +46,7 @@ local function exercise()
         assert(s.civil.reproduced and not s.life.dead)
         label("do.fulfil");assert(s.field.won and s.civil.vow_complete and ui.mode=="victory")
         local result={seed=s.world.seed,parish=s.world.landscape.places[1],epoch=s.world.civilization.epoch,
-            lifetime=math.floor(s.life.seconds+.5),evidence=s.civil.proof,foot=T.base(T.foot)}
+            lifetime=math.floor(s.life.seconds+.5),evidence=s.civil.proof,foot=T.base(T.foot),road=receipt}
         assert(eng.save.write("expansion_witness",Codec.json(result)))
     else
         choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
@@ -57,6 +59,7 @@ local function exercise()
         assert(s.land.cz==1)
         choose(-8);label("loc.land_routes");label("do.land_drop");choose(-2)
         road("market")
+        assert(s.land_receipt.surveyed)
         choose(-1);assert(ui.mode=="land_market")
         label("do.history_beam")
         label("do.land_hall");assert(s.land.room=="market")

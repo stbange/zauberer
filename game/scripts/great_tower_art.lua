@@ -6,6 +6,7 @@ local pieces,meshes={},{}
 local key,space,cube,disc,stone_tex,sun,lamplight,chandelier_light,glyph_plane
 local gallery_lamps={}
 local flames,glyphs,cages={},{},{}
+local smoke,sparks
 local walls=48
 local stone={color={.83,.80,.73,1},roughness=.93,cast_shadow=true}
 local dark={color={.58,.56,.51,1},roughness=.95,cast_shadow=true}
@@ -120,8 +121,18 @@ local function fitting(kind,x,y,z,index,s)
         d.deck=box("goods_cradle",wood,x,y+.19,z+.25,1.18,.26,.76)
         d.load=box("covered_tray",linen,x,y+.40,z+.25,.46,.14,.32)
         cages[kind=="lower_cage" and "transfer" or "solar"]=d
-    elseif kind=="tub" or kind=="barrel" or kind=="spring" then
-        local r=kind=="tub" and .87 or .57
+    elseif kind=="tub" then
+        local r=.87
+        object("tub_bottom",disc,wood,x,y+.09,z,r,.18,r)
+        for i=0,15 do
+            local a,b=i*2*pi/16,(i+1)*2*pi/16
+            plank("tub_stave",wood,x+r*math.sin(a),z-r*math.cos(a),x+r*math.sin(b),z-r*math.cos(b),y+.34,.56,.08)
+        end
+        local bath=s.tower.bath
+        local kg=index==5 and bath.cold+bath.hot or 2
+        if kg>0 then object("bath_water",disc,water,x,y+.185+.42*kg/12,z,r*.88,.013,r*.88) end
+    elseif kind=="barrel" or kind=="spring" then
+        local r=.57
         object(kind,disc,wood,x,y+.33,z,r,.66,r)
         if kind~="barrel" then object("water",disc,water,x,y+.66,z,r*.89,.02,r*.89) end
     elseif kind=="bed" then
@@ -325,6 +336,7 @@ function A.reset()
     if not key then return end
     for _,id in ipairs(pieces) do eng.scene.despawn(id) end
     pieces,cages={},{}
+    if smoke then eng.particles.set_rate(smoke,0);eng.particles.set_rate(sparks,0) end
     key=nil
 end
 
@@ -334,11 +346,12 @@ function A.sync(s)
     local flight=tower.flight
     local lit=T.visible_fire(s)
     local place=flight and ("stair/"..flight.lower.."/"..flight.lane) or ("floor/"..tower.floor)
-    local wanted=s.id.."/"..place.."/"..tostring(lit).."/"..tostring(tower.door_revision or 0)
+    local wanted=s.id.."/"..place.."/"..tostring(lit).."/"..tostring(lit and T.fire(s,lit).draft)
+        .."/"..tostring(tower.door_revision or 0)
     if not flight and tower.floor==T.hall then
         wanted=wanted.."/"..Codec.save({s.slate,s.circle,s.facing})
     elseif not flight and tower.floor==5 then
-        wanted=wanted.."/"..tostring(not not T.screen_opaque(s,s.z))
+        wanted=wanted.."/"..tostring(not not T.screen_opaque(s,s.z)).."/"..(tower.bath.cold+tower.bath.hot)
     elseif not flight and tower.floor==T.bedroom then
         wanted=wanted.."/"..tostring(tower.bedfire.shutters)
     end
@@ -377,6 +390,20 @@ function A.sync(s)
     for i,id in ipairs(gallery_lamps) do
         eng.render.set_light(id,{pos={i==1 and -7 or 7,height+4.5,i==1 and -8 or 5},
             range=30,color=hall and {18,12,6.7} or {0,0,0}})
+    end
+    if lit then
+        local y=T.base(lit)
+        local pocket=A.pocket()
+        if not smoke then
+            smoke=eng.fx.spawn(eng,"smoke",-3.39,y+.63,-.74,pocket,
+                {rate=0,speed=.48,life=.94,size_start=.096,size_end=.23})
+            sparks=eng.fx.spawn(eng,"sparks",-3.20,y+.33,-.69,pocket,
+                {rate=0,speed=.97,life=.57,size_start=.025,size_end=.007})
+        end
+        eng.particles.set_pos(smoke,-3.39,y+.63,-.74,pocket)
+        eng.particles.set_pos(sparks,-3.20,y+.33,-.69,pocket)
+        eng.particles.set_rate(smoke,T.fire(s,lit).draft and 6 or 2)
+        eng.particles.set_rate(sparks,4)
     end
     key=wanted
 end

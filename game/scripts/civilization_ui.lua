@@ -78,6 +78,7 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             local place=L.site(s.world,site)
             local stock=s.civil.supply[site]
             local reading=fmt("history.stocks",stock.people,math.floor(stock.food),stock.use,stock.yield,stock.credit)
+            reading=reading.."\n"..t("history.livelihood."..C.livelihood(place))
             local charter=s.world.civilization.charters[site]
             reading=reading.."\n"..fmt("history.charter",t("history.holder."..charter.holder),
                 t("history.rights."..charter.rights),t("history.due."..charter.due),charter.since)
@@ -139,6 +140,14 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
     function m.history_census()
         local s=ui.run
         local site=L.site(s.world,s.land and s.land.room or "parish")
+        if L.active(s) and not s.land.room then
+            local x,z=L.position(s)
+            local distance=math.huge
+            for _,place in ipairs(L.near_sites(s.world,x,z)) do
+                local d=(x-place.x)^2+(z-place.z)^2
+                if d<distance then site,distance=place,d end
+            end
+        end
         local list={}
         for i=1,math.min(8,site.households) do
             local family=C.household(s.world,site,i)

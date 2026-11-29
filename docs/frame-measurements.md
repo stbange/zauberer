@@ -85,6 +85,16 @@ The expedition test follows the council vow to Order and reopens the saved campa
 
 Four 72-frame native trials used the original, revised, revised and original models in sequence. At 640 × 400 on Mesa llvmpipe, the original trials had median full-frame times of 19.66 and 18.96 ms. The revised trials measured 18.71 and 18.63 ms. The corresponding 95th percentiles were 24.26 and 24.19 ms for the original and 22.01 and 22.15 ms for the revision. The physical reference devices still need their own measurements.
 
+## Great Tower preview
+
+The native probe rendered the working ritual floor, the stillhouse after the condenser was fitted, and the generated market town. Each scene started from a saved journey and ran at 640 × 400 for 72 measured frames after twelve warm-up frames. The renderer was Mesa llvmpipe on LLVM 19.1.7. Physical reference-device results remain open.
+
+| Scene | Draw batches | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| Great ritual hall | 58 | 14.08 ms | 31.68 ms |
+| Stillhouse | 39 | 18.92 ms | 43.00 ms |
+| Market town | 43 | 11.97 ms | 31.74 ms |
+
 ## Reproduce
 
 Use a packaged native game and the bench checkpoint exported by the campaign test. The native measurement needs a working OpenGL display. The browser measurement needs Playwright, Chromium and the staged WebAssembly distribution. The coverage and browser jobs retain machine-readable results with the build.

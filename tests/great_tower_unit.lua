@@ -31,6 +31,7 @@ eng={
     asset={box=function()return 1 end,cylinder=function()return 1 end,load_mesh=function()return 1 end,
         load_texture=function()return 1 end},
     render={add_light=function()return 1 end,set_light=noop},
+    fx={spawn=function()return 1 end},particles={set_pos=noop,set_rate=noop},
 }
 assert(not T.door(1,1,false))
 assert(not T.door(#T.floors,2,true))
@@ -158,9 +159,20 @@ s.stock.water=2
 local before=s.life.charge
 assert(Campaign.act(s,"tower_wash","cold")=="tower_bath_filled")
 assert(Campaign.act(s,"tower_wash","hot")=="tower_bath_filled")
+near(H.bath_temperature(s),24)
 assert(Campaign.act(s,"tower_wash","wash")=="tower_washed")
 near(s.tower.bath.waste,.5)
 near(s.life.charge,before-41800)
+assert(Campaign.act(s,"tower_wash","hot")=="tower_bath_filled")
+assert(Campaign.act(s,"tower_wash","hot")=="tower_bath_filled")
+assert(Campaign.act(s,"tower_wash","wash")=="tower_bath_hot")
+assert(Campaign.act(s,"tower_wash","cold")=="tower_bath_filled")
+assert(Campaign.act(s,"tower_wash","wash")=="tower_washed")
+T.arrive(s,1)
+assert(Campaign.act(s,"tower_drain")=="tower_drained")
+near(s.tower.outflow,1.25)
+near(s.tower.bath.waste,0)
+assert(Campaign.act(s,"tower_drain")=="tower_dry_outfall")
 T.arrive(s,2)
 s.stock.water=0
 assert(Campaign.act(s,"hoist_fill")=="hoist_filled")

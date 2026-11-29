@@ -47,9 +47,10 @@ end
 function L.sky_world(s)
     local w=s.world
     if not L.active(s) then return w end
-    local latitude,hours=L.sky(w,L.position(s))
+    local x,z=L.position(s)
+    local latitude,hours=L.sky(w,x,z)
     return {orbit={latitude=latitude,epoch=w.orbit.epoch,moon_day=w.orbit.moon_day,offset_hours=hours},
-        elevation=w.elevation}
+        elevation=(w.elevation or 0)+L.ground(w,x,z)+Parish.tower_height}
 end
 
 function L.biome(w,x,z)
@@ -107,6 +108,49 @@ local function segment(x,z,a,b)
     return (x-px)^2+(z-pz)^2
 end
 
+local roads
+local road_pairs={{"parish","market"},{"parish","capital"},{"market","port"},
+    {"port","province"},{"capital","port"},{"market","province"}}
+
+local function network(w)
+    if roads and roads.world==w then return roads end
+    local nodes,paths,distances={"gate"},{},{}
+    for _,site in ipairs(w.landscape.places) do nodes[#nodes+1]=site.id end
+    for _,id in ipairs(nodes) do distances[id]={[id]=0} end
+    local function link(a,b,waypoints)
+        local metres=0
+        for i=1,#waypoints-1 do
+            local p,q=waypoints[i],waypoints[i+1]
+            metres=metres+math.sqrt((p[1]-q[1])^2+(p[2]-q[2])^2)
+        end
+        distances[a][b],distances[b][a]=metres,metres
+        paths[#paths+1]=waypoints
+    end
+    link("gate","parish",w.landscape.road)
+    for i,pair in ipairs(road_pairs) do
+        local a,b=L.site(w,pair[1]),L.site(w,pair[2])
+        local dx,dz=b.x-a.x,b.z-a.z
+        local lean=(L.hash(w.seed,754,i,0)%181-90)/1000
+        link(a.id,b.id,{{a.x,a.z},{a.x+.38*dx+dz*lean,a.z+.38*dz-dx*lean},
+            {a.x+.71*dx-dz*lean*.6,a.z+.71*dz+dx*lean*.6},{b.x,b.z}})
+    end
+    for _,via in ipairs(nodes) do
+        for _,a in ipairs(nodes) do
+            for _,b in ipairs(nodes) do
+                local first,second=distances[a][via],distances[via][b]
+                if first and second then distances[a][b]=math.min(distances[a][b] or math.huge,first+second) end
+            end
+        end
+    end
+    roads={world=w,paths=paths,distances=distances}
+    return roads
+end
+
+function L.road_distance(w,a,b)
+    local row=network(w).distances[a]
+    return row and row[b]
+end
+
 -- A shared edge owns the coordinates of a crossing in both adjacent regions.
 function L.edge(w,x,z,xx,zz)
     local base_x,base_z=math.min(x,xx),math.min(z,zz)
@@ -135,8 +179,13 @@ local function rivers(w,rx,rz)
 end
 
 function L.on_road(w,x,z)
-    local road=w.landscape.road
-    for i=1,#road-1 do if segment(x,z,road[i],road[i+1])<33 then return true end end
+    for _,road in ipairs(network(w).paths) do
+        for i=1,#road-1 do
+            local a,b=road[i],road[i+1]
+            if x>math.min(a[1],b[1])-6 and x<math.max(a[1],b[1])+6
+                and z>math.min(a[2],b[2])-6 and z<math.max(a[2],b[2])+6 and segment(x,z,a,b)<33 then return true end
+        end
+    end
     local step=L.district
     if x*x+z*z>5200^2 then
         local tilt=(L.hash(w.seed,752,0,0)%113)-56
@@ -296,6 +345,15 @@ function L.danger(s)
     return 1+math.floor(math.sqrt(x*x+z*z)/5000)
 end
 
+local local_weather={upland=-3.4,forest=-.8,bog=-1.1,coast=.5,salt=2.8,steppe=-1.5,delta=3.2,terrace=2.1}
+function L.temperature(s)
+    local x,z=L.position(s)
+    if x*x+z*z<=5100^2 then return end
+    local air=Sky.air(L.sky_world(s),s.life.seconds)
+    local wind=L.on_road(s.world,x,z) and 0 or math.min(10,L.danger(s))*.35
+    return air+local_weather[L.biome(s.world,x,z)]-wind
+end
+
 local local_sites={custodian={4,-3},priority_board={1,-4},specimen={-24,-14},
     scriptorium={22,-18},field_chapel={-14,11},bridge={-16,7},moon_staff={-20,-14}}
 
@@ -313,10 +371,17 @@ function L.journey(s,destination)
     if not site and destination~="gate" then return "route_closed",0 end
     local x,z=L.position(s)
     local tx,tz=site and site.x or 0,site and site.z or gate_z
-    local distance=math.sqrt((x-tx)^2+(z-tz)^2)
-    if distance<3 then return "route_closed",0 end
-    local seconds=math.ceil(GreatTower.walk_seconds(s,distance*1.1))
-    s.land_journey={x=tx,z=tz,metres=distance,seconds=seconds}
+    local direct=math.sqrt((x-tx)^2+(z-tz)^2)
+    if direct<3 then return "route_closed",0 end
+    local from,approach="gate",math.sqrt(x*x+(z-gate_z)^2)
+    for _,stop in ipairs(s.world.landscape.places) do
+        local metres=math.sqrt((x-stop.x)^2+(z-stop.z)^2)
+        if metres<approach then from,approach=stop.id,metres end
+    end
+    local route=from~=destination and approach<85 and L.road_distance(s.world,from,destination)
+    local distance=route and route+approach or direct*1.1
+    local seconds=math.ceil(GreatTower.walk_seconds(s,distance))
+    s.land_journey={x=tx,z=tz,metres=distance,seconds=seconds,destination=destination,surveyed=not not route}
     return "land_travel",seconds
 end
 
@@ -326,6 +391,7 @@ function L.finish(s)
     if s.life.dead then return end
     L.place(s,trip.x,trip.z)
     s.yaw,s.pitch=0,-3
+    s.land_receipt={metres=math.floor(trip.metres+.5),seconds=trip.seconds,surveyed=trip.surveyed or false}
 end
 
 function L.cross_gate(s)
@@ -333,6 +399,7 @@ function L.cross_gate(s)
     if x*x+(z-gate_z)^2>2.16^2 then return "route_closed",0 end
     s.land=nil
     s.outside=false
+    s.life.field_temperature=nil
     GreatTower.arrive(s,GreatTower.foot)
     return "land_arrived",4
 end

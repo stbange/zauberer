@@ -308,9 +308,10 @@ local function proof_fork(s)
     contents("proof_blank",2.735,1.026,blank_z,.027,.060,.055,fluid.water)
 end
 
-function InstrumentArt.read_proof(target)
+function InstrumentArt.read_proof(target,height,pocket)
     local z = seat_z[target] or blank_z
-    eng.camera.look_at(2.32,1.33,z+.12,2.735,1.20,z)
+    local y=height or 0
+    eng.camera.look_at(2.32,y+1.33,z+.12,2.735,y+1.20,z,pocket)
 end
 
 function InstrumentArt.sync(s, elapsed)
