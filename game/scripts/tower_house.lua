@@ -3,6 +3,20 @@ TowerHouse={}
 local H,T=TowerHouse,GreatTower
 local transfer,solar=10,17
 local closing={transfer=300,solar=420}
+local still_capacity,still_flow,still_stroke=1.5,60,.5
+
+local function rate(fire,open,banked)
+    return (fire.draft and open or banked)*Life.flue_factor(fire)
+end
+
+local function fire_end(fire,time,open,banked)
+    return fire.lit and time+fire.fuel/rate(fire,open,banked) or math.huge
+end
+
+function H.flue_rate(fire)
+    if not fire.lit then return 0 end
+    return (fire.draft and 1 or .32)*Life.flue_factor(fire)*(fire.flue.open and .98 or .20)
+end
 
 function H.install(s,morning)
     if morning then
@@ -12,15 +26,23 @@ function H.install(s,morning)
     end
     if not s.tower then return end
     s.tower.furnace=s.tower.furnace or {fuel=0,draft=true,lit=false}
+    s.tower.furnace.room=s.tower.furnace.room or 7
     s.tower.freight=s.tower.freight or {reserve_j=18000,worked_j=0,trips=0}
     s.tower.waterworks=s.tower.waterworks or {kitchen=0,bath=0,valve=true,work=0,raised=0}
     s.tower.waterworks.rinse=s.tower.waterworks.rinse or 0
+    local service=s.tower.waterworks
+    service.still=service.still or {kg=0,open=true,work=0,raised=0,used=0,waste=0}
     s.tower.household=s.tower.household or {purse=24+s.world.seed%8,wages=0,trays=0}
-    if s.tower.bedfire then return end
     local b=s.life
-    s.tower.bedfire={fuel=b.fuel,lit=b.lit,draft=b.draft,room=b.room,shutters=false}
-    s.tower.bath={cold=0,hot=0,waste=0}
-    b.fuel,b.lit,b.room=0,false,1
+    if not s.tower.bedfire then
+        s.tower.bedfire={fuel=b.fuel,lit=b.lit,draft=b.draft,room=b.room,shutters=false}
+        s.tower.bath={cold=0,hot=0,waste=0}
+        b.fuel,b.lit,b.room=0,false,1
+    end
+    for _,outlet in ipairs(T.flues) do
+        local fire=T.fire(s,outlet[1])
+        fire.flue=fire.flue or {open=true,vented=0,spilled=0,air=0}
+    end
 end
 
 function H.temperature(s)
@@ -28,6 +50,7 @@ function H.temperature(s)
     if s.tower.flight or s.tower.route then return 5+(s.life.room-5)*.05 end
     if floor==T.bedroom then return s.tower.bedfire.room end
     if floor==T.kitchen then return s.life.room end
+    if floor==T.stillhouse then return s.tower.furnace.room end
     if floor==#T.floors then return s.life.outdoor end
     local base=floor<T.foot and 6 or 7
     return base+(s.life.room-base)/(8+math.abs(floor-T.kitchen)*4)
@@ -44,6 +67,12 @@ function H.before(s)
     local due=d and not d.blocked and d.ends or math.huge
     local rain=s.tower.waterworks.rain
     if rain then due=math.min(due,rain.eta) end
+    local pipe=s.tower.waterworks.still.pipe
+    if pipe and pipe.eta then due=math.min(due,pipe.eta) end
+    local firing=s.tower.furnace.flue.firing
+    if firing then due=math.min(due,time+firing.remaining) end
+    due=math.min(due,fire_end(s.tower.bedfire,time,.00034,.00011),
+        fire_end(s.tower.furnace,time,.000052,.000018))
     local worker=household.worker
     if worker then
         if worker.arrives>time then due=math.min(due,worker.arrives) end
@@ -93,6 +122,7 @@ local function prepare_meal(s)
     local h,b,stock=s.tower,s.life,s.stock
     if b.oats or b.cooked then return "pot" end
     if stock.grain<1 then return "grain" end
+    if not b.lit and Life.flue_factor(b)<1 then return "chimney" end
     if not b.lit and ((b.fuel<.15 and stock.wood<1) or stock.tinder<1) then return "fuel" end
     if b.pot.mass<.20 and stock.water<.25 then return "water" end
     if b.pot.mass<.20 then
@@ -159,23 +189,98 @@ function H.freight_help(s,servant)
     return true
 end
 
+function H.discard_jacket(s)
+    if not s.tower then return end
+    local still=s.tower.waterworks.still
+    still.waste=still.waste+s.lab.coolant.mass
+end
+
+function H.prime_still(s)
+    local still=s.tower.waterworks.still
+    if still.primer or still.pipe or not still.open or s.works.well<.10 then return 0 end
+    s.works.well=s.works.well-.10
+    still.primer=.10
+    return .10
+end
+
+local function still_service(s,id)
+    local tank=s.tower.waterworks
+    local still=tank.still
+    if id=="tower_still_pump" then
+        if not still.open then return "tower_still_closed",0 end
+        if still.pipe then return "tower_still_in_pipe",0 end
+        local primer=still.primer or 0
+        local kg=math.min(still_stroke-primer,tank.kitchen,still_capacity-still.kg-primer)
+        if kg<=0 then return "tower_still_empty_or_full",0 end
+        tank.kitchen=tank.kitchen-kg
+        kg,still.primer=kg+primer,nil
+        still.raised=still.raised+kg
+        still.work=still.work+kg*9.81*(T.base(T.stillhouse)-T.base(T.kitchen))/.72
+        still.pipe={kg=kg,eta=s.life.seconds+(primer>0 and 36 or still_flow)}
+        return "tower_still_pumped",18
+    elseif id=="tower_still_valve" then
+        local pipe=still.pipe
+        still.open=not still.open
+        if pipe then
+            if still.open then pipe.eta,pipe.remaining=s.life.seconds+pipe.remaining,nil
+            else pipe.remaining,pipe.eta=math.max(0,pipe.eta-s.life.seconds),nil end
+        end
+        return still.open and "tower_still_opened" or "tower_still_closed",4
+    elseif id=="tower_still_draw" then
+        if not s.tools.condenser then return "missing_tool",0 end
+        local jacket=s.lab.coolant
+        local kg=math.min(.25,still.kg,1.15-jacket.mass)
+        if kg<=0 then return "tower_still_empty_or_full",0 end
+        local addition=Life.water(kg,4)
+        jacket.mass,jacket.energy=jacket.mass+kg,jacket.energy+addition.energy
+        still.kg,still.used=still.kg-kg,still.used+kg
+        return "tower_still_drawn",12
+    elseif id=="tower_still_drain" then
+        if not s.tools.condenser then return "missing_tool",0 end
+        if s.lab.coolant.mass<=0 then return "empty",0 end
+        H.discard_jacket(s)
+        s.lab.coolant=Life.water(0,4)
+        return "tower_still_drained",25
+    end
+end
+
+local function warm_room(fire,ambient,burned,dt,conductance,efficiency)
+    local balance=ambient+burned*16000000*efficiency/(conductance*dt)
+    fire.room=balance+(fire.room-balance)*math.exp(-conductance*dt/120000)
+end
+
 function H.advance(s,dt)
     local h=s.tower
     if not h then return end
     local fire=h.bedfire
-    local rate=fire.draft and .00034 or .00011
-    local burned=fire.lit and math.min(fire.fuel,rate*dt) or 0
+    local burned=fire.lit and math.min(fire.fuel,rate(fire,.00034,.00011)*dt) or 0
     fire.fuel=math.max(0,fire.fuel-burned)
+    Life.flue_step(fire,burned,dt)
     if fire.fuel<.000001 then fire.lit=false end
-    local sink=fire.shutters and 9 or 38
-    local balance=s.life.outdoor+burned*16000000*.32/(sink*dt)
-    fire.room=balance+(fire.room-balance)*math.exp(-sink*dt/120000)
+    warm_room(fire,s.life.outdoor,burned,dt,fire.shutters and 9 or 38,.32)
     local furnace=h.furnace
+    burned=0
     if furnace.lit then
-        furnace.fuel=math.max(0,furnace.fuel-(furnace.draft and .000052 or .000018)*dt)
+        burned=math.min(furnace.fuel,rate(furnace,.000052,.000018)*dt)
+        furnace.fuel=furnace.fuel-burned
         if furnace.fuel<.000001 then furnace.lit=false end
     end
+    local firing=furnace.flue.firing
+    if firing then
+        local elapsed=math.min(dt,firing.remaining)
+        local fuel=elapsed/firing.remaining*firing.fuel
+        burned=burned+fuel
+        firing.fuel,firing.remaining=firing.fuel-fuel,firing.remaining-elapsed
+        if firing.remaining<=.00001 then furnace.flue.firing=nil end
+    end
+    Life.flue_step(furnace,burned,dt)
+    warm_room(furnace,7,burned,dt,32,.14)
     local service=h.waterworks
+    local still=service.still
+    if still.pipe and still.pipe.eta and s.life.seconds>=still.pipe.eta-.00001 then
+        still.kg=still.kg+still.pipe.kg
+        still.pipe=nil
+    end
     local rain=service.rain
     if rain and s.life.seconds>=rain.eta-.00001 then
         local retained=math.min(rain.kg,2.5-service.rinse)
@@ -224,13 +329,20 @@ function H.act(s,id,value)
     if id=="tower_fire" and h.floor==T.bedroom and not h.flight then
         return Life.fire(h.bedfire,s.stock,value)
     end
-    if id=="tower_lab_fire" and h.floor==6 and not h.flight then return Life.fire(h.furnace,s.stock,value) end
+    if id=="tower_lab_fire" and h.floor==T.stillhouse and not h.flight then return Life.fire(h.furnace,s.stock,value) end
     if id=="tower_shutters" and h.floor==T.bedroom then
         h.bedfire.shutters=not h.bedfire.shutters
         return h.bedfire.shutters and "shutters_closed" or "shutters_open",4
     end
     if h.flight then return end
-    if id=="tower_hire_cook" and h.floor==T.foot then
+    if id=="tower_flue" then
+        local fire=T.fire(s,h.floor)
+        if not fire then return "not_ready",0 end
+        fire.flue.open=not fire.flue.open
+        return fire.flue.open and "tower_flue_opened" or "tower_flue_closed",4
+    elseif h.floor==T.stillhouse and id:sub(1,12)=="tower_still_" then
+        return still_service(s,id)
+    elseif id=="tower_hire_cook" and h.floor==T.foot then
         local house=h.household
         if H.worker(s) then return "tower_staff_on_shift",0 end
         local wage=5
@@ -262,9 +374,9 @@ function H.act(s,id,value)
             end
         end
     elseif id=="tower_drain" and h.floor==1 then
-        local kg=h.bath.waste
+        local kg=h.bath.waste+h.waterworks.still.waste
         if kg<.02 then return "tower_dry_outfall",0 end
-        h.bath.waste=0
+        h.bath.waste,h.waterworks.still.waste=0,0
         h.outflow=(h.outflow or 0)+kg
         return "tower_drained",30
     elseif id=="tower_water_draw" and h.floor==T.kitchen then

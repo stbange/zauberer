@@ -1,6 +1,11 @@
 -- SPDX-License-Identifier: MIT
 GreatTowerUI={}
 
+function GreatTowerUI.flue(fire,t,fmt)
+    local flue=fire.flue
+    return fmt("tower.flue_reading",t(flue.open and "open" or "closed"),flue.vented,flue.air)
+end
+
 function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     local T,H=GreatTower,TowerHouse
     local function level(i) return t("floor."..T.floors[i][1]) end
@@ -105,10 +110,10 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     read("lab_fire",function()
         local fire=ui.run.tower.furnace
         return fmt("hearth.body",fire.fuel,ui.run.stock.wood,t(fire.lit and "flame" or "embers"),
-            t(fire.draft and "open" or "closed"))
+            t(fire.draft and "open" or "closed")).."\n"..GreatTowerUI.flue(fire,t,fmt)
     end,function()
         return {action("tower_lab_fire","do.wood","wood"),action("tower_lab_fire","do.light","light"),
-            action("tower_lab_fire","do.draft","draft")}
+            action("tower_lab_fire","do.draft","draft"),action("tower_flue"),action("wait")}
     end)
     read("wash",function()
         local s=ui.run
@@ -197,7 +202,21 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     read("oratory",description("oratory"),function() return {link("chronicle")} end)
     read("record_desk",description("record_desk"),function() return {link("chronicle"),link("journal")} end)
     read("receiver_store",description("receiver_store"),function() return {link("thermal"),link("gauge")} end)
-    read("wash_bench",description("wash_bench"),function() return {action("clean")} end)
+    read("wash_bench",function()
+        local s=ui.run
+        local service=s.tower.waterworks
+        local still=service.still
+        local body=fmt("tower.still_reading",service.kitchen,still.kg,t(still.open and "open" or "closed"),
+            still.raised,still.work,still.used,s.lab.coolant.mass,Life.temperature(s.lab.coolant))
+        if still.primer then body=body.."\n"..fmt("tower.still_primed",still.primer) end
+        local pipe=still.pipe
+        if pipe then
+            local key=pipe.eta and "tower.still_travel" or "tower.still_held"
+            body=body.."\n"..fmt(key,pipe.kg,math.ceil(pipe.remaining or pipe.eta-s.life.seconds))
+        end
+        return body
+    end,function() return {action("tower_still_pump"),action("tower_still_valve"),action("tower_still_draw"),
+        action("tower_still_drain"),action("wait"),action("clean")} end)
     read("roof_rain",function()
         local h=ui.run.tower
         local body=fmt("tower.roof_collection",h.roof_water or 0)
@@ -205,9 +224,18 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         if rain then body=body.."\n"..fmt("tower.rain_travel",rain.kg,math.ceil(rain.eta-ui.run.life.seconds)) end
         return body
     end,function() return {action("tower_roof_water"),action("tower_send_rinse"),action("wait")} end)
+    read("roof_flues",function()
+        local s=ui.run
+        local lines={}
+        for _,outlet in ipairs(T.flues) do
+            local i=outlet[1]
+            lines[#lines+1]=fmt("tower.flue_outlet",level(i),GreatTowerUI.flue(T.fire(s,i),t,fmt))
+        end
+        return table.concat(lines,"\n")
+    end)
     read("outfall",function()
         local h=ui.run.tower
-        return fmt("tower.outfall_reading",h.bath.waste,h.outflow or 0)
+        return fmt("tower.outfall_reading",h.bath.waste+h.waterworks.still.waste,h.outflow or 0)
     end,function() return {action("tower_drain")} end)
     read("linen",function() return fmt("tower.linen_reading",ui.run.stock.linen) end,function()
         return {action("dress"),link("infirmary")}
@@ -291,7 +319,20 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         local title,body,options=thermal()
         local h=ui.run.tower
         local collar=h and h.experiments and h.experiments.collar
-        if collar then body=body.."\n"..t(collar.blue and "tower.collar_blue" or "tower.collar_pale") end
+        if collar and collar.joint then
+            body=body.."\n"..fmt("tower.collar_joint",t("tower.joint."..collar.joint))
+        elseif collar then
+            body=body.."\n"..t(collar.blue and "tower.collar_blue" or "tower.collar_pale")
+        end
+        local s=ui.run
+        if T.inside(s) and h.floor==T.stillhouse and s.tools.condenser then
+            local seals=s.lab.joints
+            for _,id in ipairs({"inlet","outlet"}) do
+                body=body.."\n"..fmt("tower.joint_read",t("tower.joint."..id),t(seals[id] and "tower.joint_seated" or "loose"),
+                    seals[id.."_loss"]*1000)
+                options[#options+1]=action("lab_joint","do.lab_joint_"..id,id)
+            end
+        end
         return title,body,options
     end
 end

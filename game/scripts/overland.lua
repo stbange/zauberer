@@ -424,6 +424,12 @@ function L.temperature(s)
     return air+local_weather[L.biome(s.world,x,z)]-wind
 end
 
+function L.room_air(s)
+    local base=s.land.ward=="granary" and 5 or 9
+    local outdoors=L.temperature(s) or s.life.outdoor
+    return math.max(4,math.min(17,base+.28*(outdoors+8)))
+end
+
 local local_sites={custodian={4,-3},priority_board={1,-4},specimen={-24,-14},
     scriptorium={22,-18},field_chapel={-14,11},bridge={-16,7},moon_staff={-20,-14}}
 

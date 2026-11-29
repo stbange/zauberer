@@ -93,13 +93,15 @@ end
 
 function Campaign.spend(s, seconds, outside)
     if outside==nil then outside=s.outside end
+    local shelter
     if Overland.active(s) then
-        if s.land.room then outside=false end
+        if s.land.room then outside=false;shelter=Overland.room_air(s) end
         s.life.field_temperature=outside and Overland.temperature(s) or nil
     end
     Life.spend(s.life,seconds,outside,function()
         local magic=FieldMagic.before(s)
         local event=Workshop.before(s)
+        if shelter then s.life.stair_air=shelter end
         local house=TowerHouse.before(s)
         local civil=Civilization.before(s)
         if house then event=math.min(event or house,house) end
@@ -221,6 +223,7 @@ function Campaign.act(s, action, value, limit)
     elseif action == "handle" then msg,seconds=Handling.perform(s,value)
     elseif action:sub(1,6) == "proof_" then msg,seconds=Proof.act(s,action,value)
     elseif action == "lamp" then msg,seconds=Lab.flame(s)
+    elseif action == "lab_joint" then msg,seconds=Lab.joint(s,value)
     elseif action == "ice_jacket" then msg,seconds=Lab.ice(s)
     elseif action == "decant" then msg,seconds=Lab.waste(s)
     elseif action == "quote" then

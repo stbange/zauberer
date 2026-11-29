@@ -15,8 +15,12 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         local s=ui.run;local f=s.field
         local load=fmt("pack.body",f.packed_water,f.packed_food,t(f.coat and "coat.on" or "coat.off"),Atlas.load(s),Atlas.capacity(s),f.logs or 0)
         if (f.open_cake or 0)>0 then load=load.."\n"..fmt("pack.half",f.open_cake*1000) end
-        return t("loc.satchel"),s.carrying_condenser and load.."\n"..t("pack.glass") or load,
-            {action("pack_water"),action("pack_food"),action("coat"),action("unpack"),link("map")}
+        local options={action("pack_water"),action("pack_food"),action("coat"),action("unpack"),link("map")}
+        if Overland.active(s) then
+            options[#options+1]=action("drink")
+            options[#options+1]=action("eat_cake")
+        end
+        return t("loc.satchel"),s.carrying_condenser and load.."\n"..t("pack.glass") or load,options
     end
     local function routes(scout)
         local s=ui.run;local options={}

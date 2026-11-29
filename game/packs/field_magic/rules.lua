@@ -311,6 +311,8 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
             body=body.."\n"..fmt("field.station",station).."\n"..t("field.outcome."..outcome)
         elseif law.channel=="ford_ice" then
             body=body.."\n"..fmt("field.station",t("loc.land_ford")).."\n"..t("field.outcome."..law.id)
+        elseif law.id=="prime_the_pump" and FieldMagicExpansion.revised_country(s) then
+            body=body.."\n"..fmt("field.station",t("floor.cistern")).."\n"..t("field.outcome."..law.id)
         end
         for half,site in ipairs({group.first,group.second}) do
             local key=tostring(half)

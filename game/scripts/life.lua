@@ -42,6 +42,25 @@ function Life.start()
         ritual_seconds=0, charge=0, rival_seconds=0}
 end
 
+function Life.flue_factor(fire)
+    return fire.flue and not fire.flue.open and .32 or 1
+end
+
+function Life.flue_step(fire,burned,dt)
+    local flue=fire.flue
+    if not flue then return end
+    local draft=flue.open and .98 or .20
+    local total=6*burned
+    local spilled=total*(1-draft)
+    local loss=dt/(flue.open and 85 or 420)
+    local decay=math.exp(-loss)
+    flue.vented=flue.vented+total*draft
+    flue.spilled=flue.spilled+spilled
+    -- Constant emission and ventilation over the step. Lingering smoke can
+    -- clear between firings and survives unloading the room or saving here.
+    flue.air=flue.air*decay+spilled*(1-decay)/loss
+end
+
 function Life.fire(body,stock,action)
     if action=="wood" then
         if not Practice.take(stock,"wood",1) then return "empty",0 end
@@ -51,6 +70,7 @@ function Life.fire(body,stock,action)
         if body.lit then return "already_lit",0 end
         if body.fuel<=0 then return "need_wood",0 end
         if not body.draft then return "need_draft",0 end
+        if Life.flue_factor(body)<1 then return "tower_flue_light",0 end
         if not Practice.take(stock,"tinder",1) then return "empty",0 end
         body.lit=true
         return "new_flame",25
@@ -126,7 +146,7 @@ function Life.serve(body)
 end
 
 local function burn_rate(body)
-    return (body.draft and 0.00034 or 0.00011)*(1+0.25*(body.airflow or 0))
+    return (body.draft and 0.00034 or 0.00011)*(1+0.25*(body.airflow or 0))*Life.flue_factor(body)
 end
 
 local function exchange_pot(body,dt)
@@ -155,7 +175,9 @@ local function interval(body, dt, burning, outside, magical)
     local rate = burn_rate(body)
     local power = burning and (rate * 16000000 * 0.32) or 0
     local magic_power=magical and (body.ritual_watts or 200) or 0
-    body.fuel = math.max(0, body.fuel - (burning and rate * dt or 0))
+    local burned=burning and rate*dt or 0
+    body.fuel=math.max(0,body.fuel-burned)
+    Life.flue_step(body,burned,dt)
     body.ritual_seconds=math.max(0,body.ritual_seconds-dt)
     if magical then body.charge=math.max(0,body.charge-magic_power*dt) end
     local conductance=Life.conductance(body)

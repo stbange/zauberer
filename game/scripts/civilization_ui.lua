@@ -3,6 +3,28 @@ CivilizationUI={}
 
 function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
     local C,L=Civilization,Overland
+    local function council_body(s)
+        local open=s.civil.assembly
+        if not open then return t("history.assembly_unopened") end
+        local lines={}
+        if open.result=="empty" then lines[1]=t("history.assembly_failed")
+        elseif open.result then
+            lines[1]=fmt("history.assembly_result",t("history.candidate."..open.result),C.person_name(s.civil.regency.ruler,t))
+        else
+            lines[1]=fmt("history.assembly_time",math.max(0,math.ceil((open.closes-s.life.seconds)/60)))
+        end
+        for _,site in ipairs({"capital","market","province"}) do
+            local name=C.site_name(s.world,L.site(s.world,site),t)
+            local vote=open.votes[site]
+            if not vote then lines[#lines+1]=fmt("history.assembly_no_vote",name)
+            elseif vote.arrived then
+                lines[#lines+1]=fmt("history.assembly_vote",name,C.person_name(vote.keeper,t),t("history.candidate."..vote.choice))
+            elseif not open.result then
+                lines[#lines+1]=fmt("history.assembly_transit",name,math.max(0,math.ceil((vote.eta-s.life.seconds)/60)))
+            end
+        end
+        return table.concat(lines,"\n")
+    end
     local function extend(id,func)
         local previous=m[id]
         m[id]=function()
@@ -56,6 +78,7 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         extend("land_"..site,function(s,options)
             options[#options+1]=link("history_beliefs")
             options[#options+1]=link("history_census")
+            options[#options+1]=link("satchel")
             if site=="market" then options[#options+1]=action("history_evidence","do.history_beam","beam") end
             if site=="market" or site=="parish" then
                 options[#options+1]=action("history_courier",nil,site)
@@ -67,11 +90,13 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
                 end
                 options[#options+1]=link("routes")
                 options[#options+1]=link("delegation")
-                options[#options+1]=link("satchel")
             end
             if site=="capital" then
                 options[#options+1]=action("history_evidence","do.history_palace","palace")
                 options[#options+1]=action("history_dispatch","do.history_buy",{from="parish",paid=true})
+                if (s.world.civilization.version or 1)>=2 then
+                    options[#options+1]=action("history_dispatch","do.history_province_paid",{from="province",paid=true})
+                end
                 options[#options+1]=action("history_dispatch","do.history_credit",{from="province",paid=false})
                 options[#options+1]=action("history_settle")
                 options[#options+1]=action("history_petition")
@@ -170,6 +195,22 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
                     options[#options+1]=action("history_hear_injury")
                 end
             end
+            if (s.world.civilization.version or 1)>=2 and CharterAssembly.offices[site.id]==kind then
+                body=body.."\n"..council_body(s)
+                local open=c.assembly
+                if site.id=="capital" then
+                    if open and not open.result then
+                        options[#options+1]=action("history_assembly_seal")
+                        options[#options+1]=action("wait")
+                    elseif c.charter and not c.regency then options[#options+1]=action("history_assembly_call") end
+                elseif open and not open.result and not open.votes[site.id] then
+                    for _,choice in ipairs({"heir","regency"}) do
+                        options[#options+1]=action("history_delegate","do.history_assembly_"..site.id.."_"..choice,choice)
+                    end
+                    options[#options+1]=action("wait")
+                end
+                options[#options+1]=link("satchel")
+            end
             local movement=c.migrant or c.last_migration
             if movement and (movement.from==site.id or movement.to==site.id) then
                 body=body.."\n"..fmt(movement.arrived and "history.migrant_arrived" or "history.migrant_away",
@@ -188,8 +229,10 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         local motive=fmt("history.vow",t("history.aim."..w.vow.aim),C.person_name(w.vow.witness,t),
             t("history.event."..w.vow.event))
         return t("loc.history_chronicle"),C.summary(s,t).."\n\n"..named.."\n"..motive,{
-            link("history_beliefs"),link("history_contacts"),link("history_evidence")}
+            link("history_beliefs"),link("history_contacts"),link("history_evidence"),
+            s.civil.assembly and link("history_assembly") or nil}
     end
+    function m.history_assembly() return t("loc.history_assembly"),council_body(ui.run),{} end
     function m.history_beliefs()
         local s=ui.run
         local w=s.world.civilization
@@ -220,9 +263,15 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             local evidence=s.civil.proof[id]
             rows[#rows+1]=evidence and fmt("history.proof_line",t("history.tag."..evidence.tag),evidence.year,
                 t("history.source."..id)) or fmt("history.lead",t("history.source."..id))
+            if evidence then
+                local passages=HistoryRecords.passages(s.world,id)
+                if #passages>0 then rows[#rows+1]=Notebook.passages(passages,t) end
+            end
         end
         if s.civil.reproduced then
             rows[#rows+1]=fmt("history.proof_summary",s.world.civilization.epoch,t("history.event."..s.world.civilization.event))
+            local pair=s.civil.reproduction and s.civil.reproduction.sources
+            if pair then rows[#rows+1]=fmt("history.proof_pair",t("history.source."..pair[1]),t("history.source."..pair[2])) end
         end
         return t("loc.history_evidence"),table.concat(rows,"\n"),{link("history_chronicle")}
     end

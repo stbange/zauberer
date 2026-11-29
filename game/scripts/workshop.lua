@@ -34,7 +34,7 @@ end
 local function service(s)
     local w,b=s.works,s.life
     local logs=w.autoheat and w.heat_source=="wood"
-    if logs and b.room<w.cutoff-1 and b.fuel<0.01 and Practice.take(s.stock,"wood",1) then
+    if logs and b.room<w.cutoff-1 and b.fuel<0.01 and Life.flue_factor(b)==1 and Practice.take(s.stock,"wood",1) then
         b.fuel=b.fuel+.6
         if b.ritual_seconds>0 or Practice.take(s.stock,"tinder",1) then b.lit=true end
     elseif logs and b.room>w.cutoff+1 then b.draft=false end

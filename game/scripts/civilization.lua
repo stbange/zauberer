@@ -74,6 +74,7 @@ function C.generate(w)
         province_stone={site="province",ward="court",year=failure,source_year=failure-1,
             custodian=Wards.at(L.site(w,"province"),"court").keeper},
     }
+    HistoryRecords.install(w)
 end
 
 function C.household(w,site,index)
@@ -88,6 +89,7 @@ end
 
 function C.install(s)
     if not s.world.civilization then return end
+    HistoryRecords.install(s.world)
     local rival={depart=7200,energy=2400,cargo=0,stage="home"}
     if s.civil then s.civil.rival=s.civil.rival or rival;return end
     local supply={}
@@ -132,6 +134,8 @@ function C.before(s)
     if c.cargo then due=math.min(due,c.cargo.eta) end
     if c.courier then due=math.min(due,c.courier.eta) end
     if c.migrant then due=math.min(due,c.migrant.eta) end
+    local assembly=CharterAssembly.deadline(s)
+    if assembly and assembly>time then due=math.min(due,assembly) end
     if due>time then return due-time end
 end
 
@@ -151,7 +155,7 @@ function C.advance(s)
         local stock=state.supply[cargo.to]
         stock.food=stock.food+cargo.kg
         stock.imports=stock.imports+cargo.kg
-        state.receipts[#state.receipts+1]={id=cargo.id,to=cargo.to,kg=cargo.kg,day=day}
+        state.receipts[#state.receipts+1]={id=cargo.id,to=cargo.to,kg=cargo.kg,day=day,from=cargo.from,paid=cargo.paid}
         if cargo.relief then
             local claim=state.relief[cargo.to]
             claim.status,claim.received="received",cargo.eta
@@ -169,6 +173,7 @@ function C.advance(s)
         note.passages={{"history.courier_receipt",courier.year,"history.source."..courier.source}}
     end
     if (s.world.civilization.version or 1)>=2 then C.civic(s,dawn) end
+    CharterAssembly.elapse(s)
     rival_clock(s)
 end
 
@@ -262,6 +267,7 @@ local function record(s,source)
         note.tag,note.origin=tag,"land_ward_"..material.ward
         note.passages[#note.passages+1]={"history.source_chain",material.source_year,"history.person."..material.custodian}
     end
+    HistoryRecords.record(s,source,state.proof[source],note)
     return "history_read",source=="seal" and 300 or 90
 end
 
@@ -410,6 +416,12 @@ function C.act(s,id,value)
     local c=s.civil
     if not c then return end
     if id=="history_evidence" then return record(s,value) end
+    if id=="history_assembly_call" or id=="history_assembly_seal" or id=="history_delegate" then
+        local site,ward=ward_office(s,"court")
+        if not site then site,ward=ward_office(s,"guild") end
+        if not ward or CharterAssembly.offices[site]~=ward.kind then return "history_out_of_reach",0 end
+        return CharterAssembly.act(s,id,site,ward.keeper,value)
+    end
     if id=="history_hear_injury" then
         local place=ward_office(s,"court")
         local claim=place and C.claim(s,place)
@@ -497,14 +509,16 @@ function C.act(s,id,value)
     if id=="history_compare" then
         local p=c.proof
         if c.reproduced then return "history_already",0 end
-        if not (p.silt and (p.beam or p.seal or p.port_tide or p.province_stone)
-                or p.port_tide and p.province_stone) then return "history_need_witness",0 end
+        local first,second=HistoryRecords.independent(s)
+        if not first then return "history_need_witness",0 end
         if not GreatTower.inside(s) or (s.tower.floor~=8 and s.tower.floor~=14) then
             return "history_out_of_reach",0
         end
         c.reproduced=true
+        c.reproduction={sources={first,second},year=p[first].year,at=s.life.seconds}
         local note=Practice.note(s,"history_reproduced",s.world.civilization.event)
-        note.passages={{"history.proof_summary",s.world.civilization.epoch,"history.event."..s.world.civilization.event}}
+        note.passages={{"history.proof_summary",s.world.civilization.epoch,"history.event."..s.world.civilization.event},
+            {"history.proof_pair","history.source."..first,"history.source."..second}}
         return "history_reproduced",180
     end
     if id=="history_petition" then
@@ -517,6 +531,7 @@ function C.act(s,id,value)
     if id=="history_succession" then
         if not near_site(s,"capital") or not c.charter or c.debts>0 then return "history_refused",0 end
         if c.regency then return "history_already",0 end
+        if c.assembly then return "history_assembly_pending",0 end
         local w=s.world.civilization
         local attested=c.testimony and c.testimony.year==w.epoch
         if value=="heir" and w.succession=="election" and #c.receipts==0 and not attested then return "history_refused",0 end
@@ -560,6 +575,9 @@ function C.summary(s,t)
     for _,e in ipairs(w.chronicle) do
         local place=C.site_name(s.world,L.site(s.world,e.site),t)
         result[#result+1]=string.format(t("history.era"),e.year,place,t("history.event."..e.id))
+        if e.second then
+            result[#result+1]=string.format(t("history.two_causes"),t("history.event."..e.cause),t("history.event."..e.second))
+        end
     end
     return table.concat(result,"\n")
 end

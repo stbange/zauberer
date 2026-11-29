@@ -164,6 +164,7 @@ local function progress(s)
             body.field_temperature or body.outdoor,Overland.danger(s))
     end
     local ambient=s.stair and Stair.temperature(s) or GreatTower.inside(s) and TowerHouse.temperature(s) or body.room
+    if Overland.active(s) and s.land.room then ambient=Overland.room_air(s) end
     return fmt(s.stair and "status.stair" or "status.reading",math.floor(body.seconds/86400)+1,
         math.floor((body.seconds/3600+7)%24),math.floor(body.seconds/60)%60,ambient)
 end
@@ -247,14 +248,19 @@ function menus.hearth()
     if GreatTower.inside(ui.run) and ui.run.tower.floor==GreatTower.bedroom then
         local fire=ui.run.tower.bedfire
         return t("loc.hearth"),fmt("hearth.body",fire.fuel,ui.run.stock.wood,t(fire.lit and "flame" or "embers"),
-            t(fire.draft and "open" or "closed")),{
+            t(fire.draft and "open" or "closed")).."\n"..GreatTowerUI.flue(fire,t,fmt),{
             action("tower_fire","do.wood","wood"),action("tower_fire","do.light","light"),
-            action("tower_fire","do.draft","draft"),action("wait")}
+            action("tower_fire","do.draft","draft"),action("tower_flue"),action("wait")}
     end
     local b=ui.run.life
-    return t("loc.hearth"),fmt("hearth.body",b.fuel,ui.run.stock.wood,
-        t(b.lit and "flame" or "embers"),t(b.draft and "open" or "closed")),
-        {action("wood"),action("light"),action("draft"),action("wait"),link("tools"),link("controller")}
+    local body=fmt("hearth.body",b.fuel,ui.run.stock.wood,
+        t(b.lit and "flame" or "embers"),t(b.draft and "open" or "closed"))
+    local options={action("wood"),action("light"),action("draft"),action("wait"),link("tools"),link("controller")}
+    if GreatTower.inside(ui.run) and ui.run.tower.floor==GreatTower.kitchen then
+        body=body.."\n"..GreatTowerUI.flue(b,t,fmt)
+        options[#options+1]=action("tower_flue")
+    end
+    return t("loc.hearth"),body,options
 end
 
 function menus.pantry()

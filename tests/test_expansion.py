@@ -31,6 +31,15 @@ def play(game, web, out):
             run_script(game, web, seed, source, bench, "14000")
             trial = saved_record(bench / "saves", "tower_experiment")
             assert trial["grams"] > 0 and trial["margin"] == 6
+            if seed == 81:
+                services = field_fixture("tower_services_journey.lua")
+                for phase in ("close", "reopen"):
+                    source.write_text(f'services_phase="{phase}"\n' + services, encoding="utf-8")
+                    run_script(game, web, seed, source, bench, "12000")
+                water = saved_record(bench / "saves", "tower_services")
+                assert water["kg"] == water["used"] == .25 and water["raised"] == .5
+                assert water["work"] == 6813 and water["vented"] > 0
+                trial["services"] = water
             land = root / f"land-{seed}"
             land.mkdir()
             path = land / "expedition.lua"
@@ -41,6 +50,14 @@ def play(game, web, out):
             record = saved_record(land / "saves", "expansion_witness")
             assert record["foot"] == -104
             assert record["evidence"]["silt"]["year"] == record["evidence"]["beam"]["year"]
+            if seed == 81:
+                assembly = field_fixture("charter_assembly_journey.lua")
+                for phase in ("dispatch", "return"):
+                    path.write_text(f'assembly_phase="{phase}"\n' + assembly, encoding="utf-8")
+                    run_script(game, web, seed, path, land, "16500")
+                verdict = saved_record(land / "saves", "charter_assembly")
+                assert verdict["winner"] == "regency" and verdict["grain"] > 0 and verdict["wait"] > 0
+                record["assembly"] = verdict
             record["experiment"] = trial
             record["endings"] = {}
             for vow, evidence in (("rescue", {"hell"}), ("rule", {"order", "mundane"}),

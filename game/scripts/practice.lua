@@ -199,7 +199,7 @@ function Practice.collect(s,limit_s)
     if b.water == 0 or #b.order ~= 2 or b.stage > 1 then return "not_ready", 0 end
     local cut=b.stage+1
     local target=b.water*Lab.cut_end[cut]
-    local vapour,caught,temp,seconds=Lab.transfer(s,b.mass-b.vapour,target-b.vapour,b.temp,limit_s)
+    local vapour,caught,temp,seconds,leak=Lab.transfer(s,b.mass-b.vapour,target-b.vapour,b.temp,limit_s)
     b.temp=temp;b.vapour=b.vapour+vapour
     local r=b.receiver
     Proof.collect(b,cut,r,vapour,caught)
@@ -210,6 +210,7 @@ function Practice.collect(s,limit_s)
     b.residue=math.max(0,b.mass-b.vapour)
     if b.vapour+1e-8<target then return Lab.fire(s).fuel>1e-8 and "heating" or "heat_lost",seconds end
     b.stage=cut
+    if leak>0 then return "tower_joint_leak",seconds end
     if caught+1e-8<vapour then return "warm_jacket",seconds end
     return cut==1 and "early_cut" or "late_cut",seconds
 end

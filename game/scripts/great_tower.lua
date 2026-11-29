@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- Elevations are metres above the gate. The engine's local zero is the bedroom.
-GreatTower = {version=1, foot=3, kitchen=4, hall=9, bedroom=18}
+GreatTower = {version=1, foot=3, kitchen=4, stillhouse=6, hall=9, bedroom=18}
 local T=GreatTower
 T.floors={
     {"foundation",-9,20,{{"seep",0,-4,"spring"},{"outfall",4,2,"barrel"}}},
@@ -28,15 +28,17 @@ T.floors={
         {"solar_cage",10.65,-2.78,"upper_cage"}}},
     {"bedroom",104,12,{{"case",0,1,"keepsake"},{"bed",2.45,2.3,"bed"},
         {"hearth",-3.2,-.7,"hearth"},{"window",0,-9.5,"window"},{"ewer",4,2,"table"}}},
-    {"crown",110,12,{{"roof_sight",0,-4,"sight"},{"roof_rain",4,2,"barrel"},{"carpet_landing",0,0}}},
+    {"crown",110,12,{{"roof_sight",0,-4,"sight"},{"roof_rain",4,2,"barrel"},
+        {"roof_flues",-4,3.7,"flue_bank"},{"carpet_landing",0,0}}},
 }
+T.flues={{T.kitchen,-5.3,3.7},{T.stillhouse,-4,3.7},{T.bedroom,-2.7,3.7}}
 
 local fittings={hearth={.54,.87},shelf={1.5,.24},rack={1.5,.24},still={.53,1.25},
     sight={.61,.36},windlass={.85,.40},tub={.87,.87},barrel={.57,.57},spring={.57,.57},
     bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.40,.23},screen={.96,.1},
     anvil={.42,.30},wide_table={1.43,.38},table={.74,.38},desk={.74,.38},workbench={.74,.38},
     pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},
-    lower_cage={.73,.65},upper_cage={.73,.65}}
+    lower_cage={.73,.65},upper_cage={.73,.65},flue_bank={1.95,.60}}
 T.ritual_scale=.0238
 
 local tau=2*math.pi
@@ -63,7 +65,7 @@ function T.base(i) return T.floors[i][2]-Parish.tower_height end
 function T.fire(s,i)
     if i==T.kitchen then return s.life end
     if i==T.bedroom then return s.tower.bedfire end
-    if i==6 then return s.tower.furnace end
+    if i==T.stillhouse then return s.tower.furnace end
 end
 
 function T.visible_fire(s)

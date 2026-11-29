@@ -43,7 +43,16 @@ for seed=1,64 do
         local years={}
         for _,e in ipairs(h.chronicle) do
             assert(e.year<h.year and (not e.cause or years[e.cause]<e.year))
+            assert(not e.second or years[e.second]<e.year)
             years[e.id]=e.year
+        end
+        local timeline=h.records
+        for _,d in pairs(timeline.documents) do
+            assert(d.written>=d.dated and d.dated>=timeline.epochs[d.calendar] and d.written<h.year)
+            if d.source then
+                local origin=timeline.documents[d.source]
+                assert(origin.written<d.written and origin.dated==d.dated)
+            end
         end
         events[h.event]=true
         for i=-3,3 do
@@ -102,6 +111,96 @@ end
 local function inside(s,i)
     s.outside,s.land=false,nil
     T.arrive(s,i)
+end
+
+do
+    local archive=store()
+    local house=mage(51,archive)
+    inside(house,T.stillhouse)
+    local water=house.tower.waterworks
+    local pump=water.still
+    eq(Campaign.act(house,"tower_still_draw"),"missing_tool")
+    eq(Campaign.act(house,"tower_still_drain"),"missing_tool")
+    eq(Campaign.act(house,"tower_still_pump"),"tower_still_empty_or_full")
+    water.kitchen,house.tools.condenser=1,true
+    assert(Campaign.persist(house,archive))
+    eq(Campaign.act(house,"tower_still_pump"),"tower_still_pumped")
+    local write=archive.write
+    archive.write=function(key,bytes)
+        return write(key,key=="living_b" and bytes:sub(1,-14) or bytes)
+    end
+    local success,reason=Campaign.persist(house,archive)
+    assert(not success and reason=="save_error")
+    archive.write=write
+    house=assert(Campaign.resume(archive));water=house.tower.waterworks;pump=water.still
+    assert(water.kitchen==1 and pump.raised==0 and not pump.pipe)
+    eq(Campaign.act(house,"tower_still_pump"),"tower_still_pumped")
+    eq(Campaign.act(house,"tower_still_pump"),"tower_still_in_pipe")
+    eq(Campaign.act(house,"tower_still_valve"),"tower_still_closed")
+    eq(pump.pipe.remaining,42)
+    near(pump.raised,.5);near(pump.work,.5*9.81*10/.72)
+    local work=pump.work
+    eq(Campaign.act(house,"tower_still_pump"),"tower_still_closed")
+    assert(Campaign.persist(house,archive))
+    house=assert(Campaign.resume(archive));water=house.tower.waterworks;pump=water.still
+    Campaign.spend(house,80);eq(pump.pipe.remaining,42);eq(pump.kg,0)
+    eq(Campaign.act(house,"tower_still_valve"),"tower_still_opened")
+    Campaign.spend(house,37);assert(pump.pipe and pump.kg==0)
+    Campaign.spend(house,1);eq(pump.pipe,nil);eq(pump.kg,.5);near(pump.work,work)
+    eq(Campaign.act(house,"tower_still_draw"),"tower_still_empty_or_full")
+    eq(Campaign.act(house,"tower_still_drain"),"tower_still_drained")
+    eq(Campaign.act(house,"tower_still_drain"),"empty")
+    eq(Campaign.act(house,"tower_still_draw"),"tower_still_drawn")
+    near(Life.temperature(house.lab.coolant),4)
+    near(pump.kg+house.lab.coolant.mass+water.kitchen,1)
+    near(pump.waste,1.15)
+    inside(house,1)
+    eq(Campaign.act(house,"tower_drain"),"tower_drained")
+    eq(pump.waste,0);near(house.tower.outflow,1.15)
+end
+
+do
+    local archive=store()
+    local s=mage(73,archive)
+    inside(s,T.stillhouse)
+    local fire=s.tower.furnace
+    eq(Campaign.act(s,"tower_lab_fire","wood"),"wood_added")
+    eq(Campaign.act(s,"tower_flue"),"tower_flue_closed")
+    eq(Campaign.act(s,"tower_lab_fire","light"),"tower_flue_light")
+    eq(TowerHouse.flue_rate(fire),0)
+    eq(Campaign.act(s,"tower_flue"),"tower_flue_opened")
+    eq(Campaign.act(s,"tower_lab_fire","light"),"new_flame")
+    assert(TowerHouse.flue_rate(fire)>.9)
+    eq(Campaign.act(s,"tower_flue"),"tower_flue_closed")
+    assert(TowerHouse.flue_rate(fire)<.1)
+    s.tools.condenser,s.connected=true,true
+    s.batch.water,s.batch.mass,s.batch.order=.25,.25,{"salt","ash"}
+    local mass_before=fire.fuel
+    local smoke_before=fire.flue.vented+fire.flue.spilled
+    local message,seconds=Campaign.act(s,"collect")
+    eq(message,"early_cut")
+    assert(seconds>400 and fire.flue.firing==nil and fire.room>7)
+    near(fire.flue.vented+fire.flue.spilled-smoke_before,6*(mass_before-fire.fuel))
+    assert(s.tower.bedfire.flue.vented==0 and s.life.flue.vented==0)
+
+    local other=mage(73,archive)
+    inside(other,T.stillhouse)
+    for _,action in ipairs({{"tower_lab_fire","wood"},{"tower_flue"},{"tower_flue"},
+        {"tower_lab_fire","light"},{"tower_flue"}}) do Campaign.act(other,action[1],action[2]) end
+    other.tools.condenser,other.connected=true,true
+    other.batch.water,other.batch.mass,other.batch.order=.25,.25,{"salt","ash"}
+    eq(Campaign.act(other,"collect",nil,77),message)
+    assert(other.pending and other.tower.furnace.flue.firing)
+    assert(Campaign.persist(other,archive));other=assert(Campaign.resume(archive))
+    while other.pending do Campaign.continue(other,31) end
+    near(other.life.seconds,s.life.seconds);near(other.batch.energy,s.batch.energy)
+    near(other.lab.coolant.energy,s.lab.coolant.energy);near(other.batch.collected[1],s.batch.collected[1])
+    local endfire=other.tower.furnace
+    assert(endfire.flue.firing==nil)
+    near(endfire.fuel,fire.fuel);near(endfire.flue.vented,fire.flue.vented)
+    near(endfire.flue.spilled,fire.flue.spilled);near(endfire.flue.air,fire.flue.air)
+    near(endfire.room,fire.room)
+    inside(other,T.hall);eq(Campaign.act(other,"tower_flue"),"not_ready")
 end
 
 local save=store()
@@ -215,6 +314,107 @@ local function enter_ward(s,site,kind)
     return ward
 end
 
+do
+    local assembly_save=store()
+    local function court(s,site,kind)
+        enter_ward(s,site,kind)
+        s.z=s.z-6
+    end
+    local function open(s)
+        eq(Campaign.act(s,"history_assembly_call"),"history_out_of_reach")
+        court(s,"capital","court")
+        eq(Campaign.act(s,"history_assembly_call"),"history_refused")
+        eq(Campaign.act(s,"history_assembly_seal"),"history_assembly_unopened")
+        s.civil.charter={consent=true}
+        local cap=s.civil.supply.capital
+        local credit=cap.credit;cap.credit=0
+        eq(Campaign.act(s,"history_assembly_call"),"history_no_credit")
+        cap.credit=credit
+        eq(Campaign.act(s,"history_assembly_call"),"history_assembly_called")
+        eq(Campaign.act(s,"history_assembly_call"),"history_already")
+        eq(Campaign.act(s,"history_assembly_seal"),"history_assembly_wait")
+        eq(cap.credit,credit-6)
+    end
+    local heir=mage(502,assembly_save)
+    open(heir)
+    local treasury=heir.civil.supply.capital
+    local initial=treasury.credit
+    outside(heir,"capital");eq(Campaign.act(heir,"history_succession","heir"),"history_assembly_pending")
+    court(heir,"market","guild")
+    eq(Campaign.act(heir,"history_delegate","wrong"),"history_out_of_reach")
+    eq(Campaign.act(heir,"history_delegate","regency"),"history_assembly_need_wagon")
+    treasury.credit=0
+    eq(Campaign.act(heir,"history_delegate","heir"),"history_no_credit")
+    treasury.credit=initial
+    eq(Campaign.act(heir,"history_delegate","heir"),"history_assembly_sent")
+    eq(Campaign.act(heir,"history_delegate","regency"),"history_already")
+    eq(treasury.credit,initial-24)
+    court(heir,"province","court")
+    eq(Campaign.act(heir,"history_delegate","heir"),"history_need_witness")
+    heir.civil.testimony={year=heir.world.civilization.epoch}
+    eq(Campaign.act(heir,"history_delegate","heir"),"history_assembly_sent")
+    local in_transit=heir.civil.assembly.votes.province
+    assert(not in_transit.arrived and in_transit.dispatched<in_transit.eta)
+    assert(Campaign.persist(heir,assembly_save));heir=assert(Campaign.resume(assembly_save))
+    local open_heir=heir.civil.assembly
+    local votes=open_heir.votes
+    Campaign.spend(heir,math.max(votes.market.eta,votes.province.eta)-heir.life.seconds)
+    eq(votes.market.arrived,votes.market.eta);eq(votes.province.arrived,votes.province.eta)
+    court(heir,"capital","court")
+    local market=heir.civil.supply.market
+    local credit=market.credit
+    heir.civil.debts=1
+    eq(Campaign.act(heir,"history_assembly_seal"),"history_assembly_debt")
+    heir.civil.debts=0
+    eq(Campaign.act(heir,"history_assembly_seal"),"history_assembly_ratified")
+    eq(open_heir.result,"heir");eq(heir.civil.regency.ruler,heir.world.civilization.houses.successor)
+    eq(market.credit,credit+24);eq(heir.civil.supply.capital.credit,initial-24)
+    eq(Campaign.act(heir,"history_assembly_seal"),"history_assembly_unopened")
+    eq(market.credit,credit+24)
+
+    local regent=mage(502)
+    open(regent)
+    outside(regent,"capital")
+    local donor=regent.civil.supply.parish
+    donor.food=2*donor.use+150
+    eq(Campaign.act(regent,"history_dispatch",{from="parish",paid=true}),"history_dispatched")
+    local cargo=assert(regent.civil.cargo)
+    Campaign.spend(regent,cargo.eta-regent.life.seconds)
+    eq(Campaign.act(regent,"drink"),"drunk");eq(Campaign.act(regent,"drink"),"drunk")
+    Life.ration(regent.life,.16)
+    court(regent,"market","guild")
+    eq(Campaign.act(regent,"history_delegate","regency"),"history_assembly_sent")
+    court(regent,"province","court")
+    local cap=regent.civil.supply.capital
+    local reserve=cap.food;cap.food=cap.use
+    eq(Campaign.act(regent,"history_delegate","regency"),"history_assembly_need_grain")
+    cap.food=reserve
+    eq(Campaign.act(regent,"history_delegate","regency"),"history_assembly_sent")
+    eq(cap.food,reserve-120)
+    local open_regent=regent.civil.assembly
+    Campaign.spend(regent,math.max(open_regent.votes.market.eta,open_regent.votes.province.eta)-regent.life.seconds)
+    court(regent,"capital","court")
+    eq(Campaign.act(regent,"history_assembly_seal"),"history_assembly_ratified")
+    eq(open_regent.result,"regency");eq(regent.civil.regency.ruler,regent.world.civilization.houses.crown)
+    eq(cap.relief_issued,120)
+
+    local failure=mage(502)
+    open(failure)
+    local cap=failure.civil.supply.capital
+    local credit=cap.credit
+    court(failure,"market","guild")
+    local opposite=failure.civil.assembly.votes.capital.choice=="heir" and "regency" or "heir"
+    failure.civil.receipts={{to="capital"}}
+    eq(Campaign.act(failure,"history_delegate",opposite),"history_assembly_sent")
+    failure.life.seconds=failure.civil.assembly.closes;C.advance(failure)
+    court(failure,"province","court")
+    eq(Campaign.act(failure,"history_delegate","heir"),"history_assembly_late")
+    court(failure,"capital","court")
+    eq(Campaign.act(failure,"history_assembly_seal"),"history_assembly_failed")
+    eq(cap.credit,credit);assert(not failure.civil.regency)
+    eq(Campaign.act(failure,"history_assembly_call"),"history_assembly_called")
+end
+
 local town_save=store()
 local town=mage(533,town_save)
 local granary=enter_ward(town,"capital","granary")
@@ -275,8 +475,16 @@ trace.z=trace.z-6
 eq(Campaign.act(trace,"history_evidence","province_stone"),"history_read")
 eq(trace.civil.proof.port_tide.year,trace.civil.proof.province_stone.year)
 assert(trace.civil.proof.port_tide.source_year<trace.civil.proof.province_stone.source_year)
+local port,province=trace.civil.proof.port_tide,trace.civil.proof.province_stone
+assert(port.calendar~=province.calendar and port.local_year~=province.local_year and port.root~=province.root)
 inside(trace,8)
+local root=port.root;port.root=province.root
+eq(Campaign.act(trace,"history_compare"),"history_need_witness")
+port.root=root;port.year=port.year-1
+eq(Campaign.act(trace,"history_compare"),"history_need_witness")
+port.year=port.year+1
 eq(Campaign.act(trace,"history_compare"),"history_reproduced")
+eq(table.concat(trace.civil.reproduction.sources,","),"port_tide,province_stone")
 
 local function cast(s,law)
     if law.sockets then
@@ -286,6 +494,69 @@ local function cast(s,law)
     s.spell={}
     for i,part in ipairs(law.order) do s.spell[i]={class=part,value=law[part]} end
     return Campaign.act(s,"field_magic.cast",law.id)
+end
+
+do
+    local sample=mage(405)
+    local law=M.law(sample,"telltale_joint")
+    inside(sample,T.stillhouse)
+    eq(cast(sample,law),"missing_tool")
+    sample.tools.condenser,sample.connected=true,true
+    eq(Campaign.act(sample,"lab_joint","collision"),"not_ready")
+    eq(Campaign.act(sample,"tower_lab_fire","wood"),"wood_added")
+    eq(Campaign.act(sample,"tower_lab_fire","light"),"new_flame")
+    eq(cast(sample,law),"field_cast")
+    local collar=sample.tower.experiments.collar
+    local joints=sample.lab.joints
+    local function charge()
+        eq(Campaign.act(sample,"clean"),"cleaned")
+        sample.batch.mass,sample.batch.water,sample.batch.order=.25,.25,{"salt","ash"}
+        eq(Campaign.act(sample,"ice_jacket"),"jacket_packed")
+    end
+    charge()
+    eq(Campaign.act(sample,"collect"),"early_cut")
+    assert(not collar.blue and not collar.joint)
+    near(sample.batch.collected[1],.075)
+    near(joints.inlet_loss+joints.outlet_loss,0)
+    charge()
+    eq(Campaign.act(sample,"lab_joint","outlet"),"tower_joint_loosened")
+    eq(cast(sample,law),"field_cast")
+    collar=sample.tower.experiments.collar
+    local before=sample.tower.waterworks.still.waste
+    eq(Campaign.act(sample,"collect"),"tower_joint_leak")
+    eq(collar.joint,"outlet");assert(collar.blue and not joints.outlet)
+    near(joints.outlet_loss,.009)
+    near(sample.batch.collected[1]+joints.outlet_loss,.075)
+    near(sample.tower.waterworks.still.waste-before,joints.outlet_loss)
+    eq(Campaign.act(sample,"lab_joint","outlet"),"tower_joint_seated")
+    eq(Campaign.act(sample,"lab_joint","inlet"),"tower_joint_loosened")
+    eq(Campaign.act(sample,"tower_lab_fire","wood"),"wood_added")
+    charge()
+    eq(cast(sample,law),"field_cast")
+    collar=sample.tower.experiments.collar
+    eq(Campaign.act(sample,"collect"),"tower_joint_leak")
+    eq(collar.joint,"inlet");near(joints.inlet_loss,.075*.17)
+    near(sample.batch.collected[1]+joints.inlet_loss,.075)
+    eq(Campaign.act(sample,"lab_joint","inlet"),"tower_joint_seated")
+end
+
+do
+    local sample=mage(406)
+    local law=M.law(sample,"prime_the_pump")
+    eq(cast(sample,law),"field_need_station")
+    inside(sample,2);sample.x,sample.z=0,-2.7
+    local well,time=sample.works.well,sample.life.seconds
+    eq(cast(sample,law),"field_cast")
+    local supply=sample.tower.waterworks
+    near(sample.works.well,well-.10+(sample.life.seconds-time)/43200);near(supply.still.primer,.10)
+    eq(cast(sample,law),"field_cast");eq(M.state(sample).last.value,0)
+    inside(sample,T.stillhouse)
+    eq(Campaign.act(sample,"tower_still_pump"),"tower_still_empty_or_full")
+    supply.kitchen=.5
+    eq(Campaign.act(sample,"tower_still_pump"),"tower_still_pumped")
+    near(supply.kitchen,.10);eq(supply.still.primer,nil)
+    near(supply.still.pipe.eta-sample.life.seconds,18)
+    Campaign.spend(sample,18);near(supply.still.kg,.5)
 end
 
 local all=M.catalogue(s)
@@ -306,9 +577,11 @@ for _,entry in ipairs(all) do
         local keeper=L.poi(sample,"custodian")
         sample.x,sample.z,sample.yaw=keeper.x,keeper.z+1.8,0
     elseif law.station then inside(sample,law.station)
+    elseif law.id=="prime_the_pump" then inside(sample,2);sample.x,sample.z=0,-2.7
     elseif law.channel=="flight" then inside(sample,T.hall)
     else inside(sample,T.kitchen) end
     if law.id=="echo_of_the_lost_arch" then sample.x,sample.z=0,-2 end
+    if law.id=="telltale_joint" then sample.tools.condenser=true end
     if law.id=="frost_across_the_ford" then
         outside(sample,"parish")
         local bank=Ford.banks(sample.world)[1]
@@ -601,12 +874,13 @@ eq(Campaign.act(s,"tower_hire_cook"),"tower_staff_hired")
 eq(Campaign.act(s,"tower_order_breakfast"),"tower_staff_ordered")
 inspect_menu("petition")
 inside(s,4)
-inspect_menu("well_hoist");inspect_menu("serving");inspect_menu("staff_book")
+inspect_menu("well_hoist");inspect_menu("serving");inspect_menu("staff_book");inspect_menu("hearth")
 inside(s,5);inspect_menu("wash");inspect_menu("linen")
 inside(s,6)
 eq(Campaign.act(s,"tower_lab_fire","wood"),"wood_added")
 eq(Campaign.act(s,"tower_lab_fire","light"),"new_flame")
 inspect_menu("lab_fire")
+inspect_menu("wash_bench")
 local furnace=Lab.fire(s)
 assert(furnace==s.tower.furnace and furnace.lit)
 s.tower.experiments={
@@ -624,6 +898,7 @@ eq(Campaign.act(s,"tower_book","return"),"tower_book_returned")
 inside(s,#T.floors)
 s.tower.roof_water=.24
 inspect_menu("roof_rain")
+inspect_menu("roof_flues")
 local potable=s.stock.water
 eq(Campaign.act(s,"tower_roof_water"),"poured")
 near(s.stock.water,potable+.24)

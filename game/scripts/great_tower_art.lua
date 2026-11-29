@@ -8,6 +8,7 @@ local gallery_lamps={}
 local flames,glyphs,cages={},{},{}
 local joining,viewer,working
 local smoke,sparks
+local chimney_smoke={}
 local walls=48
 local stone={color={.83,.80,.73,1},roughness=.93,cast_shadow=true}
 local dark={color={.58,.56,.51,1},roughness=.95,cast_shadow=true}
@@ -103,6 +104,16 @@ local function fitting(kind,x,y,z,index,s)
     if kind=="hearth" then
         local fire=T.fire(s,index)
         hearth(x,y,z,fire and fire.lit)
+        box("damper_handle",iron,x+.21,y+1.57,z+.47,.27,.045,.043,fire.flue.open and 0 or 90)
+    elseif kind=="flue_bank" then
+        box("chimney_plinth",dark,x,y+.13,z,3.86,.26,1.24)
+        for i,outlet in ipairs(T.flues) do
+            local xx,zz=outlet[2],outlet[3]
+            local height=1.22+i*.16
+            box("chimney_stack",stone,xx,y+height/2,zz,.83,height,.83)
+            box("chimney_cap",dark,xx,y+height,zz,.99,.13,.99)
+            object("chimney_mouth",disc,wood,xx,y+height+.076,zz,.32,.017,.32)
+        end
     elseif kind=="shelf" or kind=="rack" then
         shelf(x,y,z)
     elseif kind=="still" then
@@ -151,6 +162,24 @@ local function fitting(kind,x,y,z,index,s)
             box("bath_stopcock",iron,x,y+1.12,z-.79,.27,.06,.055,yaw)
             box("rain_rinse_pipe",iron,x+.36,y+.39,z-.74,.078,.78,.08)
             box("rain_rinse_spout",iron,x+.36,y+.72,z-.60,.08,.08,.33)
+        elseif index==T.stillhouse then
+            local still=s.tower.waterworks.still
+            local hx,hz,r=x+.56,z-.61,.31
+            object("header_bottom",disc,wood,hx,y+1.06,hz,r,.10,r)
+            for i=0,11 do
+                local a,b=i*2*pi/12,(i+1)*2*pi/12
+                local ax,az=hx+r*math.sin(a),hz-r*math.cos(a)
+                local bx,bz=hx+r*math.sin(b),hz-r*math.cos(b)
+                plank("header_stave",wood,ax,az,bx,bz,y+1.24,.38,.045)
+                plank("header_band",iron,ax,az,bx,bz,y+1.33,.037,.050)
+            end
+            if still.kg>0 then
+                object("still_header_surface",disc,water,hx,y+1.12+.16*still.kg,hz,.279,.013,.279)
+            end
+            box("cooling_riser",gold,x+.59,y+.79,z-.93,.065,1.58,.063)
+            box("cooling_spout",gold,x+.59,y+.80,z-.55,.076,.07,.76)
+            box("cooling_stopcock",iron,x+.59,y+.91,z-.79,.26,.051,.043,still.open and 0 or 90)
+            box("piston_lever",wood,x-.53,y+.75,z-.53,.13,.085,.93,15)
         end
     elseif kind=="barrel" or kind=="spring" then
         local r=.57
@@ -464,6 +493,7 @@ function A.reset()
     for _,id in ipairs(pieces) do eng.scene.despawn(id) end
     pieces,cages={},{}
     if smoke then eng.particles.set_rate(smoke,0);eng.particles.set_rate(sparks,0) end
+    for _,emitter in ipairs(chimney_smoke) do eng.particles.set_rate(emitter,0) end
     key=nil
 end
 
@@ -475,6 +505,8 @@ function A.sync(s)
     local place=flight and ("stair/"..flight.lower.."/"..flight.lane) or ("floor/"..tower.floor)
     local wanted=s.id.."/"..place.."/"..tostring(lit).."/"..tostring(lit and T.fire(s,lit).draft)
         .."/"..tostring(tower.door_revision or 0)
+    local fire=T.fire(s,tower.floor)
+    if fire then wanted=wanted.."/"..tostring(fire.flue.open) end
     if not flight and tower.floor==T.hall then
         wanted=wanted.."/"..Codec.save({s.slate,s.circle,s.facing})
     elseif not flight and tower.floor==5 then
@@ -483,6 +515,9 @@ function A.sync(s)
     elseif not flight and tower.floor==T.kitchen then
         local _,where=TowerHouse.worker(s)
         wanted=wanted.."/"..tower.waterworks.kitchen.."/"..where
+    elseif not flight and tower.floor==T.stillhouse then
+        local still=tower.waterworks.still
+        wanted=wanted.."/"..still.kg.."/"..tostring(still.open)
     elseif not flight and tower.floor==T.bedroom then
         wanted=wanted.."/"..tostring(tower.bedfire.shutters)
     end
@@ -540,7 +575,8 @@ function A.sync(s)
         end
         eng.particles.set_pos(smoke,-3.39,y+.63,-.74,pocket)
         eng.particles.set_pos(sparks,-3.20,y+.33,-.69,pocket)
-        eng.particles.set_rate(smoke,T.fire(s,lit).draft and 6 or 2)
+        local fire=T.fire(s,lit)
+        eng.particles.set_rate(smoke,fire.flue.open and (fire.draft and 6 or 2) or 19)
         eng.particles.set_rate(sparks,4)
     end
     key=wanted
@@ -561,6 +597,15 @@ function A.draw(s,seconds)
     if not T.inside(s) or s.life.dead then return end
     cargo_at(s,cages)
     if joining and joining.ready then cargo_at(s,joining.cages) end
+    if not s.tower.flight and s.tower.floor==#T.floors then
+        for i,outlet in ipairs(T.flues) do
+            if not chimney_smoke[i] then
+                chimney_smoke[i]=eng.fx.spawn(eng,"smoke",outlet[2],T.base(#T.floors)+1.30+i*.16,
+                    outlet[3],A.pocket(),{rate=0,speed=.9,life=3.2,size_start=.21,size_end=.72})
+            end
+            eng.particles.set_rate(chimney_smoke[i],15*TowerHouse.flue_rate(T.fire(s,outlet[1])))
+        end
+    end
     local i=T.visible_fire(s)
     if not i then return end
     local y=T.base(i)

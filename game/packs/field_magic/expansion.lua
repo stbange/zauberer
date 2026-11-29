@@ -62,6 +62,10 @@ local function at_parish(s)
     return (x-site.x)^2+(z-site.z)^2<65^2
 end
 
+function E.prime_station(s)
+    return GreatTower.inside(s) and s.tower.floor==2 and not s.tower.flight and s.x^2+(s.z+4)^2<3.2^2
+end
+
 function E.available(s,law)
     if not E.enabled(s) then return end
     if law.channel=="ford_ice" then
@@ -74,6 +78,10 @@ function E.available(s,law)
             return "field_need_assent"
         end
         return
+    elseif law.id=="prime_the_pump" and E.revised_country(s) then
+        if not E.prime_station(s) then return "field_need_station" end
+    elseif law.id=="telltale_joint" and E.revised_country(s) and not s.tools.condenser then
+        return "missing_tool"
     end
     if not law.station then return end
     if law.station==0 then
@@ -93,7 +101,8 @@ function experiments.meniscus_memory(s,law,m)
 end
 
 function experiments.telltale_joint(s,law,m)
-    m.collar={baseline=s.batch.spill,blue=false,expires=until_time(s,law)}
+    m.collar={baseline=s.batch.spill,blue=false,expires=until_time(s,law),
+        instrument=E.revised_country(s) and "stillhouse" or nil}
     return 0,"joints"
 end
 
@@ -273,6 +282,7 @@ end
 function E.revise(s,law,aim)
     local id=law.id
     if id=="prime_the_pump" then
+        if E.revised_country(s) then return TowerHouse.prime_still(s),"kg" end
         if s.works.well<.10 then return 0,"kg" end
         s.works.well=s.works.well-.10
         s.tower.priming_water=(s.tower.priming_water or 0)+.10
@@ -326,7 +336,9 @@ function E.advance(s)
     if meniscus and seconds<=meniscus.expires then
         meniscus.ml=math.max(meniscus.ml,math.floor(s.batch.collected[meniscus.receiver]*1000+.5))
     end
-    if m.collar and seconds<=m.collar.expires and s.batch.spill>m.collar.baseline then m.collar.blue=true end
+    if m.collar and not m.collar.instrument and seconds<=m.collar.expires and s.batch.spill>m.collar.baseline then
+        m.collar.blue=true
+    end
     if m.return_bell and s.tower.breakfast then E.delivered(s,s.tower.breakfast) end
     local chime=m.guest_chime
     if chime and seconds<=chime.expires and GreatTower.inside(s) and s.tower.floor==chime.floor

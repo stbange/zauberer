@@ -3,6 +3,8 @@ scripts/world.lua
 scripts/parish.lua
 scripts/overland.lua
 scripts/wards.lua
+scripts/history_records.lua
+scripts/charter_assembly.lua
 scripts/civilization.lua
 scripts/sky.lua
 scripts/observatory.lua
