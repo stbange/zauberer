@@ -191,20 +191,22 @@ function makePanel(gl,word) {
             rows.push({label:word("web.back"),value:-2,y:896,h:48});
     }
     function paint(s,hover){
-        ctx.fillStyle="#18252a";ctx.fillRect(0,0,768,960);ctx.fillStyle="#dfc18b";ctx.fillRect(16,14,736,3);
+        ctx.fillStyle="#222529";ctx.fillRect(0,0,768,960);ctx.fillStyle="#cdd3d5";ctx.fillRect(16,14,736,3);
         ctx.font="26px sans-serif";ctx.fillText(s.place,30,60,520);
         if(pages.length>1){
             ctx.font="20px sans-serif";ctx.textAlign="right";
             ctx.fillText(word("web.page").replace("%d",page+1).replace("%d",pages.length),737,58,210);
             ctx.textAlign="left";
         }
-        ctx.fillStyle="#fff1d4";ctx.font="43px serif";ctx.fillText(s.title,30,124,705);
+        ctx.fillStyle="#edefef";ctx.font="43px serif";ctx.fillText(s.title,30,124,705);
         ctx.font="23px sans-serif";
         rows.forEach((row,i)=>{
             if(row.map){drawSurvey(ctx,row.map,30,row.y,705,row.h-8);return}
-            if(row.value===undefined){ctx.fillStyle="#e2e0ce";ctx.fillText(row.text,30,row.y+24,698);return}
-            ctx.fillStyle=hover===i?"#5a6250":"#29393e";ctx.fillRect(26,row.y,716,row.h-4);
-            ctx.fillStyle="#fff0d7";ctx.fillText(row.label,45,row.y+row.h*.62,680);
+            if(row.value===undefined){ctx.fillStyle="#edefef";ctx.fillText(row.text,30,row.y+24,698);return}
+            ctx.fillStyle=hover===i?"#3e4549":"#292e32";ctx.fillRect(26,row.y,716,row.h-4);
+            ctx.strokeStyle=hover===i?"#edefef":"#757e83";ctx.lineWidth=hover===i?3:1;
+            ctx.strokeRect(27,row.y+1,714,row.h-6);
+            ctx.fillStyle="#edefef";ctx.fillText(row.label,45,row.y+row.h*.62,680);
         });
     }
     const api={hit:null,select(command){

@@ -35,14 +35,14 @@ static void survey(struct nk_context *nk, const eng_json_val_t *map) {
     nk_layout_row_dynamic(nk,180,1);
     if (nk_widget(&box,nk) == NK_WIDGET_INVALID) return;
     struct nk_command_buffer *canvas=nk_window_get_canvas(nk);
-    struct nk_color ink=nk_rgb(67,65,52), paper=nk_rgb(213,198,159);
+    struct nk_color ink=nk_rgb(37,44,49), paper=nk_rgb(216,217,211);
     nk_fill_rect(canvas,box,0,paper);
     const eng_json_val_t *road=eng_json_get(map,"road"), *marks=eng_json_get(map,"markers");
     if (road && road->type==ENG_JSON_ARR) {
         for (size_t i=1; i<road->u.arr.len; i++) {
             struct nk_vec2 a=map_point(road->u.arr.items[i-1],box);
             struct nk_vec2 b=map_point(road->u.arr.items[i],box);
-            nk_stroke_line(canvas,a.x,a.y,b.x,b.y,2,nk_rgb(131,107,73));
+            nk_stroke_line(canvas,a.x,a.y,b.x,b.y,2,nk_rgb(88,97,104));
         }
     }
     if (marks && marks->type==ENG_JSON_ARR) {
@@ -58,7 +58,7 @@ static void survey(struct nk_context *nk, const eng_json_val_t *map) {
     struct nk_vec2 p=map_point(player,box);
     float a=(float)eng_json_get_num(player,"yaw",0)*0.017453293f, dx=-sinf(a),dy=-cosf(a);
     nk_fill_triangle(canvas,p.x+8*dx,p.y+8*dy,p.x-5*dx-5*dy,p.y-5*dy+5*dx,
-        p.x-5*dx+5*dy,p.y-5*dy-5*dx,nk_rgb(140,49,40));
+        p.x-5*dx+5*dy,p.y-5*dy-5*dx,nk_rgb(116,62,44));
     const char *north=eng_json_get_str(map,"north","");
     nk_draw_text(canvas,nk_rect(box.x+box.w-24,box.y+2,20,16),north,(int)strlen(north),nk->style.font,paper,ink);
 }
@@ -87,8 +87,14 @@ static void draw(eng_ui_t *ui, const eng_json_val_t *doc) {
     float width = fminf(490.0f, w - 24.0f);
     float height = panel ? fminf(h - 32.0f, 640.0f) : fminf(165.0f, h - 24.0f);
     float top = panel ? 16.0f : h - height - 12.0f;
-    nk->style.window.fixed_background = nk_style_item_color(nk_rgba(19, 25, 29, 238));
-    nk->style.text.color = nk_rgb(231, 226, 207);
+    struct nk_color silver = nk_rgb(237, 239, 239);
+    nk->style.window.fixed_background = nk_style_item_color(nk_rgba(34, 37, 41, 247));
+    nk->style.window.border_color = nk_rgb(117, 126, 131);
+    nk->style.text.color = silver;
+    nk->style.button.normal = nk_style_item_color(nk_rgb(41, 46, 50));
+    nk->style.button.hover = nk_style_item_color(nk_rgb(62, 69, 73));
+    nk->style.button.active = nk->style.button.hover;
+    nk->style.button.text_normal = nk->style.button.text_hover = nk->style.button.text_active = silver;
     if (nk_begin(nk, "Zauberer", nk_rect(12.0f, top, width, height), NK_WINDOW_BORDER)) {
         if (opened) nk_window_set_scroll(nk,0,0);
         const eng_json_val_t *toolbar=eng_json_get(doc,"toolbar");

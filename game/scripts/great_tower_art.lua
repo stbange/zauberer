@@ -10,13 +10,14 @@ local joining,viewer,working
 local smoke,sparks
 local chimney_smoke={}
 local walls=48
-local stone={color={.83,.80,.73,1},roughness=.93,cast_shadow=true}
-local dark={color={.58,.56,.51,1},roughness=.95,cast_shadow=true}
+local stone={color={.78,.80,.79,1},roughness=.93,cast_shadow=true}
+local dark={color={.62,.64,.65,1},roughness=.95,cast_shadow=true}
 local wood={color={.24,.135,.083,1},roughness=.81,cast_shadow=true}
 local gold={color={.67,.45,.21,1},metallic=.65,roughness=.48,cast_shadow=true}
 local iron={color={.31,.34,.34,1},metallic=.48,roughness=.64,cast_shadow=true}
 local bench={roughness=.83,cast_shadow=true}
-local fittings={metallic=.46,roughness=.49,cast_shadow=true}
+local fittings={metallic=.46,roughness=.38,cast_shadow=true}
+local glass={color={.71,.81,.82,.33},roughness=.14,cast_shadow=false}
 local wax={color={.96,.68,.32,1},emissive={1.4,.78,.3},cast_shadow=false}
 local ink={color={.22,.32,.34,1},roughness=.85,cast_shadow=false}
 local linen={color={.76,.68,.48,1},roughness=.96,cast_shadow=false}
@@ -119,7 +120,7 @@ local function fitting(kind,x,y,z,index,s)
     elseif kind=="still" then
         object("still_bench",asset("laboratory"),bench,0,y,0)
         object("copperwork",asset("instruments"),fittings,0,y,0)
-        object("receivers",asset("flasks"),{color={.63,.79,.72,.37},roughness=.19},0,y,0)
+        object("receivers",asset("flasks"),glass,0,y,0)
     elseif kind=="sight" then
         table_at(x,y,z,1.22,.72)
         object("celestial_sight",asset("armillary"),gold,x-.03,y+.23,z+3.91,.95,.95,.95)
@@ -601,6 +602,7 @@ end
 
 function A.draw(s,seconds)
     if not T.inside(s) or s.life.dead then return end
+    OverlandArt.draw_outlook(s,A.pocket())
     cargo_at(s,cages)
     if joining and joining.ready then cargo_at(s,joining.cages) end
     if not s.tower.flight and s.tower.floor==#T.floors then

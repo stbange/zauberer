@@ -3,8 +3,9 @@
 InkArt={}
 local meshes,items,tints={},{},{}
 local atlas,parish,previous
-local dyes={blue={.035,.21,.53,1},amber={.65,.27,.025,1},front={.20,.30,.30,1},
+local dyes={blue={.035,.21,.53,1},amber={.65,.27,.025,1},front={.14,.38,.38,1},
     sample={.19,.073,.095,1},wet={.57,.50,.34,1},water={.14,.36,.37,1}}
+local scale_ink={["ink-rule"]={.61,.63,.64,1},["ink-optics"]={.61,.63,.64,1}}
 local names=Inkbench.carvings
 
 local function show(id,model,x,y,z,angle,sx,sy,sz,tint)
@@ -12,7 +13,7 @@ local function show(id,model,x,y,z,angle,sx,sy,sz,tint)
     if not entity or tints[id]~=tint then
         if not meshes[model] then meshes[model]=eng.asset.load_mesh("assets/meshes/"..model..".glb") end
         assert(meshes[model]>0,model);atlas=atlas or eng.asset.load_texture("assets/textures/tower-atlas.png",true)
-        local mat={tex=atlas,roughness=.74,cast_shadow=true}
+        local mat={tex=atlas,color=scale_ink[model],roughness=.74,cast_shadow=true}
         if tint then
             local c=dyes[tint];mat={color=c,roughness=.63,emissive={c[1]*.15,c[2]*.15,c[3]*.15},cast_shadow=false}
         end

@@ -7,6 +7,8 @@ local next_id=0
 local function id() next_id=next_id+1;return next_id end
 local fog,cloud
 eng.asset.box=id;eng.asset.sphere=id;eng.asset.cylinder=id
+eng.asset.load_mesh=function(path) assert(path=="assets/meshes/silverplate-fox.glb");return id() end
+eng.asset.load_texture=function(path,nearest) assert(path=="assets/textures/tower-masonry.png" and nearest);return id() end
 eng.scene.spawn=function(name) local n=id();entities[n]={name=name};return n end
 eng.scene.despawn=function(n) assert(entities[n]);entities[n]=nil end
 eng.scene.set_mesh=function(n,shape,paint) assert(shape>0 and paint.color);entities[n].paint=paint end
@@ -26,7 +28,7 @@ s.outside=true
 local x,z=magic.habitat(s)
 s.x,s.z,s.yaw=x,z+3,0
 local ui={x=s.x,z=s.z,elapsed=0}
-art.scene(s,ui);assert(named("quarry_fox").pocket==2)
+art.scene(s,ui);assert(named("quarry_fox").pocket==2 and named("quarry_fox").paint.tex)
 local a=magic.look(s,magic.entries.fireball)
 magic.apply(s,magic.entries.fireball,a)
 art.scene(s,ui);ui.elapsed=.24;art.scene(s,ui)
@@ -41,7 +43,8 @@ local count=0;for _,e in pairs(emitters) do assert(e.rate>0);count=count+1 end;a
 magic.apply(s,magic.entries.door_demon);art.scene(s,ui)
 assert(named("commanded_spirit").paint.emissive[1]==1 and named("demon_horn"))
 magic.apply(s,magic.entries.clockwork_servant);art.scene(s,ui);assert(named("clockwork_servant") and not named("demon_horn"))
-magic.apply(s,magic.entries.animate_a_stone_fox);art.scene(s,ui);assert(named("summoned_stone_animal"))
+magic.apply(s,magic.entries.animate_a_stone_fox);art.scene(s,ui)
+assert(named("summoned_stone_animal").paint==named("quarry_fox").paint)
 magic.apply(s,magic.entries.flying_carpet);art.scene(s,ui);assert(named("enchanted_carpet") and not named("summoned_stone_animal"))
 assert(Campaign.act(s,"field_magic.order","mount")=="field_ordered")
 art.scene(s,ui);assert(named("enchanted_carpet").y>-8)

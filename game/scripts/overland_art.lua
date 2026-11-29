@@ -1,18 +1,27 @@
 -- SPDX-License-Identifier: MIT
 OverlandArt={}
 local A,L,T=OverlandArt,Overland,GreatTower
-local pocket,cube,disc,atlas,masonry,sun,lantern,key,rival,loading,fir
+local pocket,cube,disc,atlas,masonry,sun,lantern,key,rival,loading,fir,yard
+local plume
 local woods={}
 local meshes,pieces={},{}
 local tiles={}
 local tile_world,tile_x,tile_z
+local tile_radius=5
+local outer_span=8*(2*tile_radius+1)
+local outlook_scale=1/12
+local outlook_pivot=1.62*(1-outlook_scale)
+local outlook_bank=outlook_pivot-(Parish.tower_height+Parish.relief)*outlook_scale
 local soil={
-    forest={.74,.78,.78,1},upland={.82,.86,.88,1},bog={.30,.39,.32,1},
-    coast={.55,.56,.45,1},salt={.80,.71,.55,1},steppe={.64,.63,.37,1},
-    delta={.34,.48,.32,1},terrace={.54,.54,.34,1},
+    forest={.74,.78,.78,1},upland={.82,.86,.88,1},bog={.25,.32,.29,1},
+    coast={.57,.57,.52,1},salt={.82,.77,.66,1},steppe={.60,.56,.43,1},
+    delta={.34,.43,.36,1},terrace={.52,.49,.39,1},
 }
+local surface_names={forest="snow",upland="snow",bog="peat",coast="shingle",
+    salt="crust",steppe="turf",delta="silt",terrace="terrace"}
+local surfaces={}
 local material={roughness=.93,cast_shadow=true}
-local water={color={.26,.49,.54,1},roughness=.24,metallic=.39,cast_shadow=false}
+local water={color={.24,.43,.49,1},roughness=.24,metallic=.39,cast_shadow=false}
 local ice_floor={color={.66,.80,.85,1},roughness=.35,metallic=.22,cast_shadow=false}
 local road={color={.48,.43,.35,1},roughness=.94,cast_shadow=false}
 
@@ -47,13 +56,30 @@ end
 function A.outlook(s,emit)
     local w=s.world
     local site=L.site(w,"parish")
-    local pivot=1.62*11/12
     local snow={tex=atlas or eng.asset.load_texture("assets/textures/tower-atlas.png",true),roughness=.92,cast_shadow=false}
-    emit("basin_horizon",mesh("winter-overlook"),snow,0,pivot,0,1,1,w.distance.sight/3000)
+    local roofs={tex=snow.tex,color={.69,.72,.74,1},roughness=.93,cast_shadow=false}
+    local packed_snow={color={.57,.60,.62,1},roughness=.98,cast_shadow=false}
+    emit("basin_horizon",mesh("winter-overlook"),snow,0,outlook_pivot,0,1,1,w.distance.sight/3000)
+    -- Roofs below one raster pixel still belong to a visible cluster of yards.
+    yard=yard or eng.asset.box(1,1,1)
     for i=1,math.min(site.households,36) do
         local p=L.plot(w,site,i)
-        emit("roof_in_the_valley",mesh("village-house"),snow,p.x/12,pivot+L.ground(w,p.x,p.z)/12,p.z/12,
-            p.scale/12,p.scale/12,p.scale/12,p.angle)
+        local size=p.scale*outlook_scale
+        local x,z=p.x*outlook_scale,p.z*outlook_scale
+        emit("snow_in_the_valley_yard",yard,packed_snow,x,outlook_bank,z,13*size,.055,11*size,p.angle)
+        emit("roof_in_the_valley",mesh("village-house"),roofs,x,outlook_bank+.0275,z,size,size,size,p.angle)
+    end
+end
+
+function A.draw_outlook(s,view_pocket)
+    if not s.world.landscape or s.tower.flight or s.tower.floor<T.foot then return end
+    plume=plume or eng.asset.load_texture("assets/textures/parish-chimney-plume.png",true)
+    local plots=L.plots(s.world,L.site(s.world,"parish"))
+    for i=3,21,9 do
+        local p=plots[i]
+        local width=3.5+p.scale*.6
+        eng.render.draw_sprite(p.x*outlook_scale+width*.28,outlook_bank+.36,p.z*outlook_scale,
+            width,2.30,plume,1,1,1,view_pocket)
     end
 end
 
@@ -114,6 +140,10 @@ local function tower(ox,oz)
     put("oak_gate",cube,{color={.24,.14,.09,1},roughness=.84},-ox,T.base(T.foot)+1.88,20.02-oz,3.5,3.76,.18)
 end
 
+local function outer_ground(w,x,z)
+    return L.ground(w,x,z)-1.5
+end
+
 local function finish_ground(s,cellx,cellz)
     local w=s.world
     local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
@@ -123,10 +153,11 @@ local function finish_ground(s,cellx,cellz)
     -- Low detail ground extends past the occupied cells. The eight-metre
     -- surface inside the ring is the authoritative walking surface.
     local distant={color={base[1]*.89,base[2]*.92,base[3]*.93,1},roughness=.98,cast_shadow=false}
+    local centre_x,centre_z=cellx*8+4,cellz*8+4
     for a=-1,1 do for b=-1,1 do
         if a~=0 or b~=0 then
-            local wx,wz=cellx*8+a*86,cellz*8+b*86
-            put("distant_ground",cube,distant,wx-ox,L.ground(w,wx,wz)-5.5,wz-oz,87,8,87)
+            local wx,wz=centre_x+a*outer_span,centre_z+b*outer_span
+            put("distant_ground",cube,distant,wx-ox,outer_ground(w,wx,wz)-4,wz-oz,outer_span,8,outer_span)
         end
     end end
     if math.abs(x)<170 and math.abs(z)<170 then tower(ox,oz) end
@@ -159,7 +190,12 @@ local function finish_ground(s,cellx,cellz)
                 if seed%3~=0 and not L.on_road(w,wx,wz) and not L.water(w,wx,wz)
                     and wx*wx+wz*wz>45^2 then
                     local height=3+seed%22*.29
-                    woods[#woods+1]={wx-ox,L.ground(w,wx,wz)+height/2,wz-oz,height*.60,height}
+                    local a=math.floor((wx-centre_x)/outer_span+.5)
+                    local b=math.floor((wz-centre_z)/outer_span+.5)
+                    local base=a==0 and b==0 and L.ground(w,wx,wz)
+                        or outer_ground(w,centre_x+a*outer_span,centre_z+b*outer_span)
+                    -- Sink the billboard's transparent bottom margin into the ground.
+                    woods[#woods+1]={wx-ox,base-.035*height,wz-oz,height*.60,height}
                 end
             end
         end
@@ -176,7 +212,7 @@ local function begin_ground(s,cx,cz)
     local cells,keep={},{}
     local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
     if tile_world~=s.world then clear_tiles() end
-    for r=0,5 do
+    for r=0,tile_radius do
         for x=-r,r do for z=-r,r do
             if math.max(math.abs(x),math.abs(z))==r then
                 local ix,iz=cx+x,cz+z
@@ -211,10 +247,17 @@ local function stream_ground(s)
         local cell=batch.cells[i]
         local wx,wz=8*cell[1]+4,8*cell[2]+4
         local h=L.ground(w,wx,wz)
-        local c=soil[L.biome(w,wx,wz)]
-        local hue=.90+(L.hash(w.seed,734,cell[1],cell[2])%13)*.01
+        local biome=L.biome(w,wx,wz)
+        local c=soil[biome]
+        local hue=.95+(L.hash(w.seed,734,cell[1],cell[2])%13)*.005
         local mat={color={c[1]*hue,c[2]*hue,c[3]*hue,1},roughness=.98,cast_shadow=false}
-        if L.water(w,wx,wz) then mat=water elseif L.on_road(w,wx,wz) then mat=road end
+        if L.water(w,wx,wz) then mat=water
+        elseif L.on_road(w,wx,wz) then mat=road
+        else
+            local surface=surface_names[biome]
+            surfaces[surface]=surfaces[surface] or eng.asset.load_texture("assets/textures/silverplate-"..surface..".png",true)
+            mat.tex=surfaces[surface]
+        end
         local id=spawn("ground_cell",cube,mat,wx-ox,h-2,wz-oz,8.011,4,8.011)
         tiles[cell[3]]={id=id,x=wx,y=h-2,z=wz}
     end

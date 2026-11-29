@@ -13,6 +13,7 @@ local scholar,register,chord,bridge,poise,last_desk,scribe_smoke,glassmaker,glas
 local scholar_models={"vigil-scholar","ashhand-scholar","ysbet-scholar","rival-scholar"}
 
 local flat = {roughness = 0.86, cast_shadow = true}
+local ebonised = {color = {.56,.59,.60,1}, roughness = .88, cast_shadow = true}
 local glass = {color = {0.68, 0.86, 0.86, 0.34}, roughness = 0.11, cast_shadow = false}
 local metal = {metallic = 0.62, roughness = 0.32, cast_shadow = true}
 local water = {color = {0.23, 0.44, 0.49, 0.79}, roughness = 0.15, cast_shadow = false}
@@ -87,7 +88,7 @@ function TowerArt.build()
         flames[i] = eng.asset.load_texture("assets/textures/flame-" .. i .. ".png", true)
         assert(flames[i] > 0, "Missing hearth flame frame")
     end
-    flat.tex, metal.tex = atlas, atlas
+    flat.tex, metal.tex, ebonised.tex = atlas, atlas, atlas
     cube = eng.asset.box(1, 1, 1)
     liquid = eng.asset.cylinder(1, 1, 1, 20)
     drift = eng.asset.voxel_ascii({
@@ -161,11 +162,11 @@ function TowerArt.reveal(seed,copyhouse,distance)
     -- Scale the distant meshes around standing eye height to stay within the camera's depth range.
     local horizon_scale=1/12
     local eye_anchor=1.62*(1-horizon_scale)
-    local horizon={tex=atlas,roughness=.92,cast_shadow=false}
+    local horizon={tex=atlas,color={.53,.57,.59,1},roughness=.92,cast_shadow=false}
     local panorama=entity("winter_overlook",model("winter-overlook"),horizon,0,eye_anchor,0)
     outdoors[#outdoors+1]=panorama
     eng.scene.set_scale(panorama,1,1,distance/3000)
-    local roofs={tex=atlas,color={.78,.71,.61,1},roughness=.90,cast_shadow=false}
+    local roofs={tex=atlas,color={.69,.72,.74,1},roughness=.93,cast_shadow=false}
     outdoors[#outdoors+1]=entity("parish_on_the_horizon",model("parish-horizon"),roofs,0,
         eye_anchor-(Parish.tower_height+Parish.relief)*horizon_scale,-distance*horizon_scale)
     outside("winter_valley", model("winter-valley"), flat, 0, 0, 0)
@@ -229,7 +230,7 @@ function TowerArt.reveal(seed,copyhouse,distance)
     wall(-1.65,2.02,1.32,.18);wall(1.65,2.02,1.32,.18);wall(-.24,-.75,1.72,.82)
     scholar=outside("resident_copyist",model("rival-scholar"),flat,house.x+1,-108,house.z-1,-18)
     register=outside("travelling_original",model("loaned-register"),flat,house.x,-108,house.z)
-    chord=outside("portable_monochord",model("portable-monochord"),flat,house.x,-108,house.z)
+    chord=outside("portable_monochord",model("portable-monochord"),ebonised,house.x,-108,house.z)
     bridge=outside("monochord_moving_bridge",model("monochord-bridge"),flat,house.x,-108,house.z)
     poise=outside("monochord_counterweight",model("monochord-poise"),flat,house.x,-108,house.z)
     local mx,mz=hx+4.8,hz-1.4
@@ -425,12 +426,12 @@ function TowerArt.solar(world,seconds,force)
     -- Perceptual display exposure for dark-adapted eyes. The almanac reports physical lux.
     local moonlight=math.sqrt(moon.lux/.25)*(1-day)
     eng.render.set_sky_fx({sun_dir=direction,sun_size=.00465,stars=(1-day)*(.85-.32*moonlight),
-        zenith={.007+.208*day,.013+.342*day,.035+.495*day},
-        horizon={.030+.710*day+.19*twilight,.042+.668*day+.07*twilight,.071+.639*day},
+        zenith={.007+.252*day,.013+.337*day,.035+.459*day},
+        horizon={.030+.729*day+.16*twilight,.042+.705*day+.07*twilight,.071+.669*day},
         ground={.014+.196*day,.019+.241*day,.033+.267*day},sun_glow=.71*day,clouds=.33,
         cloud_color={.043+.667*day,.058+.692*day,.093+.687*day}})
-    eng.render.set_retro({fog_color={.032+.388*day+.021*moonlight,.044+.466*day+.033*moonlight,
-        .073+.517*day+.050*moonlight}})
+    eng.render.set_retro({fog_color={.032+.440*day+.021*moonlight,.044+.484*day+.033*moonlight,
+        .073+.508*day+.050*moonlight}})
     local light
     if sun.altitude>0 then
         local brightness=.42+2.01*day

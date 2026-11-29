@@ -1,0 +1,298 @@
+{
+  "browser": "156.0.8078.79",
+  "fixtures": {
+    "quarry": {
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        -2816
+      ],
+      "pose": {
+        "pitch": -5,
+        "x": -16.690654205607,
+        "yaw": 46.363927531603,
+        "z": 47.838317757009
+      },
+      "rival": "bound",
+      "road": 2804,
+      "seconds": 7335,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": -16.690654205607,
+      "world_z": -2768.161682243
+    },
+    "stillhouse": {
+      "floor": 6,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -7,
+        "x": 1.64,
+        "yaw": -64,
+        "z": -0.62
+      },
+      "road": 2804,
+      "seconds": 10845,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 1.64,
+      "world_z": -0.62
+    },
+    "vow": {
+      "seconds": 0,
+      "view": "A vow before dawn",
+      "world_seed": null
+    },
+    "window": {
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -5,
+        "x": 0,
+        "yaw": 0,
+        "z": -8.66
+      },
+      "road": 2804,
+      "seconds": 4200,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 0,
+      "world_z": -8.66
+    }
+  },
+  "measurements": [
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 61,
+        "p95": 61,
+        "p99": 61
+      },
+      "encoded_body_b": 18505268,
+      "file": "vow-desktop.png",
+      "frame_ms": {
+        "p50": 150.1,
+        "p95": 200,
+        "p99": 466.7
+      },
+      "frames": 40,
+      "fresh_opening_ms": 2809,
+      "js_heap_used_b": 27370814,
+      "mode": "desktop",
+      "place": "The bedchamber",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "vow",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0048,
+      "css": [
+        390,
+        844
+      ],
+      "device_pixel_ratio": 3,
+      "draw_calls": {
+        "p50": 49,
+        "p95": 49,
+        "p99": 49
+      },
+      "encoded_body_b": 18505268,
+      "file": "vow-touch.png",
+      "frame_ms": {
+        "p50": 83.3,
+        "p95": 100.1,
+        "p99": 100.1
+      },
+      "frames": 40,
+      "fresh_opening_ms": 1655,
+      "js_heap_used_b": 27537514,
+      "mode": "touch",
+      "place": "The bedchamber",
+      "raster": [
+        195,
+        420
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "vow",
+      "viewport": [
+        390,
+        844
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 14,
+        "p95": 14,
+        "p99": 14
+      },
+      "encoded_body_b": 18505268,
+      "file": "window-desktop.png",
+      "frame_ms": {
+        "p50": 83.3,
+        "p95": 166.6,
+        "p99": 200
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 39685163,
+      "mode": "desktop",
+      "place": "Highest bedchamber",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "window",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 39,
+        "p95": 39,
+        "p99": 39
+      },
+      "encoded_body_b": 18505268,
+      "file": "stillhouse-desktop.png",
+      "frame_ms": {
+        "p50": 66.7,
+        "p95": 83.4,
+        "p99": 116.7
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 39539967,
+      "mode": "desktop",
+      "place": "Alchemical stillhouse",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "stillhouse",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0048,
+      "css": [
+        390,
+        844
+      ],
+      "device_pixel_ratio": 3,
+      "draw_calls": {
+        "p50": 33,
+        "p95": 33,
+        "p99": 33
+      },
+      "encoded_body_b": 18505268,
+      "file": "stillhouse-touch.png",
+      "frame_ms": {
+        "p50": 33.4,
+        "p95": 50.1,
+        "p99": 66.7
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 58341140,
+      "mode": "touch",
+      "place": "Alchemical stillhouse",
+      "raster": [
+        195,
+        420
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "stillhouse",
+      "viewport": [
+        390,
+        844
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 49,
+        "p95": 49,
+        "p99": 49
+      },
+      "encoded_body_b": 18505268,
+      "file": "quarry-desktop.png",
+      "frame_ms": {
+        "p50": 50,
+        "p95": 66.7,
+        "p99": 116.8
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56683773,
+      "mode": "desktop",
+      "place": "The human lands",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "quarry",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    }
+  ],
+  "notes": "40 animation intervals after a 12-frame warm-up. Local HTTP and an empty browser context per row.",
+  "platform": "Linux / Chromium WebGL 2 / ANGLE SwiftShader",
+  "revision": "b62547f23fca30131bce628ae53da5706785247c"
+}

@@ -1,0 +1,1137 @@
+{
+  "browser": "156.0.8078.79",
+  "fixtures": {
+    "binding": {
+      "axis": "",
+      "biome": "forest",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        -2816
+      ],
+      "pose": {
+        "pitch": -5,
+        "x": -19.7,
+        "yaw": 46.363927531603,
+        "z": 48.1
+      },
+      "rival": "bound",
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 7318,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": -19.7,
+      "world_z": -2767.9
+    },
+    "biome_bog": {
+      "axis": "",
+      "biome": "bog",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        12032,
+        -1600000
+      ],
+      "pose": {
+        "pitch": -9,
+        "x": -32,
+        "yaw": 9,
+        "z": 0
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 9000,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 12000,
+      "world_z": -1600000
+    },
+    "biome_coast": {
+      "axis": "",
+      "biome": "coast",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        33024,
+        -1239936
+      ],
+      "pose": {
+        "pitch": -9,
+        "x": -24,
+        "yaw": 9,
+        "z": -64
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 9000,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 33000,
+      "world_z": -1240000
+    },
+    "biome_delta": {
+      "axis": "",
+      "biome": "delta",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        12032,
+        1400064
+      ],
+      "pose": {
+        "pitch": -9,
+        "x": -32,
+        "yaw": 9,
+        "z": -64
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 9000,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 12000,
+      "world_z": 1400000
+    },
+    "biome_forest": {
+      "axis": "",
+      "biome": "forest",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        60032,
+        -1600000
+      ],
+      "pose": {
+        "pitch": -9,
+        "x": -32,
+        "yaw": 9,
+        "z": 0
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 9000,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 60000,
+      "world_z": -1600000
+    },
+    "biome_salt": {
+      "axis": "",
+      "biome": "salt",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        33024,
+        -279936
+      ],
+      "pose": {
+        "pitch": -9,
+        "x": -24,
+        "yaw": 9,
+        "z": -64
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 9000,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 33000,
+      "world_z": -280000
+    },
+    "biome_steppe": {
+      "axis": "",
+      "biome": "steppe",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        24064,
+        -1600000
+      ],
+      "pose": {
+        "pitch": -9,
+        "x": -64,
+        "yaw": 9,
+        "z": 0
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 9000,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 24000,
+      "world_z": -1600000
+    },
+    "biome_terrace": {
+      "axis": "",
+      "biome": "terrace",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        12032,
+        920064
+      ],
+      "pose": {
+        "pitch": -9,
+        "x": -32,
+        "yaw": 9,
+        "z": -64
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 9000,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 12000,
+      "world_z": 920000
+    },
+    "biome_upland": {
+      "axis": "",
+      "biome": "upland",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        27008,
+        -1479936
+      ],
+      "pose": {
+        "pitch": -9,
+        "x": -8,
+        "yaw": 9,
+        "z": -64
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 9000,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 27000,
+      "world_z": -1480000
+    },
+    "quarry": {
+      "axis": "",
+      "biome": "forest",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        -2816
+      ],
+      "pose": {
+        "pitch": -5,
+        "x": -16.690654205607,
+        "yaw": 46.363927531603,
+        "z": 47.838317757009
+      },
+      "rival": "bound",
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 7335,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": -16.690654205607,
+      "world_z": -2768.161682243
+    },
+    "realm_chaos": {
+      "axis": "chaos",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -3,
+        "x": 149.82,
+        "yaw": 0,
+        "z": -170.89
+      },
+      "road": 2804,
+      "scene": "realm",
+      "seconds": 0,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 149.82,
+      "world_z": -170.89
+    },
+    "realm_heaven": {
+      "axis": "heaven",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -3,
+        "x": 149.64,
+        "yaw": 0,
+        "z": -170.89
+      },
+      "road": 2804,
+      "scene": "realm",
+      "seconds": 0,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 149.64,
+      "world_z": -170.89
+    },
+    "realm_hell": {
+      "axis": "hell",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -3,
+        "x": 150.27,
+        "yaw": 0,
+        "z": -170.89
+      },
+      "road": 2804,
+      "scene": "realm",
+      "seconds": 0,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 150.27,
+      "world_z": -170.89
+    },
+    "realm_magic": {
+      "axis": "magic",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -3,
+        "x": 149.64,
+        "yaw": 0,
+        "z": -170.89
+      },
+      "road": 2804,
+      "scene": "realm",
+      "seconds": 0,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 149.64,
+      "world_z": -170.89
+    },
+    "realm_mundane": {
+      "axis": "mundane",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -3,
+        "x": 150.27,
+        "yaw": 0,
+        "z": -170.89
+      },
+      "road": 2804,
+      "scene": "realm",
+      "seconds": 0,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 150.27,
+      "world_z": -170.89
+    },
+    "realm_order": {
+      "axis": "order",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -3,
+        "x": 150.09,
+        "yaw": 0,
+        "z": -170.89
+      },
+      "road": 2804,
+      "scene": "realm",
+      "seconds": 0,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 150.09,
+      "world_z": -170.89
+    },
+    "ritual": {
+      "axis": "",
+      "floor": 9,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -24,
+        "x": 0,
+        "yaw": 0,
+        "z": 6
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 0,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 0,
+      "world_z": 6
+    },
+    "stillhouse": {
+      "axis": "",
+      "floor": 6,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -7,
+        "x": 1.64,
+        "yaw": -64,
+        "z": -0.62
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 10845,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 1.64,
+      "world_z": -0.62
+    },
+    "vow": {
+      "seconds": 0,
+      "view": "A vow before dawn",
+      "world_seed": null
+    },
+    "weather": {
+      "axis": "",
+      "biome": "forest",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        -2816
+      ],
+      "pose": {
+        "pitch": -5,
+        "x": -16.690654205607,
+        "yaw": 46.363927531603,
+        "z": 47.838317757009
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 7335,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": -16.690654205607,
+      "world_z": -2768.161682243
+    },
+    "window": {
+      "axis": "",
+      "floor": 18,
+      "landscape": 844175,
+      "origin": [
+        0,
+        0
+      ],
+      "pose": {
+        "pitch": -5,
+        "x": 0,
+        "yaw": 0,
+        "z": -8.66
+      },
+      "road": 2804,
+      "scene": "valley",
+      "seconds": 4200,
+      "sight": 2758,
+      "world_seed": 493,
+      "world_x": 0,
+      "world_z": -8.66
+    }
+  },
+  "manifest_sha256": "ddbaeafd46e8e333e5e688e52b3cd77d97ab56b1f11cb9b2608875575d7ae2fc",
+  "measurements": [
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 61,
+        "p95": 61,
+        "p99": 61
+      },
+      "encoded_body_b": 18368665,
+      "file": "vow-desktop.png",
+      "frame_ms": {
+        "p50": 166.6,
+        "p95": 200,
+        "p99": 249.9
+      },
+      "frames": 40,
+      "fresh_opening_ms": 1773,
+      "js_heap_used_b": 27584395,
+      "mode": "desktop",
+      "place": "The bedchamber",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "vow",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0048,
+      "css": [
+        390,
+        844
+      ],
+      "device_pixel_ratio": 3,
+      "draw_calls": {
+        "p50": 49,
+        "p95": 49,
+        "p99": 49
+      },
+      "encoded_body_b": 18368665,
+      "file": "vow-touch.png",
+      "frame_ms": {
+        "p50": 83.3,
+        "p95": 100.1,
+        "p99": 149.9
+      },
+      "frames": 40,
+      "fresh_opening_ms": 1489,
+      "js_heap_used_b": 27592619,
+      "mode": "touch",
+      "place": "The bedchamber",
+      "raster": [
+        195,
+        420
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "vow",
+      "viewport": [
+        390,
+        844
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 16,
+        "p95": 16,
+        "p99": 16
+      },
+      "encoded_body_b": 18365029,
+      "file": "window-desktop.png",
+      "frame_ms": {
+        "p50": 83.3,
+        "p95": 166.6,
+        "p99": 183.3
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56990090,
+      "mode": "desktop",
+      "place": "Highest bedchamber",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "window",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 40,
+        "p95": 40,
+        "p99": 40
+      },
+      "encoded_body_b": 18368665,
+      "file": "stillhouse-desktop.png",
+      "frame_ms": {
+        "p50": 66.7,
+        "p95": 83.4,
+        "p99": 83.4
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56933482,
+      "mode": "desktop",
+      "place": "Alchemical stillhouse",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "stillhouse",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0048,
+      "css": [
+        390,
+        844
+      ],
+      "device_pixel_ratio": 3,
+      "draw_calls": {
+        "p50": 34,
+        "p95": 34,
+        "p99": 34
+      },
+      "encoded_body_b": 18368665,
+      "file": "stillhouse-touch.png",
+      "frame_ms": {
+        "p50": 33.4,
+        "p95": 50,
+        "p99": 50.1
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 58467570,
+      "mode": "touch",
+      "place": "Alchemical stillhouse",
+      "raster": [
+        195,
+        420
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "stillhouse",
+      "viewport": [
+        390,
+        844
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 46,
+        "p95": 46,
+        "p99": 46
+      },
+      "encoded_body_b": 18368665,
+      "file": "quarry-desktop.png",
+      "frame_ms": {
+        "p50": 50,
+        "p95": 100,
+        "p99": 100.1
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56817321,
+      "mode": "desktop",
+      "place": "The human lands",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "quarry",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "binding-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56762182,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "binding",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "weather-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 34654918,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "weather",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "ritual-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 32089726,
+      "mode": "desktop",
+      "place": "Great ritual hall",
+      "resource_count": 250,
+      "site": "ritual",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "realm_heaven-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 27384722,
+      "mode": "desktop",
+      "place": "Heaven \u00b7 The Cloister of Bells",
+      "resource_count": 250,
+      "site": "realm_heaven",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "realm_hell-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 29877676,
+      "mode": "desktop",
+      "place": "Hell \u00b7 The Archive of Embers",
+      "resource_count": 250,
+      "site": "realm_hell",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "realm_order-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 27119575,
+      "mode": "desktop",
+      "place": "Order \u00b7 The Hall of Measures",
+      "resource_count": 250,
+      "site": "realm_order",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "realm_chaos-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 26162508,
+      "mode": "desktop",
+      "place": "Chaos \u00b7 The Receding Quay",
+      "resource_count": 250,
+      "site": "realm_chaos",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "realm_magic-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 26558393,
+      "mode": "desktop",
+      "place": "Magic \u00b7 The Luminous Salt Pans",
+      "resource_count": 250,
+      "site": "realm_magic",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "realm_mundane-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 29602286,
+      "mode": "desktop",
+      "place": "Mundane \u00b7 The Silent Quarry",
+      "resource_count": 250,
+      "site": "realm_mundane",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "biome_upland-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 25617947,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "biome_upland",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "biome_forest-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56624102,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "biome_forest",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "biome_bog-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56639332,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "biome_bog",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "biome_coast-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 39332828,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "biome_coast",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "biome_salt-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 57943542,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "biome_salt",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "biome_steppe-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56612018,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "biome_steppe",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "biome_delta-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56651312,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "biome_delta",
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "device_pixel_ratio": 1,
+      "encoded_body_b": 18368665,
+      "file": "biome_terrace-desktop.png",
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 39325534,
+      "mode": "desktop",
+      "place": "The human lands",
+      "resource_count": 250,
+      "site": "biome_terrace",
+      "wasm_heap_capacity_b": 67108864
+    }
+  ],
+  "notes": "The six timed poses use back-to-back browser contexts, one original and one Silverplate per view. 40 animation intervals after 12 warm-up frames. SwiftShader and local staged files.",
+  "paired_original": [
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 61,
+        "p95": 61,
+        "p99": 61
+      },
+      "encoded_body_b": 18505268,
+      "file": "vow-desktop.png",
+      "frame_ms": {
+        "p50": 166.6,
+        "p95": 300,
+        "p99": 333.4
+      },
+      "frames": 40,
+      "fresh_opening_ms": 2568,
+      "js_heap_used_b": 27376438,
+      "mode": "desktop",
+      "place": "The bedchamber",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "vow",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0048,
+      "css": [
+        390,
+        844
+      ],
+      "device_pixel_ratio": 3,
+      "draw_calls": {
+        "p50": 49,
+        "p95": 49,
+        "p99": 49
+      },
+      "encoded_body_b": 18505268,
+      "file": "vow-touch.png",
+      "frame_ms": {
+        "p50": 83.3,
+        "p95": 100,
+        "p99": 133.4
+      },
+      "frames": 40,
+      "fresh_opening_ms": 1705,
+      "js_heap_used_b": 27375706,
+      "mode": "touch",
+      "place": "The bedchamber",
+      "raster": [
+        195,
+        420
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "vow",
+      "viewport": [
+        390,
+        844
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 14,
+        "p95": 14,
+        "p99": 14
+      },
+      "encoded_body_b": 18505268,
+      "file": "window-desktop.png",
+      "frame_ms": {
+        "p50": 83.3,
+        "p95": 150,
+        "p99": 150
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 39597334,
+      "mode": "desktop",
+      "place": "Highest bedchamber",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "window",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 39,
+        "p95": 39,
+        "p99": 39
+      },
+      "encoded_body_b": 18505268,
+      "file": "stillhouse-desktop.png",
+      "frame_ms": {
+        "p50": 66.7,
+        "p95": 133.2,
+        "p99": 133.3
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 39483334,
+      "mode": "desktop",
+      "place": "Alchemical stillhouse",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "stillhouse",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0048,
+      "css": [
+        390,
+        844
+      ],
+      "device_pixel_ratio": 3,
+      "draw_calls": {
+        "p50": 33,
+        "p95": 33,
+        "p99": 33
+      },
+      "encoded_body_b": 18505268,
+      "file": "stillhouse-touch.png",
+      "frame_ms": {
+        "p50": 33.4,
+        "p95": 50.1,
+        "p99": 66.6
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 39869862,
+      "mode": "touch",
+      "place": "Alchemical stillhouse",
+      "raster": [
+        195,
+        420
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "stillhouse",
+      "viewport": [
+        390,
+        844
+      ],
+      "wasm_heap_capacity_b": 67108864
+    },
+    {
+      "aspect_error": 0.0,
+      "css": [
+        960,
+        600
+      ],
+      "device_pixel_ratio": 1,
+      "draw_calls": {
+        "p50": 49,
+        "p95": 49,
+        "p99": 49
+      },
+      "encoded_body_b": 18505268,
+      "file": "quarry-desktop.png",
+      "frame_ms": {
+        "p50": 50,
+        "p95": 66.7,
+        "p99": 83.4
+      },
+      "frames": 40,
+      "fresh_opening_ms": null,
+      "js_heap_used_b": 56677821,
+      "mode": "desktop",
+      "place": "The human lands",
+      "raster": [
+        528,
+        330
+      ],
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "resource_count": 250,
+      "site": "quarry",
+      "viewport": [
+        960,
+        600
+      ],
+      "wasm_heap_capacity_b": 67108864
+    }
+  ],
+  "stereo": {
+    "area": 82944,
+    "differentPixels": 33834,
+    "hashes": [
+      985955504,
+      209298554
+    ],
+    "mean": [
+      69.35,
+      69.3
+    ],
+    "panelBackgroundPixels": [
+      19377,
+      19385
+    ],
+    "range": [
+      206.3,
+      206.3
+    ]
+  }
+}

@@ -3,12 +3,13 @@
 FieldMagicArt={}
 local art=FieldMagicArt
 local magic=FieldMagic
-local cube,ball,fx,fox,servant,rain,snow,boundary,spirit_light,carrying_fox,horn_mesh
+local cube,ball,fox_mesh,fx,fox,servant,rain,snow,boundary,spirit_light,carrying_fox,horn_mesh
 local fox_binding
 local impact_identity,impact_time,sky_key
 local palette={heat={1,.19,.035},spark={.37,.72,1},force={.94,.68,.41},frost={.66,.91,1},
     light={1,.86,.36},sound={.69,.49,1},void={.34,.14,.66}}
 local stone={color={.47,.46,.43,1},roughness=.94}
+local basalt={color={.38,.41,.43,1},roughness=.87,cast_shadow=true}
 local copper={color={.73,.46,.22,1},roughness=.53,metallic=.56}
 local cloth={color={.24,.36,.45,1},roughness=.94}
 local seam={color={.86,.53,.24,1},roughness=.72}
@@ -31,7 +32,7 @@ local function place(parts,pocket,x,y,z)
     end
 end
 
-local fox_shape={
+local hound_shape={
     {0,.39,0,.28,.33,.77},{0,.51,-.46,.24,.25,.28},{0,.48,-.63,.13,.13,.18},
     {-.08,.68,-.48,.06,.15,.07},{.08,.68,-.48,.06,.15,.07},
     {-.09,.16,-.24,.07,.33,.10},{.09,.16,-.24,.07,.33,.10},
@@ -61,9 +62,19 @@ local function ready()
     cube=eng.asset.box(1,1,1);ball=eng.asset.sphere(1,8,12)
 end
 
+local function stone_fox(name)
+    if not fox_mesh then
+        fox_mesh=eng.asset.load_mesh("assets/meshes/silverplate-fox.glb")
+        basalt.tex=eng.asset.load_texture("assets/textures/tower-masonry.png",true)
+        assert(fox_mesh>0 and basalt.tex>0,"Missing stone fox artwork")
+    end
+    return {{id=mesh(name,fox_mesh,basalt),x=0,y=0,z=0}}
+end
+
 local function create_servant(p)
     local school=p.school or magic.entries[p.id].school
-    if p.profile=="fox" or p.profile=="hound" then return shape("summoned_stone_animal",fox_shape,stone) end
+    if p.profile=="fox" then return stone_fox("summoned_stone_animal") end
+    if p.profile=="hound" then return shape("summoned_stone_animal",hound_shape,stone) end
     if p.profile=="carpet" then return shape("enchanted_carpet",carpet_shape,cloth,seam) end
     if school=="artifacts" then return shape("clockwork_servant",machine_shape,copper) end
     local col=palette[magic.profiles[p.profile].medium]
@@ -210,7 +221,7 @@ function art.scene(s,ui)
     if bound and (ui.x-rival_x)^2+(ui.z-rival_z)^2<30^2 then
         ready()
         if not carrying_fox then
-            carrying_fox=shape("rivals_stone_fox",fox_shape,stone)
+            carrying_fox=stone_fox("rivals_stone_fox")
             carrying_fox[#carrying_fox+1]={id=mesh("fox_sample",cube,seam,{.23,.12,.28}),x=0,y=.60,z=.06}
         end
         local x,z=rival_x-.7,rival_z+1
@@ -227,13 +238,13 @@ function art.scene(s,ui)
             eng.scene.set_pocket(fox_binding,pocket)
             eng.scene.set_pos(fox_binding,rx+dx/2,ry+dy/2,rz+dz/2)
             eng.scene.set_rot_deg(fox_binding,-math.deg(math.atan2(dy,flat)),math.deg(math.atan2(dx,dz)),0)
-            eng.scene.set_scale(fox_binding,.025,.025,math.sqrt(flat*flat+dy*dy))
+            eng.scene.set_scale(fox_binding,.034,.034,math.sqrt(flat*flat+dy*dy))
         end
     elseif carrying_fox then release(carrying_fox);carrying_fox=nil end
     if not binding and fox_binding then eng.scene.despawn(fox_binding);fox_binding=nil end
     local x,z=magic.habitat(s)
     if x and not bound and (ui.x-x)^2+(ui.z-z)^2<28^2 and magic.person(s,"fox").health>0 then
-        ready();fox=fox or shape("quarry_fox",fox_shape,stone)
+        ready();fox=fox or stone_fox("quarry_fox")
         place(fox,pocket,x,Practice.floor_height(s,x,z),z)
     elseif fox then release(fox);fox=nil end
     local t=p.servant
