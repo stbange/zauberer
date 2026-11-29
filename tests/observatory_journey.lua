@@ -77,7 +77,7 @@ end
 
 local function tower_check()
     choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
-    choose(-8);label("loc.tower_index");label("floor.clockroom")
+    prepare_floor(16)
     walk(1.81,2.5);walk(1.81,-2.7);walk(.95,-2.7);inspect(0,-4,"armillary")
     local s=ui.run
     label("loc.star_sight")

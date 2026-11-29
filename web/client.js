@@ -519,7 +519,7 @@ async function boot() {
                     isLive,readView:()=>current,word,signal:lifetime.signal});
             }
             window.ZaubererXR.init({module:Module,canvas,button:byId("vr"),getState:()=>current,
-                isLive,command,held,word,fitFlatView,frameCapture});
+                isLive,command,word,fitFlatView,frameCapture});
             await departure;
         });
     } catch(error){if(!lifetime.signal.aborted){console.error(error);bootError(error)}}

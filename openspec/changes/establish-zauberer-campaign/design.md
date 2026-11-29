@@ -134,7 +134,7 @@ Begin with a proposed 480×270 flat-screen world buffer, nearest-neighbour enlar
 | --- | --- |
 | Desktop | Aim and pick up, drag to tilt, use the other hand or a key to remove the stopper, release to set it down. |
 | Mobile web | Show controls automatically on touch devices. Walk and look with separate touch zones. In bench view, tap to hold, drag to tilt and use a reachable second action for the stopper. |
-| WebXR | Use tracked controller pose or ray, grip to hold and rotate the wrist to pour. Offer seated reach, snap turning and teleport movement. Restore the current activity when the headset session ends. |
+| WebXR | Use tracked controller pose or ray, grip to hold and rotate the wrist to pour. Offer seated reach, snap turning and continuous stick walking at a comfortable pace. Restore the current activity when the headset session ends. |
 
 All controls produce the same operations, including quantity, tool, target and order. The casting selector shows the full known vocabulary in each category. Click or tap a choice, or navigate it with arrows and confirm with a key. In XR, point at the same choices and confirm. The game depicts what the mage does. No typing, voice, gesture tracing or focus-pattern dexterity is required to cast. Ritual placement and apparatus manipulation remain spatial activities.
 

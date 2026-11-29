@@ -13,7 +13,7 @@ local function town()
     local home=L.site(s.world,"parish")
     local x,z=home.x-s.land.cx*L.chunk,home.z-s.land.cz*L.chunk
     if (x-ui.x)^2+(z-ui.z)^2>=9 then
-        choose(-8);label("loc.land_routes");label("loc.land_parish")
+        prepare_settlement("parish")
         x,z=home.x-s.land.cx*L.chunk,home.z-s.land.cz*L.chunk
     end
     inspect(x,z,"land_parish")
@@ -70,12 +70,13 @@ local function exercise()
     local s=assert(ui.run)
     assert(s.discoveries.circle and s.tools.anchor)
     if s.world.vow=="defend" then
-        choose(-8);label("loc.tower_index");label("floor.stillhouse")
+        prepare_floor(GreatTower.stillhouse)
         walk(1.62,-.55);inspect(3.04,-1.3,"bench")
         label("do.charge");assert(ui.notice==Words["msg.charged"],ui.notice);choose(-2)
     end
-    choose(-8);label("loc.tower_index");label("floor.entrance")
-    walk(0,16);inspect(0,17,"tower_gate");label("do.depart")
+    prepare_floor(GreatTower.foot)
+    walk(0,16);walk_gate(true)
+    prepare_settlement("parish")
     local g=L.poi(s,"custodian")
     walk(g.x,g.z+1.2);inspect(g.x,g.z,"custodian")
     label("do.trade");label("loc.delegation");label("do.petition");choose(-2);choose(-2)
@@ -97,8 +98,8 @@ local function exercise()
     end
     label("do.fulfil");assert(s.field.won and s.civil.vow_complete and ui.mode=="victory",ui.notice)
     label("do.continue")
-    choose(-8);label("loc.land_routes");label("loc.land_gate")
-    inspect(0,21.5,"land_gate");label("do.land_enter")
+    prepare_settlement("gate")
+    walk_gate(false)
     assert(T.inside(s) and s.tower.floor==T.foot and not s.life.dead)
     local evidence={vow=s.world.vow,witness=s.civil.vow_complete.witness,event=s.civil.vow_complete.event,
         field=s.field.evidence,estate=s.tower.floor}

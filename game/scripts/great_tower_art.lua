@@ -7,6 +7,7 @@ local key,space,cube,disc,stone_tex,sun,lamplight,chandelier_light,glyph_plane
 local gallery_lamps={}
 local flames,glyphs,cages={},{},{}
 local joining,viewer,working
+local gate_view
 local smoke,sparks
 local chimney_smoke={}
 local walls=48
@@ -201,8 +202,14 @@ local function fitting(kind,x,y,z,index,s)
         box("chest",wood,x,y+.32*scale,z,1.18*scale,.64*scale,.69*scale)
         for _,dx in ipairs({-.35,.35}) do box("band",iron,x+dx*scale,y+.66*scale,z,.072*scale,.04,.74*scale) end
     elseif kind=="gate" then
-        box("gate",wood,x,y+1.42,z+.8,2.75,2.84,.18)
-        for _,dy in ipairs({.71,1.5,2.36}) do box("strap",iron,x,y+dy,z+.69,2.7,.11,.08) end
+        local gate=T.gate
+        local length=gate.z-gate.approach+1
+        local centre=gate.z-length/2
+        for _,side in ipairs({-1,1}) do
+            box("gate_jamb",dark,side*(gate.width/2+.22),y+gate.height/2,centre,.44,gate.height,length)
+        end
+        box("gate_lintel",stone,0,y+gate.height+.35,centre,gate.width+.9,.7,length)
+        box("gate_sill",dark,0,y-.075,centre,gate.width,.15,length)
     elseif kind=="screen" then
         box("linen_screen",T.screen_opaque(s,s.z) and enchanted_linen or gauze,x,y+.92,z,1.8,1.75,.10)
         for _,dx in ipairs({-.91,.91}) do box("screen_pole",wood,x+dx,y+1,z,.12,2,.12) end
@@ -225,11 +232,15 @@ local function shell(index,y,height,sealed)
         local a,b=(j-.5)*2*pi/walls,(j+.5)*2*pi/walls
         local x,z,xx,zz=radius*math.sin(a),-radius*math.cos(a),radius*math.sin(b),-radius*math.cos(b)
         local opening=not cap and index>=T.foot and (j==0 or index==T.bedroom and (j==1 or j==walls-1))
+        local gate=index==T.foot and T.gate_wall(x,z,xx,zz,function(ax,az,bx,bz,header)
+            local h=header and height-T.gate.height or height
+            plank("gate_wall",stone,ax,az,bx,bz,y+height-h/2,h,.43)
+        end)
         if opening then
             plank("window_seat",stone,x,z,xx,zz,y+.38,.76,.71)
             plank("window_head",stone,x,z,xx,zz,y+(height+2.9)/2,height-2.9,.71)
             if sealed then plank("closed_shutter",wood,x,z,xx,zz,y+1.83,2.14,.28) end
-        else
+        elseif not gate then
             plank("outer_wall",j%7==0 and dark or stone,x,z,xx,zz,y+wall_height/2,wall_height,.43)
         end
         if not cap and j%4==2 then
@@ -241,15 +252,14 @@ local function shell(index,y,height,sealed)
 end
 
 local function threshold(d,y,closed)
-    local a=math.atan2(d.x,-d.z)
-    local c,sn=math.cos(a),math.sin(a)
-    local x,z=d.x-.35*sn,d.z+.35*c
+    local yaw=math.deg(math.atan2(d.nx,d.nz))
+    local x,z=d.x,d.z
     for _,side in ipairs({-1,1}) do
-        box("door_pier",dark,x+c*side*.82,y+1.18,z+sn*side*.82,.23,2.36,.33,-math.deg(a))
+        box("door_pier",dark,x+d.nz*side*.88,y+1.18,z-d.nx*side*.88,.24,2.36,.33,yaw)
     end
-    box("door_head",wood,x,y+2.40,z,1.83,.19,.38,-math.deg(a))
-    box("door_threshold",gold,x,y+.014,z,1.36,.025,.28,-math.deg(a))
-    if closed then box("barred_door",wood,x,y+1.13,z,1.41,2.24,.12,-math.deg(a)) end
+    box("door_head",wood,x,y+2.40,z,1.96,.19,.38,yaw)
+    box("door_threshold",gold,x,y+.014,z,1.52,.025,.28,yaw)
+    if closed then box("barred_door",wood,x,y+1.13,z,1.52,2.24,.12,yaw) end
 end
 
 local function circle_gallery(y)
@@ -277,16 +287,25 @@ local function circle_gallery(y)
         local a,b=i*pi/24,(i+1)*pi/24
         local x,z=14.65*math.sin(a),-14.65*math.cos(a)
         local xx,zz=14.65*math.sin(b),-14.65*math.cos(b)
-        plank("gallery_walk",wood,x,z,xx,zz,y+5.91,.25,2.83)
+        if i<8 or i>=12 then
+            plank("gallery_walk",wood,x,z,xx,zz,y+5.875,.25,2.83)
+        else
+            for _,strip in ipairs({{13.49,.50},{15.6,.90}}) do
+                local r=strip[1]
+                plank("gallery_walk",wood,r*math.sin(a),-r*math.cos(a),r*math.sin(b),-r*math.cos(b),
+                    y+5.875,.25,strip[2])
+            end
+        end
         local ix,iz=13.15*math.sin(a),-13.15*math.cos(a)
         local jx,jz=13.15*math.sin(b),-13.15*math.cos(b)
         plank("gallery_rail",gold,ix,iz,jx,jz,y+6.9,.10,.11)
         box("gallery_baluster",wood,ix,y+6.43,iz,.13,.94,.13)
     end
-    for i=0,30 do
-        local a=math.rad(60+i)
-        local x,z=14.45*math.sin(a),-14.45*math.cos(a)
-        box("gallery_stair_tread",wood,x,y+i*.2-.10,z,1.16,.20,.29,-math.deg(a)+90)
+    local f=T.gallery_stair
+    for i=0,f.count do
+        local p=i/f.count
+        local x,z=T.point(f,p)
+        box("gallery_stair_tread",wood,x,y+i*f.dy/f.count-.10,z,1.16,.20,.29,90-math.deg(f.a+f.run*p))
     end
 end
 
@@ -391,20 +410,9 @@ local function stairs(s,flight)
         box("stair_sconce",iron,x,y+1.64,z,.18,.24,.18)
         box("stair_candle",wax,x,y+1.82,z,.09,.27,.09)
     end
-    for _,p in ipairs({0,1}) do
-        local x,z=T.point(f,p)
-        local y=T.stair_height(i,f,p)
-        local a=f.a+math.rad(151)*p
-        local ex,ez=x+(p==0 and -.09 or .09)*math.cos(a),z+(p==0 and -.09 or .09)*math.sin(a)
-        box("stair_end_wall",stone,ex,y+1.38,ez,2.1,2.92,.17,90-math.deg(a))
-        local closed=s.tower.doors[T.door_key(flight)]
-        threshold({x=x,z=z},y,closed)
-        if not closed then
-            local r=math.sqrt(x*x+z*z)
-            local a=math.atan2(x,-z)
-            box("landing",dark,x*(r-1.85)/r,y-.12,z*(r-1.85)/r,3.24,.24,3.65,-math.deg(a))
-            box("landing_lintel",stone,x*(r-.58)/r,y+2.61,z*(r-.58)/r,2.05,.30,.18,-math.deg(a))
-        end
+    for _,end_floor in ipairs({i,i+1}) do
+        local door=T.door(end_floor,lane,end_floor==i)
+        threshold(door,T.base(end_floor),s.tower.doors[T.door_key(flight)])
     end
 end
 
@@ -420,7 +428,7 @@ end
 
 local function near_door(s)
     local current=s.tower
-    if current.gallery then return end
+    if current.gallery or current.gallery_step then return end
     if current.flight then
         local leg=current.flight
         local lower=leg.t<.5
@@ -451,7 +459,7 @@ local function open_viewer()
     end
     local entry=anchor("tower_sightline_source",A.pocket())
     local exit=anchor("tower_sightline_destination",pocket)
-    eng.portal.link(entry,exit,1.37,2.26,1,false,false)
+    eng.portal.link(entry,exit,1.52,2.26,1,false,false)
     eng.render.add_light({type="dir",pocket=pocket,dir={.14,-.56,-.34},color={1.57,1.48,1.39}})
     viewer={pocket=pocket,entry=entry,exit=exit,
         lamp=eng.render.add_light({type="point",pocket=pocket,color={0,0,0},range=25}),
@@ -477,9 +485,8 @@ local function stream_join(s)
     assert(ok,err)
     if coroutine.status(joining.thread)~="dead" then return end
     local y=T.base(index or s.tower.floor)
-    local a=math.atan2(door.x,-door.z)
-    local x,z=door.x-.35*math.sin(a),door.z+.35*math.cos(a)
-    local yaw=-math.deg(a)+(index and 180 or 0)
+    local x,z=door.x,door.z
+    local yaw=math.deg(math.atan2(door.nx,door.nz))+(index and 0 or 180)
     eng.scene.set_pos(viewer.entry,x,y+1.14,z)
     eng.scene.set_rot_deg(viewer.entry,0,yaw,0)
     eng.scene.set_pos(viewer.exit,x,y+1.14,z)
@@ -489,6 +496,45 @@ local function stream_join(s)
     eng.render.set_light(viewer.doorway,{pos={door.x*.78,y+2.4,door.z*.78},color={5.1,4.2,3.0}})
     joining.ready=true
     joining.thread=nil
+end
+
+function A.draw_gate(s)
+    local visible=Overland.gate_near(s,14)
+    if not visible and not gate_view then return end
+    if not gate_view then
+        local mesh=eng.asset.box(1,1,1)
+        local function view(name,pocket,yaw)
+            local frame=eng.scene.spawn("great_gate_"..name)
+            eng.scene.set_pocket(frame,pocket)
+            eng.scene.set_rot_deg(frame,0,yaw,0)
+            local leaves={}
+            for _,side in ipairs({-1,1}) do
+                local leaf=eng.scene.spawn("great_gate_leaf")
+                eng.scene.set_pocket(leaf,pocket)
+                eng.scene.set_mesh(leaf,mesh,wood)
+                eng.scene.set_scale(leaf,T.gate.width/2-.025,T.gate.height-.04,.18)
+                leaves[side]=leaf
+            end
+            return {frame=frame,leaves=leaves}
+        end
+        gate_view={view("hall",A.pocket(),180),view("road",OverlandArt.pocket(),0)}
+        eng.portal.link(gate_view[1].frame,gate_view[2].frame,T.gate.width,T.gate.height,1,false,true)
+    end
+    local fraction=visible and (s.tower.gate_fraction or (s.tower.gate and 1 or 0)) or 0
+    local gate=T.gate
+    local y=T.base(T.foot)+gate.height/2
+    local aperture=visible and fraction>.01 and y or -4096
+    local angle=math.pi/2*fraction
+    local half=gate.width/2
+    for _,view in ipairs(gate_view) do
+        eng.scene.set_pos(view.frame,0,aperture,gate.z)
+        for side,leaf in pairs(view.leaves) do
+            local x=side*half*(1-math.cos(angle)/2)
+            local z=gate.z+half*math.sin(angle)/2
+            eng.scene.set_pos(leaf,x,visible and y or -4096,z)
+            eng.scene.set_rot_deg(leaf,0,side*math.deg(angle),0)
+        end
+    end
 end
 
 function A.reset()
@@ -502,11 +548,13 @@ function A.reset()
 end
 
 function A.sync(s)
-    if not T.inside(s) or s.life.dead then A.reset();return end
+    local indoors=T.inside(s)
+    if (not indoors and not Overland.gate_near(s,14)) or (s and s.life.dead) then A.reset();return end
     local tower=s.tower
-    local flight=tower.flight
-    local lit=T.visible_fire(s)
-    local place=flight and ("stair/"..flight.lower.."/"..flight.lane) or ("floor/"..tower.floor)
+    local index=indoors and tower.floor or T.foot
+    local flight=indoors and tower.flight
+    local lit=indoors and T.visible_fire(s)
+    local place=flight and ("stair/"..flight.lower.."/"..flight.lane) or ("floor/"..index)
     local wanted=s.id.."/"..place.."/"..tostring(lit).."/"..tostring(lit and T.fire(s,lit).draft)
         .."/"..tostring(tower.door_revision or 0)
     local fire=T.fire(s,tower.floor)
@@ -528,7 +576,10 @@ function A.sync(s)
     elseif not flight and tower.floor==T.bedroom then
         wanted=wanted.."/"..tostring(tower.bedfire.shutters)
     end
-    if key==wanted then stream_join(s);return end
+    if key==wanted then
+        if indoors then stream_join(s) else release_join() end
+        return
+    end
     A.reset()
     if not cube then
         cube=eng.asset.box(1,1,1)
@@ -553,8 +604,8 @@ function A.sync(s)
             gallery_lamps[i]=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=23})
         end
     end
-    if flight then stairs(s,flight) else floor(s,tower.floor) end
-    local height=flight and (T.base(flight.lower)+T.flight(flight.lower,flight.lane).dy*.5) or T.base(tower.floor)
+    if flight then stairs(s,flight) else floor(s,index) end
+    local height=flight and (T.base(flight.lower)+T.flight(flight.lower,flight.lane).dy*.5) or T.base(index)
     eng.render.set_light(sun,{color=flight and {1.5,1.38,1.27} or {1.94,1.88,1.80}})
     eng.render.set_light(lamplight,{pos=flight and {0,height+4,0} or {-3.42,height+1.47,-.73},
         color={3.6,2.53,1.56},range=flight and 25 or 16})

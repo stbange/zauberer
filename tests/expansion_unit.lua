@@ -782,7 +782,17 @@ ford=Campaign.resume(ford_save)
 near(Ford.ice(ford).solid,ice.solid)
 L.place(ford,fx,fz)
 Campaign.spend(ford,ice.expires-ford.life.seconds)
-assert(not L.water(ford.world,L.position(ford)) and ford.life.injury>0)
+local still_x,still_z=L.position(ford)
+near(still_x,fx);near(still_z,fz)
+assert(ford.land.wading==0 and ford.life.injury>0)
+Ford.wade(ford,.4)
+assert(Ford.depth(ford,fx,fz)>1)
+for _=1,21 do
+    assert(Stride.walk(ford,ford.x,ford.z,ford.x+.5,ford.z))
+    ford.x=ford.x+.5
+end
+Ford.wade(ford,.4)
+assert(not ford.land.wading and not L.water(ford.world,L.position(ford)))
 local final=Ford.ice(ford)
 near(final.drift+final.melted,final.initial)
 eq(final.solid,0)
@@ -1075,6 +1085,37 @@ eq(fresh.civil.rival.delivered,1)
 assert(not C.rival_pose(fresh))
 OverlandArt.sync(nil)
 assert(next(scene)==nil)
+local leaf_positions,linked={}
+eng.scene.set_pos=function(id,x,y,z)
+    if scene[id]=="great_gate_leaf" then leaf_positions[id]={x=x,y=y,z=z} end
+end
+eng.portal={link=function(_,_,width,height,_,passable,both)
+    if both then
+        eq(width,T.gate.width)
+        eq(height,T.gate.height)
+        assert(not passable)
+        linked=true
+    end
+end}
+eng.particles={set_rate=noop}
+inside(fresh,T.foot)
+fresh.x,fresh.z=0,16.5
+s=fresh
+eq(inspect_menu("tower_gate").options[1],Words["do.open_gate"])
+GreatTowerArt.sync(s)
+for _=1,8 do OverlandArt.sync(s) end
+GreatTowerArt.draw_gate(s)
+assert(linked)
+for _,position in pairs(leaf_positions) do near(position.z,T.gate.z) end
+eq(L.operate_gate(s),"gate_opening")
+L.advance_gate(s,1)
+GreatTowerArt.draw_gate(s)
+eq(inspect_menu("tower_gate").options[1],Words["do.close_gate"])
+for _,position in pairs(leaf_positions) do assert(position.z>T.gate.z+.75) end
+GreatTowerArt.draw_gate(nil)
+for _,position in pairs(leaf_positions) do near(position.y,-4096) end
+GreatTowerArt.reset()
+OverlandArt.sync(nil)
 eng=original_eng
 
 for _,vow in ipairs(World.vows) do

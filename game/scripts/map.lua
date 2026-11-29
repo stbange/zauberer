@@ -13,7 +13,7 @@ function Survey.place(s)
     if GreatTower.inside(s) then
         return s.tower.flight and "loc.tower_landing" or "floor."..GreatTower.level(s)[1]
     end
-    if Overland.active(s) then return "loc.overland" end
+    if Overland.active(s) then return s.land.physical and "loc.parish_hall" or "loc.overland" end
     return s.outside and "place."..s.world.village or "tower"
 end
 local rooms={{"window",0,-3.75},{"hearth",-3.2,-.7},{"bench",3.04,-1.3},{"case",0,1},

@@ -27,8 +27,9 @@ async def floor_choice(page, name, mobile):
     await (map_button.tap() if mobile else map_button.click())
     await choice(page, "Tower floor plan", mobile)
     await choice(page, name, mobile)
-    await expect(page.locator("#field-place")).to_have_text(name, timeout=45000)
-    assert (await state(page))["mode"] == "walk"
+    await expect(page.locator("#field-place")).to_have_text("Highest bedchamber")
+    view = await state(page)
+    assert view["mode"] == "walk" and name in view["notice"], view
 
 
 async def flat(browser, package, published, mode, shots):
@@ -54,9 +55,9 @@ async def flat(browser, package, published, mode, shots):
         for name in (*TOUR, "Great ritual hall"):
             await floor_choice(page, name, mobile)
         if shots and not mobile:
-            await page.screenshot(path=str(shots / "great-tower-ritual.png"))
+            await page.screenshot(path=str(shots / "great-tower-directions.png"))
         await page.reload(wait_until="domcontentloaded")
-        await expect(page.locator("#field-place")).to_have_text("Great ritual hall", timeout=90000)
+        await expect(page.locator("#field-place")).to_have_text("Highest bedchamber", timeout=90000)
         assert not errors, errors
     finally:
         await context.close()
@@ -120,8 +121,7 @@ async def immersive(browser, package, published):
                 if view["mode"] == "walk":
                     break
                 await page.evaluate("() => virtualXR.tick(16)")
-            assert view["mode"] == "walk" and view["place"] == name, view
-            arrived = name
+            assert view["mode"] == "walk" and view["place"] == arrived and name in view["notice"], view
     finally:
         await context.close()
 
@@ -138,7 +138,7 @@ async def run(package, published, shots):
                 await flat(browser, package, published, mode, shots)
                 print(f"Great Tower {mode} tour and reload passed.", flush=True)
             await immersive(browser, package, published)
-            print("Great Tower toured through the simulated WebXR controllers.", flush=True)
+            print("Great Tower directions passed through the simulated WebXR controllers.", flush=True)
         finally:
             await browser.close()
 

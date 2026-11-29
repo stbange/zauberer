@@ -27,14 +27,16 @@ end
 
 local function tower_clue()
     choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
-    choose(-8);label("loc.tower_index");label("floor.library")
+    prepare_floor(13)
     walk(1.85,2);walk(1.85,-2.65);walk(.9,-2.65);inspect(0,-4,"folio")
 end
 
 local function parish_bank(s)
-    choose(-8);label("loc.tower_index");label("floor.entrance")
-    walk(0,16);inspect(0,17,"tower_gate");label("do.depart")
+    prepare_floor(GreatTower.foot)
+    walk(0,16);walk_gate(true)
+    prepare_settlement("parish")
     local bank=Overland.poi(s,"specimen")
+    walk(ui.x,ui.z+4.5)
     walk(bank.x+1.38,ui.z);walk(bank.x+1.38,bank.z+.8)
     return bank
 end

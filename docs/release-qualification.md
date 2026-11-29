@@ -18,8 +18,8 @@ Ask the player which source or instrument led to each decision. Record their exp
 | --- | --- |
 | Desktop browser | Choose a vow, open and close the journal, checkpoint the worktable and resume the same mage in a fresh tab. |
 | Touch browser | Turn and walk with touch, transfer a measured amount at the still, then assemble and cast with taps. Rotate the phone with the journal open and resume after closing the tab. |
-| Seated headset | Enter VR. Look at the same instrument in both eyes, read a scale, select a nearby work surface and use the controller to assemble a spell. Walk and use point-to-floor movement. Record readability and reachable selections with the seated height and reference space. Exit the session and reopen the saved journal with flat controls. |
-| Standing headset | Repeat selection, turning and point-to-floor travel at standing height. Note the controller pose and any loss of tracking when approaching the slate, still or worktable. |
+| Seated headset | Enter VR. Look at the same instrument in both eyes, read a scale, select a nearby work surface and use the controller to assemble a spell. Walk with light and full stick pressure, then release it. Record readability and reachable selections with the seated height and reference space. Exit the session and reopen the saved journal with flat controls. |
+| Standing headset | Repeat selection, turning and continuous walking at standing height. Note the controller pose and any loss of tracking when approaching the slate, still or worktable. |
 
 On each surface write down the result, the first failed action if any, how to repeat it and the state after reopening. Take a screenshot of the worktable or journal when the device supports it. [Play the Pages release](https://stbange.github.io/zauberer/)
 

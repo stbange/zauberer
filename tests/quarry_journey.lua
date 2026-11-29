@@ -2,11 +2,13 @@
 -- Wait at the actual quarry and witness a rival bind a carrier.
 local function exercise()
     choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
-    choose(-8);label("loc.tower_index");label("floor.entrance")
-    walk(0,16);inspect(0,17,"tower_gate");label("do.depart")
+    prepare_floor(GreatTower.foot)
+    walk(0,16);walk_gate(true)
+    prepare_settlement("parish")
     local s=ui.run
     local job=s.civil.rival
     local bank=Overland.poi(s,"specimen")
+    walk(ui.x,ui.z+4.5)
     walk(bank.x+1.38,ui.z);walk(bank.x+1.38,bank.z+.8)
     inspect(bank.x,bank.z,"specimen")
     local departure=false

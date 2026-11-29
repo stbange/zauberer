@@ -198,14 +198,6 @@ void za_ray(float x, float z, float dx, float dz) {
     eng_runtime_exec_lua(active_runtime, "point", expression, NULL, 0);
 }
 
-void za_blink(int phase, float x, float y, float z, float dx, float dy, float dz) {
-    if (!active_runtime || phase < 0 || phase > 2 || !isfinite(x+y+z+dx+dy+dz)) return;
-    char command[256];
-    snprintf(command, sizeof(command), "Interface.blink(%d,%.5g,%.5g,%.5g,%.5g,%.5g,%.5g)",
-             phase, x, y, z, dx, dy, dz);
-    eng_runtime_exec_lua(active_runtime, "headset movement", command, NULL, 0);
-}
-
 void za_mute(int muted) {
     if (active_runtime) eng_audio_set_bus_gain(eng_runtime_audio(active_runtime), ENG_BUS_MASTER, muted ? 0.0f : 1.0f);
 }
@@ -220,8 +212,13 @@ void za_xr_size(int width, int height) {
         eng_renderer_resize(eng_runtime_renderer(active_runtime), width, height);
 }
 
-void za_xr_step(float dt) {
+void za_xr_step(float dt, float side, float forward) {
     if (!active_runtime || !isfinite(dt) || dt <= 0) return;
+    if (!isfinite(side) || !isfinite(forward)) side = forward = 0.0f;
+    char movement[112];
+    snprintf(movement, sizeof(movement), "Interface.xr_side,Interface.xr_forward=%.5g,%.5g",
+             fmaxf(-1.0f, fminf(1.0f, side)), fmaxf(-1.0f, fminf(1.0f, forward)));
+    eng_runtime_exec_lua(active_runtime, "headset walking", movement, NULL, 0);
     eng_input_t *input = eng_runtime_input(active_runtime);
     eng_input_begin_frame(input, dt);
     eng_input_poll_sdl(input, eng_runtime_platform(active_runtime));

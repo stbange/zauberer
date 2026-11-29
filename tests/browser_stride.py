@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aim, cancel, complete and resume a headset step, using real stereo pixels and campaign saves."""
+"""Walk continuously with a simulated headset and verify distance and saved position."""
 import argparse
 import asyncio
 import base64
@@ -17,25 +17,6 @@ from playtest import saved_record
 from test_casting import restore_checkpoint
 from test_immersive import serve_package, state
 
-PREVIEW = """([handHeight,pitch]) => {
-    const xr=virtualXR;
-    xr.nodHead(-28);
-    xr.pointFrom(0,handHeight,0,0,pitch);
-    xr.rightStick(0,0);xr.tick(3);
-    const before=xr.readEyes();
-    xr.rightStick(0,-1);xr.leftStick(0,-1);xr.tick(3);
-    const shown=xr.readEyes();
-    xr.select();xr.leftStick(0,0);xr.rightStick(0,0);xr.tick(3);
-    const after=xr.readEyes();
-    const w=Math.sqrt(shown.length/8),counts=[0,0];
-    for(let y=0;y<w;y++)for(let eye=0;eye<2;eye++)for(let x=0;x<w;x++){
-        const i=((2*y+eye)*w+x)*4;
-        if(shown[i+1]-Math.max(before[i+1],after[i+1])>35 && shown[i+1]-shown[i]>16)counts[eye]++;
-    }
-    return counts;
-}"""
-
-
 def exercise_wasm(dist, directory, stage):
     script=directory/"floor.lua"
     script.write_text(f'stride_stage="{stage}"\n'+field_fixture("stride_journey.lua"), encoding="utf-8")
@@ -47,9 +28,12 @@ async def saved_pose(page, dist, folder):
     folder.mkdir()
     saves=folder/"saves";saves.mkdir()
     data=await page.evaluate("""() => {
+        Module._za_checkpoint();
         const result={};
         for(const key of ["living_a","living_b"]){
-            const name=key+".engb",bytes=Module.FS.readFile("/profile/saves/"+name);
+            const name=key+".engb",path="/profile/saves/"+name;
+            if(!Module.FS.analyzePath(path).exists)continue;
+            const bytes=Module.FS.readFile(path);
             result[name]=btoa(Array.from(bytes,n=>String.fromCharCode(n)).join(""));
         }
         return result;
@@ -71,52 +55,50 @@ async def trial(browser, dist, profile, start, floor, site):
         await page.wait_for_function("() => virtualXR.ready")
         if not floor:
             await page.evaluate("() => virtualXR.rightOnly(true)")
-        ray=[1.25,-56] if site=="stair" else [1.5,-45]
-        pixels=await page.evaluate(PREVIEW,ray)
-        assert min(pixels)>30,pixels
-        assert (await state(page))["mode"]=="walk"
-        # Losing a tracked source while holding forward also cancels the pending movement.
-        await page.evaluate("""() => {
-            const x=virtualXR;x.rightStick(0,-1);x.tick(2);x.rightTracked(false);x.tick(2);
-            x.rightStick(0,0);x.rightTracked(true);x.tick(2);
-        }""")
+        side = "left" if floor else "right"
         base=profile/("floor" if floor else "local");base.mkdir()
-        cancelled=await saved_pose(page,dist,base/"cancelled")
-        assert cancelled==start,(cancelled,start)
-        await page.evaluate("""() => {
-            const x=virtualXR;x.rightStick(0,-1);x.tick(3);x.rightStick(0,0);x.tick(3);
-        }""")
+
+        async def walk(y, ticks):
+            await page.evaluate("""([side,y,ticks]) => {
+                const xr=virtualXR;
+                const stick=side==="left"?xr.leftStick:xr.rightStick;
+                stick(0,y);xr.tick(ticks);stick(0,0);xr.tick(2);
+            }""",[side,y,ticks])
+
+        await walk(-.15,5)
+        unchanged=await saved_pose(page,dist,base/"dead-zone")
+        assert unchanged==start,(unchanged,start)
+        await walk(-1,7)
+        first=await saved_pose(page,dist,base/"first")
+        step=math.hypot(first["x"]-start["x"],first["z"]-start["z"])
+        assert .05<step<.22,(start,first)
+        await walk(-1,55)
         moved=await saved_pose(page,dist,base/"moved")
-        horizontal=start["z"]-moved["z"]
+        horizontal=math.hypot(start["x"]-moved["x"],start["z"]-moved["z"])
         drop=start["y"]-moved["y"]
-        assert abs(start["x"]-moved["x"])<.001,(start,moved)
+        assert .48<horizontal<1.45,(start,moved)
         if site=="stair":
-            assert .8<horizontal<1.7 and drop>.35,(start,moved)
+            assert drop>.12,(start,moved)
         elif site=="frontier":
-            assert drop<-.035 and abs(horizontal-drop-1.5)<.002,(start,moved)
-        else:
-            assert abs(horizontal-1.5)<.002 and abs(drop)<.001,(start,moved)
-        metres=math.hypot(horizontal,drop)
+            assert drop<-.015,(start,moved)
+
         cost=moved["seconds"]-start["seconds"]
         rate=4 if site in ("yard","frontier") else 1
-        assert abs(cost-metres*rate)<(.0005 if site=="frontier" else .01),(start,moved)
-        if site=="tower":
-            # The floor is clear beyond the keepsake case. The path to it passes through the wood.
-            await page.evaluate("""() => {
-                const x=virtualXR;x.pointFrom(0,1.5,0,90,-40);x.rightStick(0,-1);x.tick(3);x.rightStick(0,0);x.tick(2);
-            }""")
-        await page.evaluate("""([h,pitch,side]) => {
-            const x=virtualXR;x.pointFrom(0,h,0,0,pitch);x.rightStick(0,-1);x.tick(2);x.squeeze(side);x.tick(2);
-            x.rightStick(0,0);x.tick(2);
-        }""",[*ray,"left" if floor else "right"])
+        assert abs(cost-math.hypot(horizontal,drop)*rate)<.1,(start,moved)
+        await page.evaluate("""side => {
+            const xr=virtualXR;xr.squeeze(side);xr.tick(2);
+        }""",side)
         assert (await state(page))["mode"]=="journal"
+        await walk(-1,12)
+        paused=await saved_pose(page,dist,base/"paused")
+        assert paused==moved,(paused,moved)
         await page.evaluate("() => virtualXR.end()")
         await page.reload()
         await page.wait_for_function("() => window.Module && Module._za_snapshot && document.querySelector('#loading').hidden")
         resumed=await saved_pose(page,dist,base/"resumed")
         assert (resumed["x"],resumed["z"],resumed["seconds"])==(moved["x"],moved["z"],moved["seconds"]),(resumed,moved)
-        return {"site":site,"reference_space":"local-floor" if floor else "local","ring_pixels":pixels,
-                "metres":round(metres,3),"drop_m":round(drop,3),"seconds":round(cost,3)}
+        return {"site":site,"reference_space":"local-floor" if floor else "local",
+                "metres":round(horizontal,3),"drop_m":round(drop,3),"seconds":round(cost,3)}
     finally:
         await ctx.close()
 

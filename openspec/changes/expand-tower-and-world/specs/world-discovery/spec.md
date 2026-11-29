@@ -26,6 +26,12 @@ The human realm SHALL generate traversable terrain on demand without a gameplay 
 - **THEN** its bearing, apparent scale, roofs, entry road and ground-level plots agree. Its initial straight-line and road distances both fall within 2.6–3.4 km, and the road is at least as long as the sight distance.
 - **AND** travel time reflects the actual path, weight, conditions and the sheltered descent.
 
+#### Scenario: Follow the winter road through physical doors
+
+- **WHEN** a mage descends the Great Tower, opens the gate and walks to the parish hall
+- **THEN** each stair landing, gate and hall doorway preserves the player's position and heading across the threshold. A closed or barred door blocks passage. Choosing a floor on the map gives directions and spends no campaign time.
+- **AND** the mage can save in the parish hall, resume in place, and walk the same road back to the tower. A deliberate realm portal or teleportation working can relocate the mage.
+
 ### Requirement: Travel connects distinct biomes, settlements and six realms
 
 The geography SHALL support multiple climates, ecotones, settlement forms and visitable cities dependent on a viable hinterland or trade route. Distance from the starting tower SHALL raise baseline danger. Local institutions, ecology and each of the three independent realm axes SHALL modify local conditions.

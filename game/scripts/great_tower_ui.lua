@@ -23,9 +23,9 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
             read(id,function()
                 local s=ui.run
                 local i=s.tower.floor+direction
-                return fmt("tower.stair",level(i),T.floors[i][2])
+                return fmt("tower.stair",level(i),T.floors[i][2]).."\n"..t("tower.walk_stair")
             end,function()
-                return {action("tower_cross","do.tower_cross",id),action("tower_bar","do.tower_bar",id),link("tower_index")}
+                return {action("tower_bar","do.tower_bar",id),link("tower_index")}
             end)
         end
     end
@@ -33,19 +33,30 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         local s=ui.run
         local f=s.tower.flight
         local i=f.lower+(f.t>.5 and 1 or 0)
-        return fmt("tower.stair",level(i),T.floors[i][2])
-    end,function() return {action("tower_cross","do.tower_land","tower_landing")} end)
+        return fmt("tower.stair",level(i),T.floors[i][2]).."\n"..t("tower.walk_stair")
+    end)
 
     read("tower_index",function()
         local s=ui.run
         local i=s.tower.floor
-        return fmt("tower.level_reading",level(i),T.floors[i][2],H.temperature(s))
+        return fmt("tower.level_reading",level(i),T.floors[i][2],H.temperature(s)).."\n"..t("tower.choose_destination")
     end,function()
         local options={}
-        for i,floor in ipairs(T.floors) do
+        for i=1,#T.floors do
             if i~=ui.run.tower.floor then
-                options[#options+1]=action("tower_route","floor."..floor[1],i)
+                local destination=i
+                options[#options+1]=button(level(i),function()
+                    ui.tower_destination=destination
+                    ui.notice=""
+                    menu("walk")
+                end)
             end
+        end
+        if ui.tower_destination then
+            options[#options+1]=button(t("do.clear_destination"),function()
+                ui.tower_destination=nil
+                menu("walk")
+            end)
         end
         return options
     end)
@@ -57,13 +68,16 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return title,body,options,chart
     end
 
+    local function gate_action()
+        return action("operate_gate",ui.run.tower.gate and "do.close_gate" or "do.open_gate")
+    end
     read("tower_gate",function()
         local s=ui.run
         return fmt("tower.gate_reading",s.world.distance.village/1000,Parish.duration(s,"village")/60)
     end,function()
-        return {action("land_walk"),action("parish_travel","do.depart","village"),link("satchel"),link("tower_index")}
+        return {gate_action(),link("satchel"),link("tower_index")}
     end)
-    read("land_gate",description("land_gate"),function() return {action("land_enter"),link("land_routes")} end)
+    read("land_gate",description("land_gate"),function() return {gate_action(),link("land_routes")} end)
     read("land_routes",function()
         local receipt=ui.run.land_receipt
         local routes=t("tower.land_routes")
@@ -73,12 +87,25 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         end
         return routes
     end,function()
-        local options={action("land_travel","loc.land_gate","gate")}
+        local function destination(label,id)
+            return button(t(label),function()
+                ui.land_destination={label=label,id=id}
+                ui.notice=""
+                menu("walk")
+            end)
+        end
+        local options={destination("loc.land_gate","gate")}
         for _,site in ipairs(ui.run.world.landscape.places) do
-            options[#options+1]=action("land_travel","loc.land_"..site.id,site.id)
+            options[#options+1]=destination("loc.land_"..site.id,site.id)
         end
         local distant=Overland.remote(ui.run)
-        if distant then options[#options+1]=action("land_travel","loc.land_remote",distant.id) end
+        if distant then options[#options+1]=destination("loc.land_remote",distant.id) end
+        if ui.land_destination then
+            options[#options+1]=button(t("do.clear_destination"),function()
+                ui.land_destination=nil
+                menu("walk")
+            end)
+        end
         options[#options+1]=action("land_parcel","do.land_drop",true)
         return options
     end)
@@ -91,6 +118,9 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return options
     end)
     read("land_hall_exit",description("land_hall_exit"),function() return {action("land_hall","do.land_hall_exit",false)} end)
+    read("parish_hall_door",description("parish_hall_door"),function()
+        return {action("operate_hall",ui.run.parish_door_open and "do.close_hall" or "do.open_hall")}
+    end)
     read("land_parcel",description("land_parcel"),function()
         return {action("land_parcel","do.land_pickup",false)}
     end)
@@ -102,6 +132,7 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
             return fmt("land.settlement",t("land.layout."..plan.style),plan.households)
         end,function()
             if ui.run.land.room then return {} end
+            if site=="parish" then return {link("land_routes")} end
             return {action("land_hall","do.land_hall",site),link("land_routes")}
         end)
     end
@@ -173,7 +204,7 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         end
         return t("tower.floor_circle")
     end,function() return {link("circle"),link("slate")} end)
-    read("gallery_stair",description("gallery_stair"),function() return {action("tower_gallery")} end)
+    read("gallery_stair",description("gallery_stair"))
     for i=1,3 do
         local pin=i
         read("tower_pin_"..pin,function()

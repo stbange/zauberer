@@ -46,8 +46,11 @@ local tau=2*math.pi
 local run=math.rad(151)
 local lane_width=1.6
 local plans={}
+local flights,doors={},{}
 local function polar(r,a) return r*math.sin(a),-r*math.cos(a) end
-function T.gallery_foot() return polar(14.45,math.rad(60)) end
+T.gate={z=20,approach=17,width=3.5,height=3.76}
+T.gallery_stair={r=14.45,a=math.rad(60),run=math.rad(30),lo=13.87,hi=15.03,count=30,dy=6}
+function T.gallery_foot() return T.point(T.gallery_stair,0) end
 
 function T.install(s)
     if s.world.tower_version~=T.version or s.tower then return end
@@ -92,21 +95,25 @@ function T.clearance(s)
 end
 
 function T.can_fly(s)
-    return T.inside(s) and not s.tower.flight and T.clearance(s)>=3
+    return T.inside(s) and not s.tower.flight and not s.tower.gallery_step and T.clearance(s)>=3
 end
 
 -- The opposite stair keeps the same width, slope and endpoint rules.
 function T.flight(i,lane)
+    local key=i*2+lane
+    if flights[key] then return flights[key] end
     local r=math.min(T.inner(i),T.inner(i+1))-1.15
     local a=math.rad(20)+(lane==2 and math.pi or 0)
     local dy=T.base(i+1)-T.base(i)
     local arc=r*run
-    return {r=r,a=a,dy=dy,arc=arc,length=math.sqrt(arc*arc+dy*dy),
+    local flight={r=r,a=a,dy=dy,run=run,arc=arc,length=math.sqrt(arc*arc+dy*dy),
         lo=r-lane_width/2,hi=r+lane_width/2,count=math.ceil(dy/.18)}
+    flights[key]=flight
+    return flight
 end
 
 function T.point(f,p,offset)
-    return polar(f.r+(offset or 0),f.a+p*run)
+    return polar(f.r+(offset or 0),f.a+p*f.run)
 end
 
 function T.stair_height(i,f,p)
@@ -115,9 +122,15 @@ function T.stair_height(i,f,p)
 end
 
 function T.height(s,x,z)
-    local flight=s.tower.flight
-    if s.tower.gallery then return T.base(T.hall)+6 end
-    if not flight then return T.base(s.tower.floor) end
+    local tower=s.tower
+    if tower.gallery_step then
+        local f=T.gallery_stair
+        local p=x and T.stair_position(f,x,z,tower.gallery_step,0)
+        return T.stair_height(T.hall,f,p or tower.gallery_step)
+    end
+    local flight=tower.flight
+    if tower.gallery then return T.base(T.hall)+6 end
+    if not flight then return T.base(tower.floor) end
     local f=T.flight(flight.lower,flight.lane)
     local p=x and T.stair_position(f,x,z,flight.t,0)
     return T.stair_height(flight.lower,f,p or flight.t)
@@ -127,8 +140,8 @@ function T.stair_position(f,x,z,old,margin)
     local r2=x*x+z*z
     if r2<(f.lo+margin)^2 or r2>(f.hi-margin)^2 then return end
     local a=math.atan2(x,-z)-f.a
-    local delta=(a-old*run+math.pi)%tau-math.pi
-    local p=old+delta/run
+    local delta=(a-old*f.run+math.pi)%tau-math.pi
+    local p=old+delta/f.run
     if p>=-1e-8 and p<=1+1e-8 then return math.min(1,math.max(0,p)) end
 end
 
@@ -164,24 +177,40 @@ function T.screen_opaque(s,viewer_z)
     return screen and s.tower.floor==screen.floor and s.life.seconds<screen.expires and viewer_z<2
 end
 
-function T.clear(s,x,z,position,margin,view_from_z)
+function T.gate_clear(x,z,margin)
+    return math.abs(x)<T.gate.width*.5-margin and z>T.gate.approach
+end
+
+function T.gate_open(s)
     local tower=s.tower
-    if tower.gallery then
-        local r2=x*x+z*z
-        return r2>(13.24+margin)^2 and r2<(15.90-margin)^2 and x>=margin
+    return tower and (tower.gate_fraction or (tower.gate and 1 or 0))>=.88
+end
+
+function T.gate_wall(x,z,xx,zz,draw)
+    local half=T.gate.width*.5
+    if math.min(z,zz)<=0 or math.min(x,xx)>=half or math.max(x,xx)<=-half then return false end
+    local dx,dz=xx-x,zz-z
+    local a,b=(-half-x)/dx,(half-x)/dx
+    local first,last=math.max(0,math.min(a,b)),math.min(1,math.max(a,b))
+    local ax,az=x+dx*first,z+dz*first
+    local bx,bz=x+dx*last,z+dz*last
+    if first>0 then draw(x,z,ax,az,false) end
+    draw(ax,az,bx,bz,true)
+    if last<1 then draw(bx,bz,xx,zz,false) end
+    return true
+end
+
+local function room_clear(s,floor,x,z,margin,view_from_z)
+    if floor==T.foot and T.gate_clear(x,z,margin) then
+        return z<=T.gate.z-(T.gate_open(s) and 0 or margin)
     end
-    local flight=tower.flight
-    if flight then
-        local p=T.stair_position(T.flight(flight.lower,flight.lane),x,z,position or flight.t,margin)
-        return p~=nil,p
-    end
-    if x*x+z*z>(T.inner(tower.floor)-margin)^2 then return false end
-    for _,w in ipairs(T.partitions(s)) do
+    if x*x+z*z>(T.inner(floor)-margin)^2 then return false end
+    for _,w in ipairs(T.partitions(s,floor)) do
         local dx,dz=w.xx-w.x,w.zz-w.z
         local p=math.max(0,math.min(1,((x-w.x)*dx+(z-w.z)*dz)/(dx*dx+dz*dz)))
         if distance2(x,z,w.x+dx*p,w.z+dz*p)<(.13+margin)^2 then return false end
     end
-    for _,node in ipairs(T.level(s)[4]) do
+    for _,node in ipairs(T.floors[floor][4]) do
         local shape=fittings[node[4]]
         local pass_screen=node[4]=="screen" and view_from_z and not T.screen_opaque(s,view_from_z)
         if shape and not pass_screen and math.abs(x-node[2])<shape[1]+margin and math.abs(z-node[3])<shape[2]+margin then
@@ -189,6 +218,26 @@ function T.clear(s,x,z,position,margin,view_from_z)
         end
     end
     return true
+end
+
+local function gallery_clear(x,z,margin)
+    local r2=x*x+z*z
+    if r2<=(13.24+margin)^2 or r2>=(15.90-margin)^2 or x<margin then return false end
+    local a=math.atan2(x,-z)
+    local f=T.gallery_stair
+    return a<f.a or a>=f.a+f.run or r2<(13.75-margin)^2 or r2>(15.15+margin)^2
+end
+
+function T.clear(s,x,z,position,margin,view_from_z)
+    local tower=s.tower
+    if tower.gallery_step then return T.stair_position(T.gallery_stair,x,z,tower.gallery_step,margin)~=nil end
+    if tower.gallery then return gallery_clear(x,z,margin) end
+    local flight=tower.flight
+    if flight then
+        local p=T.stair_position(T.flight(flight.lower,flight.lane),x,z,position or flight.t,margin)
+        return p~=nil,p
+    end
+    return room_clear(s,tower.floor,x,z,margin,view_from_z)
 end
 
 function T.circle_nodes(s)
@@ -212,7 +261,7 @@ function T.chalk_edge(s)
 end
 
 function T.chalk_step(s,x,z,xx,zz)
-    if not T.inside(s) or s.tower.floor~=T.hall or s.tower.flight or s.tower.gallery
+    if not T.inside(s) or s.tower.floor~=T.hall or s.tower.flight or s.tower.gallery or s.tower.gallery_step
         or FieldMagic.height(s)>.25 or s.slate.impression~=6 or (x==xx and z==zz) then return end
     local pins=T.circle_nodes(s)
     local guard=s.tower.experiments and s.tower.experiments.chalk
@@ -244,11 +293,16 @@ function T.door(i,lane,up)
     local lower=up and i or i-1
     if lower<1 or lower>=#T.floors then return end
     local t=up and 0 or 1
-    local x,z=T.point(T.flight(lower,lane),t)
-    return {x=x,z=z,lower=lower,lane=lane,t=t,id="tower_stair_"..lane..(up and "_up" or "_down")}
+    local f=T.flight(lower,lane)
+    local x,z=T.point(f,t)
+    local a=f.a+f.run*t
+    local sign=up and 1 or -1
+    return {x=x,z=z,nx=sign*math.cos(a),nz=sign*math.sin(a),lower=lower,lane=lane,t=t,
+        id="tower_stair_"..lane..(up and "_up" or "_down")}
 end
 
 function T.doors(i)
+    if doors[i] then return doors[i] end
     local list={}
     for lane=1,2 do
         for _,up in ipairs({true,false}) do
@@ -256,12 +310,90 @@ function T.doors(i)
             if door then list[#list+1]=door end
         end
     end
+    doors[i]=list
     return list
+end
+
+-- A door occupies the same plane in the room and stair. Test where the body
+-- actually crosses that plane, then keep the candidate position on its far side.
+local function threshold(x,z,xx,zz,cx,cz,nx,nz,width)
+    local a=(x-cx)*nx+(z-cz)*nz
+    local b=(xx-cx)*nx+(zz-cz)*nz
+    if a<=0 and b>0 then
+        local t=-a/(b-a)
+        local dx,dz=x+(xx-x)*t-cx,z+(zz-z)*t-cz
+        return math.abs(dx*nz-dz*nx)<width
+    end
+    return false
+end
+
+local function gallery_walk(s,x,z,xx,zz,margin)
+    local tower,f=s.tower,T.gallery_stair
+    local current=tower.gallery_step
+    local upstairs=current and current>.5 or not current and tower.gallery
+    local end_t=upstairs and 1 or 0
+    local cx,cz=T.point(f,end_t)
+    local a=f.a+f.run*end_t
+    local sign=upstairs and -1 or 1
+    local nx,nz=math.cos(a)*sign,math.sin(a)*sign
+    if current then
+        local p=T.stair_position(f,xx,zz,current,margin)
+        if p then tower.gallery_step=p;return true end
+        if threshold(x,z,xx,zz,cx,cz,-nx,-nz,.58-margin) then
+            if upstairs then
+                if not gallery_clear(xx,zz,margin) then return false end
+            elseif not room_clear(s,T.hall,xx,zz,margin) then return false end
+            tower.gallery_step,tower.gallery=nil,upstairs or nil
+            return true
+        end
+        return false
+    end
+    if threshold(x,z,xx,zz,cx,cz,nx,nz,.58-margin) then
+        local p=T.stair_position(f,xx,zz,end_t,margin)
+        if not p then return false end
+        tower.gallery_step,tower.gallery=p,nil
+        return true
+    end
+end
+
+function T.walk(s,x,z,xx,zz,margin)
+    local tower=s.tower
+    local flight=tower.flight
+    if flight then
+        local p=T.stair_position(T.flight(flight.lower,flight.lane),xx,zz,flight.t,margin)
+        if p then flight.t=p;return true end
+        local lower=flight.t<.5
+        local floor=flight.lower+(lower and 0 or 1)
+        local d=T.door(floor,flight.lane,lower)
+        if not tower.doors[T.door_key(d)] and threshold(x,z,xx,zz,d.x,d.z,-d.nx,-d.nz,.76-margin)
+            and room_clear(s,floor,xx,zz,margin) then
+            tower.floor,tower.flight=floor,nil
+            tower.seen[floor]=true
+            return true
+        end
+        return false
+    end
+    if tower.floor==T.hall then
+        local walked=gallery_walk(s,x,z,xx,zz,margin)
+        if walked~=nil then return walked end
+        if tower.gallery then return gallery_clear(xx,zz,margin) end
+    end
+    for _,d in ipairs(T.doors(tower.floor)) do
+        if distance2(x,z,d.x,d.z)<1.1^2 and threshold(x,z,xx,zz,d.x,d.z,d.nx,d.nz,.76-margin) then
+            if tower.doors[T.door_key(d)] then return false end
+            local p=T.stair_position(T.flight(d.lower,d.lane),xx,zz,d.t,margin)
+            if not p then return false end
+            tower.flight={lower=d.lower,lane=d.lane,t=p}
+            return true
+        end
+    end
+    return room_clear(s,tower.floor,xx,zz,margin)
 end
 
 function T.landmarks(s)
     local tower=s.tower
     if tower.gallery then return {{"gallery_stair",14.45,0}} end
+    if tower.gallery_step then return {} end
     local f=tower.flight
     if f then
         local shape=T.flight(f.lower,f.lane)
@@ -280,6 +412,21 @@ function T.landmarks(s)
 end
 
 function T.door_key(d) return d.lower.."_"..d.lane end
+
+function T.next_door(s,destination)
+    local tower=s.tower
+    local f=tower.flight
+    if f then
+        local lower=destination<=f.lower
+        return T.door(f.lower+(lower and 0 or 1),f.lane,lower),false
+    end
+    if destination==tower.floor then return end
+    local up=destination>tower.floor
+    for lane=1,2 do
+        local d=T.door(tower.floor,lane,up)
+        if d and not tower.doors[T.door_key(d)] then return d,up end
+    end
+end
 
 function T.cross(s,id)
     local tower=s.tower
@@ -313,7 +460,7 @@ end
 
 function T.route(s,destination)
     local tower=s.tower
-    if tower.flight or tower.gallery or type(destination)~="number" or not T.floors[destination] or destination==tower.floor then
+    if tower.flight or tower.gallery or tower.gallery_step or type(destination)~="number" or not T.floors[destination] or destination==tower.floor then
         return "tower_route_closed",0
     end
     local step=destination>tower.floor and 1 or -1
@@ -340,7 +487,7 @@ end
 function T.arrive(s,destination)
     local tower=s.tower
     tower.floor=destination
-    tower.flight,tower.gallery=nil,nil
+    tower.flight,tower.gallery,tower.gallery_step=nil,nil,nil
     tower.seen[destination]=true
     s.x,s.z,s.yaw,s.pitch=0,4.1,0,-3
 end

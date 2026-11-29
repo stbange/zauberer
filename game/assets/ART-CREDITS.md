@@ -22,7 +22,7 @@ The spiral ashlar stair, clay lamps, oak windlass, sheaves, rope, cistern and on
 
 The four parish keepers, chalk waylight, threshold rose, three movable counters and answering marks are original CC BY 4.0 artwork by the Zauberer contributors. Their robes retain the pigment of the tower atlas under a view-dependent spectral light. [Threshold compact](../../docs/threshold-compact.jpg)
 
-The segmented landing ring in `meshes/landing-ring.glb` is an original CC BY 4.0 model by the Zauberer contributors. It marks a reachable floor position while aiming a headset controller.
+The segmented landing ring in `meshes/landing-ring.glb` is an original CC BY 4.0 model by the Zauberer contributors, made for the first WebXR release.
 
 The halfway survey stop uses original `survey-road.glb`, `parish-gnomon.glb` and `road-mileposts.glb` models. The one-metre brass staff stands on a graduated dial beside the snowy ridge road.
 

@@ -4,6 +4,7 @@ Overland={chunk=128,district=4096,region=65536}
 local L=Overland
 local prime=2147483647
 local gate_z=21.5
+L.hall={half_width=4.2,half_depth=5,door_width=1.8,door_height=2.35}
 local cardinal={{0,-1},{1,0},{0,1},{-1,0}}
 
 local function clamp(v,a,b) return math.max(a,math.min(b,v)) end
@@ -98,15 +99,18 @@ end
 function L.ground(w,x,z)
     -- Rendered slabs and footsteps agree at the same canonical 8 m cells.
     local step=8
-    local height=surface(w,math.floor(x/step)*step+step/2,math.floor(z/step)*step+step/2)
-    return math.floor((height-w.landscape.datum)*5+.5)/5-Parish.tower_height
+    local cx,cz=math.floor(x/step)*step+step/2,math.floor(z/step)*step+step/2
+    local height=surface(w,cx,cz)-w.landscape.datum
+    -- A level apron reaches through the great gate, then meets the valley grade.
+    local slope=ease(clamp((math.sqrt(cx*cx+cz*cz)-26)/24,0,1))
+    return math.floor(height*slope*5+.5)/5-Parish.tower_height
 end
 
 local function segment(x,z,a,b)
     local dx,dz=b[1]-a[1],b[2]-a[2]
     local phase=clamp(((x-a[1])*dx+(z-a[2])*dz)/(dx*dx+dz*dz),0,1)
     local px,pz=a[1]+phase*dx,a[2]+phase*dz
-    return (x-px)^2+(z-pz)^2
+    return (x-px)^2+(z-pz)^2,px,pz
 end
 
 local roads
@@ -115,7 +119,7 @@ local road_pairs={{"parish","market"},{"parish","capital"},{"market","port"},
 
 local function network(w)
     if roads and roads.world==w then return roads end
-    local nodes,paths,distances={"gate"},{},{}
+    local nodes,paths,distances,legs={"gate"},{},{},{}
     for _,site in ipairs(w.landscape.places) do nodes[#nodes+1]=site.id end
     for _,id in ipairs(nodes) do distances[id]={[id]=0} end
     local function link(a,b,waypoints)
@@ -126,6 +130,7 @@ local function network(w)
         end
         distances[a][b],distances[b][a]=metres,metres
         paths[#paths+1]=waypoints
+        legs[#legs+1]={a=a,b=b,points=waypoints,length=metres}
     end
     link("gate","parish",w.landscape.road)
     for i,pair in ipairs(road_pairs) do
@@ -148,8 +153,44 @@ local function network(w)
             end
         end
     end
-    roads={world=w,paths=paths,distances=distances}
+    roads={world=w,paths=paths,distances=distances,legs=legs}
     return roads
+end
+
+function L.direction(s,destination)
+    local w=s.world
+    local site=L.site(w,destination)
+    if not site and destination~="gate" then return end
+    local x,z=L.position(s)
+    local goal_x,goal_z=site and site.x or 0,site and site.z or gate_z
+    local crow=math.sqrt((x-goal_x)^2+(z-goal_z)^2)
+    if crow<3 then return goal_x,goal_z,0 end
+    local survey=network(w)
+    if not survey.distances[destination] then return goal_x,goal_z,crow end
+    local best,tx,tz,metres
+    for _,leg in ipairs(survey.legs) do
+        local walked=0
+        for i=1,#leg.points-1 do
+            local a,b=leg.points[i],leg.points[i+1]
+            local d,px,pz=segment(x,z,a,b)
+            local step=math.sqrt((b[1]-a[1])^2+(b[2]-a[2])^2)
+            local part=walked+math.sqrt((px-a[1])^2+(pz-a[2])^2)
+            local forward=leg.length-part+survey.distances[leg.b][destination]
+            local back=part+survey.distances[leg.a][destination]
+            local off=math.sqrt(d)
+            local remain=math.min(forward,back)
+            local cost=remain+off*2
+            local next_point=forward<=back and b or a
+            -- The current junction is already underfoot. Prefer its onward leg.
+            local distance=(next_point[1]-x)^2+(next_point[2]-z)^2
+            if (not best or cost<best) and (off>4 or distance>2^2) then
+                best,metres=cost,remain+off
+                if off>4 then tx,tz=px,pz else tx,tz=next_point[1],next_point[2] end
+            end
+            walked=walked+step
+        end
+    end
+    return tx or goal_x,tz or goal_z,metres or crow
 end
 
 function L.road_distance(w,a,b)
@@ -272,17 +313,32 @@ function L.water(w,x,z)
     return L.biome(w,x,z)=="coast" and L.ground(w,x,z)<sea and not L.on_road(w,x,z)
 end
 
+function L.connect_gate_road(w)
+    local land=w.landscape
+    if not land or land.gate_road then return end
+    local road=land.road
+    local sign=road[2][1]>0 and 1 or -1
+    road[1]={0,GreatTower.gate.z}
+    table.insert(road,2,{0,27})
+    table.insert(road,3,{26*sign,27})
+    table.insert(road,4,{32*sign,0})
+    table.insert(road,5,{33*sign,-36})
+    land.gate_road=true
+    local metres=0
+    for i=2,#road do
+        local a,b=road[i-1],road[i]
+        metres=metres+math.sqrt((a[1]-b[1])^2+(a[2]-b[2])^2)
+    end
+    w.distance.village=math.floor(metres+.5)
+    w.distance.bank=w.distance.village+43
+end
+
 function L.init(w)
     local rnd=World.stream(w.seed,710)
     local distance=2660+rnd(436)
     local deviation=45+rnd(103)
     local direction=rnd(2)==1 and -1 or 1
     local road={{0,17},{deviation*direction,-763},{-deviation*.62*direction,-1700},{0,-distance}}
-    local metres=17
-    for i=2,#road do
-        local a,b=road[i-1],road[i]
-        metres=metres+math.sqrt((a[1]-b[1])^2+(a[2]-b[2])^2)
-    end
     local layouts={"ferry","roadside","hamlets"}
     local layout=rnd(#layouts)
     local places={
@@ -295,7 +351,8 @@ function L.init(w)
     w.landscape={version=2,road=road,places=places,
         home={biome=layout==3 and "upland" or "forest",river=direction*(60+rnd(96)),layout=layout}}
     w.landscape.datum=surface(w,4,4)
-    w.distance={sight=distance,village=math.floor(metres+.5),bank=math.floor(metres+.5)+43}
+    w.distance={sight=distance}
+    L.connect_gate_road(w)
 end
 
 function L.plot(w,site,i)
@@ -319,7 +376,28 @@ function L.plot(w,site,i)
     else
         x,z=(column-3.5)*10+spread,row*10+15+jitter
     end
-    return {id=site.id.."_"..i,x=site.x+x,z=site.z+z,angle=h%60-30,scale=.88+(h%23)*.012}
+    x,z=site.x+x,site.z+z
+    if site.id=="parish" then
+        -- A survey road reserves a clear lane before any house footprint is placed.
+        local road=w.landscape.road
+        local a,b=road[#road-1],road[#road]
+        local distance,px,pz=segment(x,z,a,b)
+        if distance<6^2 then
+            if distance<.000001 then
+                local dx,dz=b[1]-a[1],b[2]-a[2]
+                local scale=6/math.sqrt(dx*dx+dz*dz)
+                x,z=px+dz*scale,pz-dx*scale
+            else
+                local scale=6/math.sqrt(distance)
+                x,z=px+(x-px)*scale,pz+(z-pz)*scale
+            end
+        end
+        local hall_x,hall_z=site.x+10,site.z
+        if math.abs(x-hall_x)<7 and math.abs(z-hall_z)<9 then
+            x=hall_x+7
+        end
+    end
+    return {id=site.id.."_"..i,x=x,z=z,angle=h%60-30,scale=.88+(h%23)*.012}
 end
 
 -- Collision rays share the same small plot cache as the visible district.
@@ -388,18 +466,32 @@ end
 
 function L.rebase(s)
     if s.x>=-64 and s.x<64 and s.z>=-64 and s.z<64 then return false end
-    local room,ward=s.land.room,s.land.ward
+    local room,ward,physical,wading=s.land.room,s.land.ward,s.land.physical,s.land.wading
     L.place(s,L.position(s))
-    s.land.room,s.land.ward=room,ward
+    s.land.room,s.land.ward,s.land.physical,s.land.wading=room,ward,physical,wading
     return true
 end
 
+function L.restore_walkable_room(s)
+    if not L.active(s) or s.land.room~="parish" or s.land.ward or s.land.physical then return end
+    local x,z=L.position(s)
+    local parish=L.site(s.world,"parish")
+    local hall=L.parish_hall(s.world)
+    L.place(s,x+hall.x-parish.x,z+hall.z-parish.z)
+    s.land.room,s.land.physical="parish",true
+end
+
 function L.height(s,x,z)
+    if s.land.physical then
+        local hall=L.parish_hall(s.world)
+        return L.ground(s.world,hall.x,hall.z+L.hall.half_depth)
+    end
     if s.land.room then
         local room=L.room_centre(s)
         return L.ground(s.world,room.x,room.z)
     end
-    return L.ground(s.world,L.position(s,x,z))
+    local wx,wz=L.position(s,x,z)
+    return L.ground(s.world,wx,wz)-Ford.depth(s,wx,wz)
 end
 
 function L.enter(s)
@@ -480,21 +572,128 @@ function L.cross_gate(s)
     return "land_arrived",4
 end
 
+function L.gate_near(s,distance)
+    if not s or not s.tower or s.life.dead then return false end
+    local inside=GreatTower.inside(s)
+    if inside and (s.tower.floor~=GreatTower.foot or s.tower.flight) then return false end
+    if not inside and (not L.active(s) or s.land.room) then return false end
+    local x,z=s.x,s.z
+    if not inside then x,z=L.position(s) end
+    return x*x+(z-GreatTower.gate.z)^2<distance*distance
+end
+
+function L.operate_gate(s)
+    if not L.gate_near(s,GreatTower.inside(s) and 5.2 or 3.8) then return "route_closed",0 end
+    local x,z=s.x,s.z
+    if L.active(s) then x,z=L.position(s) end
+    local tower=s.tower
+    if tower.gate and math.abs(z-GreatTower.gate.z)<.55 and math.abs(x)<GreatTower.gate.width*.5 then
+        return "gate_occupied",0
+    end
+    tower.gate_fraction=tower.gate_fraction or (tower.gate and 1 or 0)
+    tower.gate=not tower.gate
+    return tower.gate and "gate_opening" or "gate_closing",1
+end
+
+function L.advance_gate(s,dt)
+    local tower=s and s.tower
+    if not tower or not tower.gate_fraction then return end
+    local end_fraction=tower.gate and 1 or 0
+    if tower.gate_fraction<end_fraction then
+        tower.gate_fraction=math.min(end_fraction,tower.gate_fraction+dt*1.4)
+    elseif tower.gate_fraction>end_fraction then
+        tower.gate_fraction=math.max(end_fraction,tower.gate_fraction-dt*1.4)
+    end
+end
+
+-- The hall and road share these coordinates. Only the room membership changes
+-- when the mage walks across the sill.
+function L.step_gate(s,x,z,xx,zz,margin)
+    local T=GreatTower
+    local inside=T.inside(s)
+    if not L.gate_near(s,5) then return end
+    if not inside and (s.land.cx~=0 or s.land.cz~=0) then return end
+    local plane=T.gate.z
+    if inside then
+        if z>plane or zz<=plane then return end
+    elseif z<=plane or zz>plane then return end
+    local point=x+(xx-x)*(plane-z)/(zz-z)
+    if not T.gate_clear(point,plane,margin) then return end
+    if not T.gate_open(s) or FieldMagic.height(s)+1.62>T.gate.height then return false end
+    if inside then
+        s.outside=true
+        s.land={cx=0,cz=0}
+        s.trip=s.trip+1
+    else
+        s.outside=false
+        s.land=nil
+        s.tower.floor=T.foot
+        s.tower.flight,s.tower.gallery,s.tower.gallery_step=nil,nil,nil
+        s.tower.seen[T.foot]=true
+        s.life.field_temperature=nil
+    end
+    return true
+end
+
+local hall_world,home_hall
+function L.parish_hall(w)
+    if hall_world~=w then
+        local parish=w.landscape.places[1]
+        hall_world=w
+        home_hall={id=parish.id,x=parish.x+10,z=parish.z}
+    end
+    return home_hall
+end
+
+function L.hall_door(s)
+    if not L.active(s) or (s.land.room and not s.land.physical) then return "route_closed",0 end
+    local x,z=L.position(s)
+    local h=L.parish_hall(s.world)
+    local dx,dz=x-h.x,z-h.z-L.hall.half_depth
+    if dx*dx+dz*dz>2.16^2 then return "route_closed",0 end
+    if s.parish_door_open and math.abs(dz)<.42 then return "gate_occupied",0 end
+    s.parish_door_open=not s.parish_door_open
+    return s.parish_door_open and "hall_opened" or "hall_closed",1
+end
+
+function L.step_hall(s,x,z,xx,zz,margin)
+    if not L.active(s) or not s.parish_door_open or (s.land.room and not s.land.physical) then return end
+    local wx,wz=L.position(s,x,z)
+    local h=L.parish_hall(s.world)
+    local plane=h.z+L.hall.half_depth
+    if math.abs(wx-h.x)>L.hall.door_width or math.abs(wz-plane)>.5 then return end
+    local tx,tz=L.position(s,xx,zz)
+    local from_room=s.land.physical
+    if from_room then
+        if wz>plane or tz<=plane then return end
+    elseif wz<=plane or tz>plane then return end
+    local at=wx+(tx-wx)*(plane-wz)/(tz-wz)
+    if math.abs(at-h.x)>=L.hall.door_width/2-margin then return false end
+    if from_room then
+        s.land.room,s.land.physical=nil,nil
+    else
+        s.land.room,s.land.physical=h.id,true
+    end
+    return true
+end
+
 function L.landmarks(s)
     if s.land.room then
         local site=L.site(s.world,s.land.room)
         local room=L.room_centre(s,site)
         local x,z=room.x-s.land.cx*L.chunk,room.z-s.land.cz*L.chunk
         local id=s.land.ward and "land_ward_"..s.land.ward or site.region and "land_remote" or "land_"..site.id
-        return {{id,x,z-3},{"land_hall_exit",x,z+4}}
+        return {{id,x,z-3},{s.land.physical and "parish_hall_door" or "land_hall_exit",x,z+(s.land.physical and L.hall.half_depth or 4)}}
     end
     local w=s.world
     local cx,cz=s.land.cx*L.chunk,s.land.cz*L.chunk
-    local list={{"land_gate",-cx,gate_z-cz}}
+    local list={{"land_gate",-cx,GreatTower.gate.z-cz}}
     for _,site in ipairs(w.landscape.places) do
         list[#list+1]={"land_"..site.id,site.x-cx,site.z-cz}
     end
     Wards.landmarks(s,list)
+    local hall=L.parish_hall(w)
+    list[#list+1]={"parish_hall_door",hall.x-cx,hall.z+L.hall.half_depth-cz}
     for _,bank in ipairs(Ford.banks(w)) do
         local x,z=bank[1]-cx,bank[2]-cz
         if math.abs(x-s.x)<165 and math.abs(z-s.z)<165 then
@@ -527,7 +726,7 @@ function L.room(s,enter,id)
         s.z=site.z-s.land.cz*L.chunk+3
     else
         site=L.room_centre(s,site)
-        s.land.room,s.land.ward=nil,nil
+        s.land.room,s.land.ward,s.land.physical=nil,nil,nil
         s.z=site.z-s.land.cz*L.chunk+1.5
     end
     s.x=site.x-s.land.cx*L.chunk
@@ -535,6 +734,7 @@ function L.room(s,enter,id)
 end
 
 function L.room_centre(s,site)
+    if s.land.physical then return L.parish_hall(s.world) end
     site=site or L.site(s.world,s.land.room)
     return s.land.ward and Wards.at(site,s.land.ward) or site
 end
@@ -569,11 +769,22 @@ function L.clear(s,x,z,margin,airborne)
     local wx,wz=L.position(s,x,z)
     if s.land.room then
         local site=L.room_centre(s)
-        return math.abs(wx-site.x)<4.2-margin and math.abs(wz-site.z)<5-margin
+        local limit=5-margin
+        if s.land.physical and s.parish_door_open and math.abs(wx-site.x)<L.hall.door_width/2-margin then limit=5 end
+        return math.abs(wx-site.x)<4.2-margin and wz-site.z>-5+margin and wz-site.z<=limit
     end
-    if wx*wx+wz*wz<(GreatTower.floors[GreatTower.foot][3]+margin)^2 then return false end
+    if wx*wx+wz*wz<(GreatTower.floors[GreatTower.foot][3]+margin)^2 then
+        if wz<GreatTower.gate.z or not GreatTower.gate_clear(wx,wz,margin) or not GreatTower.gate_open(s) then
+            return false
+        end
+    end
     if not airborne and L.water(s.world,wx,wz) and not FieldMagic.crosses_water(s)
-        and not Ford.supports(s,wx,wz,margin) then return false end
+        and not Ford.supports(s,wx,wz,margin) and not Ford.wadable(s,wz) then return false end
+    local parish=L.parish_hall(s.world)
+    if math.abs(wx-parish.x)<L.hall.half_width+margin and math.abs(wz-parish.z)<L.hall.half_depth+margin then
+        if wz<=parish.z+L.hall.half_depth or not s.parish_door_open
+            or math.abs(wx-parish.x)>=L.hall.door_width/2-margin then return false end
+    end
     for _,site in ipairs(L.near_sites(s.world,wx,wz)) do
         local width=site.wards and 185 or 110
         if math.abs(site.x-wx)<width and math.abs(site.z-wz)<math.max(width,site.households*1.5+90) then

@@ -22,6 +22,87 @@ end
 local function inspect(x,z,expected)
     face(x,z);choose(-1);assert(ui.mode==expected,"Expected "..expected..", opened "..ui.mode)
 end
+
+local function walk_overland(x,z)
+    local start=frame
+    local ox,oz=Overland.position(ui.run)
+    local limit=900+math.sqrt((x-ox)^2+(z-oz)^2)*50
+    local last_move=frame
+    while (x-ox)^2+(z-oz)^2>.075^2 do
+        assert(frame-start<limit and frame-last_move<120,
+            "Blocked on the road to "..x..","..z.." at "..ox..","..oz)
+        assert(ui.mode=="walk","Stopped on the road in "..ui.mode)
+        face(ui.x+x-ox,ui.z+z-oz)
+        eng.input.inject("up",true);tick()
+        local xx,zz=Overland.position(ui.run)
+        if xx~=ox or zz~=oz then last_move=frame end
+        ox,oz=xx,zz
+    end
+    eng.input.inject("up",false)
+end
+
+local function walk_gate(outward)
+    local s,g=ui.run,GreatTower.gate
+    if not s.tower.gate then
+        if outward then inspect(0,17,"tower_gate") else inspect(0,g.z,"land_gate") end
+        label("do.open_gate")
+    end
+    while not GreatTower.gate_open(s) do tick() end
+    walk(0,g.z+(outward and 1.5 or -1.5))
+    assert(outward and Overland.active(s) or not outward and GreatTower.inside(s))
+end
+
+-- Follow the clear annulus between the inner and outer radial partitions.
+local function walk_floor(x,z)
+    local a=math.atan2(ui.x,-ui.z)
+    local b=math.atan2(x,-z)
+    local r=8.15
+    local delta=(b-a+math.pi)%(2*math.pi)-math.pi
+    local n=math.max(1,math.ceil(math.abs(delta)/.22))
+    for i=0,n do
+        local angle=a+delta*i/n
+        walk(r*math.sin(angle),-r*math.cos(angle))
+    end
+    walk(x,z)
+end
+
+local function walk_flight(lane,up)
+    local T,s=GreatTower,ui.run
+    local floor=s.tower.floor
+    local d=assert(T.door(floor,lane,up))
+    walk_floor(d.x-d.nx*1.3,d.z-d.nz*1.3)
+    local f=T.flight(d.lower,lane)
+    for i=1,32 do
+        local t=i/33
+        walk(T.point(f,up and t or 1-t))
+        assert(s.tower.flight and s.tower.flight.lower==d.lower and s.tower.flight.lane==lane)
+    end
+    local exit=assert(T.door(floor+(up and 1 or -1),lane,not up))
+    walk(exit.x-exit.nx*.85,exit.z-exit.nz*.85)
+    assert(not s.tower.flight and s.tower.floor==floor+(up and 1 or -1))
+end
+
+-- The continuous journey tests the full traversal. Set the floor for fixtures
+-- that measure a workshop or historical outcome and need a fixed starting clock.
+local function prepare_floor(floor)
+    while ui.mode~="walk" do choose(-2) end
+    local s=ui.run
+    if s.tower.floor==floor then return end
+    local event=Campaign.act(s,"tower_route",floor,60)
+    assert(event=="tower_travel",event)
+    while s.pending do tick() end
+    assert(ui.mode=="walk" and s.tower.floor==floor)
+end
+
+local function prepare_settlement(site)
+    while ui.mode~="walk" do choose(-2) end
+    local s=ui.run
+    local event=Campaign.act(s,"land_travel",site,1)
+    assert(event=="land_travel",event)
+    while s.pending do tick() end
+    assert(ui.mode=="walk" and Overland.active(s))
+end
+
 local function advance(exercise,f)
     frame=f
     if not task then task=coroutine.create(exercise) end

@@ -59,8 +59,7 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(rt != NULL);
     CHECK(!za_realm_models_ready(1) && za_set_realm_streaming(1));
     CHECK(!za_choose(1) && !*za_snapshot() && !za_checkpoint() && !za_flat_size(320, 180));
-    za_blink(0,0,0,0,0,0,0);
-    za_mute(1); za_ray(0,0,0,1); za_look(0,0); za_xr_size(0,-4); za_xr_step(0);
+    za_mute(1); za_ray(0,0,0,1); za_look(0,0); za_xr_size(0,-4); za_xr_step(0,0,0);
     CHECK(!za_boot(rt,error,sizeof(error)));
     snprintf(dir,sizeof(dir),"%s/locales",root); CHECK(SDL_CreateDirectory(dir));
     snprintf(dir,sizeof(dir),"%s/scripts",root); CHECK(SDL_CreateDirectory(dir));
@@ -75,7 +74,6 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(!za_boot(rt,error,sizeof(error)) && strstr(error,"unit.lua"));
     CHECK(write_file(root,"scripts/unit.lua","function broken(") && !za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"scripts/unit.lua","Interface={look=function(x,y) seen=x+y end, ray=function(x,z,dx,dz) pointed=x+z+dx+dz end,"
-        "blink=function(p,x,y,z,dx,dy,dz) blink=p+x+y+z+dx+dy+dz end,"
         "choose=function(i) return i==1 or i==61 end,snapshot=function() return screen end}; screen='{}';"
         "RealmArt={complete_stream=function(ok) return RealmArt.streaming and ok end}"));
     snprintf(dir,sizeof(dir),"%s/assets/audio",root); CHECK(SDL_CreateDirectory(dir));
@@ -88,15 +86,16 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(!za_set_realm_streaming(0) && za_realm_models_ready(1) && !za_realm_models_ready(0));
     CHECK(eng_runtime_exec_lua(rt,"escaped","return Words.hello",reply,sizeof(reply)) && !strcmp(reply,"Tower\n\"shelf\""));
     CHECK(za_choose(1) && !za_choose(2) && !za_choose(-9) && !za_choose(49) && za_choose(61) && !za_choose(62) && za_checkpoint());
-    za_blink(1,1,2,3,4,5,6); za_blink(3,0,0,0,0,0,0); za_blink(2,0,NAN,0,0,0,0);
-    CHECK(eng_runtime_exec_lua(rt,"blink input","return tostring(blink)",reply,sizeof(reply)) && !strcmp(reply,"22"));
     za_look(NAN,0); za_look(4,8); za_ray(0,0,NAN,1); za_ray(2,3,4,5);
     CHECK(eng_runtime_exec_lua(rt,"look and ray","return tostring(seen+pointed)",reply,sizeof(reply)) && !strcmp(reply,"26"));
     CHECK(!za_flat_size(0, 180) && za_flat_size(320, 180));
     int width, height;
     eng_platform_get_size(eng_runtime_platform(rt), &width, &height);
     CHECK(width == 320 && height == 180);
-    za_mute(0); za_mute(1); za_xr_step(.02f); za_xr_step(NAN); za_xr_size(640,360);
+    za_mute(0); za_mute(1); za_xr_step(.02f,.25f,-.5f); za_xr_step(NAN,0,0); za_xr_size(640,360);
+    CHECK(eng_runtime_exec_lua(rt,"headset axes",
+          "return tostring(Interface.xr_side+Interface.xr_forward)",reply,sizeof(reply)) &&
+          !strcmp(reply,"-0.25"));
     CHECK(za_step(rt,.02f,error,sizeof(error)) && za_render(rt,error,sizeof(error)));
     eng_xr_pose_t head = {0};
     head.tracked=true; head.rot.w=1; head.pos.y=1.62f;
@@ -169,7 +168,7 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(folio->scrollbar.y<32);
     eng_ui_destroy(hud);
     CHECK(eng_runtime_exec_lua(rt,"failing tick","update=function() error('bad tick') end",error,sizeof(error)));
-    za_xr_step(.01f);
+    za_xr_step(.01f,0,0);
     while (eng_vfs_mount(eng_runtime_vfs(rt),root,0,false)) { }
     CHECK(!za_boot(rt,error,sizeof(error)) && strstr(error,"mount"));
     za_shutdown(rt);

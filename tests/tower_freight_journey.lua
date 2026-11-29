@@ -3,7 +3,7 @@
 local T=GreatTower
 
 local function floor(i)
-    choose(-8);label("loc.tower_index");label("floor."..T.floors[i][1])
+    prepare_floor(i)
     assert(ui.run.tower.floor==i and ui.mode=="walk")
 end
 

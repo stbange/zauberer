@@ -1,6 +1,6 @@
 /* MIT. Feed native stereo views into the same engine runtime used on the flat screen. */
 window.ZaubererXR = {
-    async init({module:m,canvas,button,getState,isLive,command,held,word,fitFlatView,frameCapture}) {
+    async init({module:m,canvas,button,getState,isLive,command,word,fitFlatView,frameCapture}) {
         if(!navigator.xr || !(await navigator.xr.isSessionSupported("immersive-vr").catch(()=>false))) return;
         if (!isLive()) return;
         button.hidden=false;
@@ -15,18 +15,12 @@ window.ZaubererXR = {
             starting=true;
             let next=null,fbo=null,ui=null,cleaned=false,recordFrame=null;
             const pointers=[],events=new AbortController();
-            let blinkActive=false,blinkReady=false;
-            function cancelBlink(){
-                if(blinkActive)m._za_blink(0,0,0,0,0,0,0);
-                blinkActive=false;blinkReady=false;
-            }
             function cleanup(){
                 if(cleaned)return;
-                cleaned=true;events.abort();cancelBlink();
+                cleaned=true;events.abort();
                 if(session===next)session=null;
                 if(fbo!==null){m._eng_web_end_xr();m.GL.framebuffers[fbo]=null}
                 pointers.forEach(p=>m._free(p));ui?.destroy();
-                ["up","down","left","right"].forEach(x=>held(x,false));
                 button.textContent=word("web.xr");canvas.focus();fitFlatView();
             }
             try {
@@ -35,7 +29,7 @@ window.ZaubererXR = {
                 session=next;
                 next.addEventListener("end",cleanup,{once:true});
                 next.addEventListener("visibilitychange",()=>{
-                    if(next.visibilityState!=="visible"){cancelBlink();recordFrame?.(null)}
+                    if(next.visibilityState!=="visible")recordFrame?.(null);
                 },{signal:events.signal});
                 await gl.makeXRCompatible();
                 if(cleaned)return;
@@ -56,7 +50,6 @@ window.ZaubererXR = {
                     if(e.target.closest?.("button,dialog"))e.preventDefault();
                 },{signal:events.signal});
                 const onSelect=e=>{
-                    if(blinkActive){cancelBlink();return}
                     if(next.domOverlayState && getState()?.panel)return;
                     if(ui && getState()?.panel) ui.select(command);
                     else command(-1);
@@ -73,7 +66,7 @@ window.ZaubererXR = {
                     session.requestAnimationFrame(frame);
                     const pose=xrFrame.getViewerPose(space);
                     if(!pose || pose.views.length<2 || (next.visibilityState && next.visibilityState!=="visible")){
-                        cancelBlink();recordFrame?.(null);return;
+                        recordFrame?.(null);return;
                     }
                     const pos=pose.transform.position,rot=pose.transform.orientation;
                     m.HEAPF32.set([pos.x,pos.y+(floor?0:1.62),pos.z,rot.x,rot.y,rot.z,rot.w],head>>2);
@@ -88,44 +81,29 @@ window.ZaubererXR = {
                         views.push({v,viewport});
                     });
                     const raw=new Float32Array(24);
-                    let ray=null,walkX=0,walkY=0,turnX=0,aimY=0;
+                    let ray=null,walkX=0,walkY=0,turnX=0,rightY=0,hasLeft=false;
                     for(const input of session.inputSources){
                         const i=input.handedness==="left"?0:1;
+                        if(i===0)hasLeft=true;
                         const pp=xrFrame.getPose(input.gripSpace||input.targetRaySpace,space),gp=input.gamepad;
                         if(!pp)continue;
                         const p=pp.transform.position,o=pp.transform.orientation;
                         const ax=gp?.axes||[],x=ax[2]??ax[0]??0,y=ax[3]??ax[1]??0;
                         raw.set([p.x,p.y+(floor?0:1.62),p.z,o.x,o.y,o.z,o.w,gp?.buttons[0]?.value||0,gp?.buttons[1]?.value||0,x,y,1],i*12);
-                        if(i===1){ray=xrFrame.getPose(input.targetRaySpace,space)?.transform;turnX=x;aimY=y}
+                        if(i===1){ray=xrFrame.getPose(input.targetRaySpace,space)?.transform;turnX=x;rightY=y}
                         else {walkX=x;walkY=y}
                     }
                     const state=getState();
-                    const wasAiming=blinkActive;
-                    if(!ray || !state?.alive || state.mode!=="walk")cancelBlink();
-                    else {
-                        if(Math.abs(turnX)<.3 && Math.abs(aimY)<.3 && !blinkActive)blinkReady=true;
-                        if(blinkReady && aimY<-.72 && Math.abs(turnX)<.45){blinkActive=true;blinkReady=false}
-                        if(blinkActive){
-                            const r=ray.matrix;
-                            if(Math.abs(turnX)>.6 || aimY>.45)cancelBlink();
-                            else {
-                                const release=aimY>-.30;
-                                m._za_blink(release?2:1,r[12],r[13]+(floor?0:1.62),r[14],-r[8],-r[9],-r[10]);
-                                if(release)blinkActive=false;
-                            }
-                        }
-                    }
-                    if(ray && state?.mode==="walk" && !wasAiming && !blinkActive && Math.abs(turnX)>.7 && arm){
+                    const walking=state?.mode==="walk" && !state.panel;
+                    if(walking && Math.abs(turnX)>.7 && arm){
                         m._za_look(Math.sign(turnX)*30,0);arm=false;
                     }
                     if(Math.abs(turnX)<.3)arm=true;
-                    const walking=!state?.panel && !blinkActive && !wasAiming;
-                    held("left",walking && walkX<-.35);held("right",walking && walkX>.35);
-                    held("up",walking && walkY<-.35);held("down",walking && walkY>.35);
                     m.HEAPF32.set(raw,hands>>2);
                     if(ray) m._za_ray(ray.matrix[12],ray.matrix[14],-ray.matrix[8],-ray.matrix[10]);
                     m._za_xr_size(layer.framebufferWidth,layer.framebufferHeight);
-                    m._za_xr_step(last?Math.min(.05,(now-last)/1000):1/90);
+                    m._za_xr_step(last?Math.min(.05,(now-last)/1000):1/90,
+                        walking?walkX:0,walking?(hasLeft?walkY:rightY):0);
                     last=now;
                     m._eng_web_submit_xr_frame(fbo,head,eyes,ports,hands);
                     if(ui)ui.draw(getState(),pose,views,ray,layer.framebuffer);

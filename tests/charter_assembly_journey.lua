@@ -2,12 +2,12 @@
 local L,T=Overland,GreatTower
 
 local function tower(i)
-    choose(-8);label("loc.tower_index");label("floor."..T.floors[i][1])
+    prepare_floor(i)
     assert(T.inside(ui.run) and ui.run.tower.floor==i)
 end
 
 local function road(id)
-    choose(-8);label("loc.land_routes");label("loc.land_"..id)
+    prepare_settlement(id)
     local scene=L.site(ui.run.world,id)
     local x,z=L.position(ui.run)
     assert(ui.mode=="walk" and x==scene.x and z==scene.z,ui.notice)
@@ -58,7 +58,7 @@ local function exercise()
         walk(-.9,2.20);inspect(-2.6,2.25,"pantry");label("do.grain");label("do.wait");label("do.wait")
         label("do.eat");label("do.drink");label("do.drink");choose(-2)
         tower(T.foot)
-        walk(0,16);inspect(0,17,"tower_gate");label("do.land_walk")
+        walk(0,16);walk_gate(true)
         road("capital")
         local site=L.site(s.world,"capital")
         local x,z=local_point(site.x,site.z)

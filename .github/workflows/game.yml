@@ -127,6 +127,9 @@ jobs:
       - name: Reproduce a deliberately failed input sequence
         if: runner.os == 'Linux'
         run: python3 tests/test_failure_replay.py --game package/zauberer --out qualification-traces
+      - name: Walk the tower and parish road using normal controls
+        if: runner.os == 'Linux'
+        run: python3 tests/test_traversal.py --game package/zauberer
       - name: Photograph the receiver scale and the changing tower light
         if: runner.os == 'Linux'
         env:
@@ -231,6 +234,7 @@ jobs:
           python3 tests/test_content_pack.py --web dist/zauberer --report campaign-records/lamplighter.json
           python3 tests/test_field_magic.py --web dist/zauberer
           python3 tests/test_expansion.py --web dist/zauberer --report campaign-records/expansion.json
+          python3 tests/test_traversal.py --web dist/zauberer
           python3 tests/handling_controls.py --web dist/zauberer --save build-web/qa-bench --report campaign-records/handling.json
       - uses: actions/upload-artifact@v4
         with:
@@ -246,7 +250,7 @@ jobs:
           python tests/browser_expansion.py --dist dist/zauberer --screenshots artifacts
           python tests/test_immersive.py --dist dist/zauberer --report artifacts/xr.json
           python tests/browser_frame_capture.py --dist dist/zauberer
-          python tests/browser_stride.py --dist dist/zauberer --save build-web/qa-bench --out artifacts/point-to-floor.json
+          python tests/browser_stride.py --dist dist/zauberer --save build-web/qa-bench --out artifacts/immersive-walking.json
           python tests/test_xr_recovery.py --dist dist/zauberer
           python tests/browser_history.py --browser chromium --dist dist/zauberer --save build-web/qa-bench --out artifacts/chromium-resume.json
           python tests/test_casting.py --dist dist/zauberer --save build-web/qa-bench --screenshots artifacts

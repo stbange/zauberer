@@ -75,6 +75,27 @@ function F.supports(s,x,z,margin)
     return math.abs(x-L.river_x(s.world,z))<half_channel and limit>=load
 end
 
+function F.wadable(s,z)
+    local _,centre=F.site(s.world)
+    return s.land.wading~=nil and math.abs(z-centre)<4.5
+end
+
+function F.depth(s,x,z)
+    if not s.land.wading then return 0 end
+    local bank=math.min(1,math.abs(x-L.river_x(s.world,z))/half_channel)
+    return 1.05*(1-bank*bank)*s.land.wading
+end
+
+function F.wade(s,dt)
+    if not L.active(s) or not s.land.wading then return end
+    local x,z=L.position(s)
+    if not L.water(s.world,x,z) or FieldMagic.crosses_water(s) then
+        s.land.wading=nil
+    else
+        s.land.wading=math.min(1,s.land.wading+dt*3.4)
+    end
+end
+
 function F.advance(s,ice)
     local now=s.life.seconds
     local elapsed=math.min(now,ice.expires)-ice.start
@@ -82,12 +103,10 @@ function F.advance(s,ice)
     local remainder=ice.initial-ice.melted
     ice.drift=now>=ice.expires and remainder or math.min(remainder,ice.drift_rate*elapsed)
     ice.solid=remainder-ice.drift
-    if not L.active(s) or s.land.room or FieldMagic.crosses_water(s) then return end
+    if not L.active(s) or s.land.room or s.land.wading or FieldMagic.crosses_water(s) then return end
     local x,z=L.position(s)
     if F.on_sheet(s,x,z) and not F.supports(s,x,z,.18) and L.water(s.world,x,z) then
-        local left,right=unpack(F.banks(s.world))
-        local bank=x<L.river_x(s.world,z) and left or right
-        L.place(s,bank[1],bank[2])
+        s.land.wading=0
         Life.injure(s.life,"strain",1200)
         s.life.exposure=s.life.exposure+6
         Practice.note(s,"ford_break","ice")

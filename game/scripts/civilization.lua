@@ -377,7 +377,7 @@ local clauses={passage=true,repair=true,toll=true}
 
 function C.oath_place(s)
     if not L.active(s) or s.land.room~="parish" then return false end
-    local place=L.site(s.world,"parish")
+    local place=L.room_centre(s)
     local x,z=L.position(s)
     return (x-place.x)^2+(z-place.z+3)^2<2.8^2
 end

@@ -391,12 +391,23 @@ local function travel(s,law)
         p.airborne=true
         return law.extent,"metres"
     elseif channel=="mark" then
-        p.mark={x=s.x,z=s.z,place=magic.place(s),until_s=s.life.seconds+law.duration_s}
+        local outdoors=Overland.active(s) and not s.land.room
+        local x,z=s.x,s.z
+        if outdoors then x,z=Overland.position(s) end
+        p.mark={x=x,z=z,place=magic.place(s),overland=outdoors or nil,until_s=s.life.seconds+law.duration_s}
         return law.duration_s,"seconds"
     elseif channel=="return" then
         local mark=p.mark
-        if mark and mark.place==magic.place(s) and mark.until_s>s.life.seconds and magic.along(s,mark.x,mark.z,true) then
-            s.x,s.z=mark.x,mark.z;p.mark=nil;return 1,"moves"
+        if not mark or mark.until_s<=s.life.seconds then return 0,"moves" end
+        local x,z=mark.x,mark.z
+        if mark.overland then
+            if not Overland.active(s) or s.land.room then return 0,"moves" end
+            local ox,oz=Overland.position(s,0,0)
+            x,z=x-ox,z-oz
+            if (x-s.x)^2+(z-s.z)^2>Overland.chunk^2 then return 0,"moves" end
+        elseif mark.place~=magic.place(s) then return 0,"moves" end
+        if magic.along(s,x,z,true) then
+            s.x,s.z=x,z;p.mark=nil;return 1,"moves"
         end
         return 0,"moves"
     end

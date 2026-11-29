@@ -5,12 +5,7 @@ local function t(key) return Words[key] or eng.i18n.t(key) end
 local function fmt(key, ...) return string.format(t(key), ...) end
 local function part(key) return t("part." .. key) end
 local function notify(key) ui.notice = t("msg." .. key) end
-local function cancel_blink()
-    ui.blink_target=nil
-    Stride.mark(nil)
-end
 local function menu(id)
-    cancel_blink()
     if ui.run and ui.run.life.dead then id="death"
     elseif ui.run and ui.run.pending then id="working" end
     if id=="circle" and ui.mode~="glyphs" and ui.mode~="slate" and ui.mode~="working" then ui.circle_origin=ui.mode end
@@ -86,7 +81,9 @@ local function act(name,value)
         s.pending.return_to=(moved or journey) and "walk" or origin
         menu("working")
     elseif journey or message=="tower_crossed" or message=="tower_travel"
-        or message=="land_departed" or message=="land_arrived" or message=="land_room" then menu("walk")
+        or message=="land_departed" or message=="land_arrived" or message=="land_room"
+        or message=="gate_opening" or message=="gate_closing"
+        or message=="hall_opened" or message=="hall_closed" then menu("walk")
     end
     if message=="vow_kept" then menu("victory") end
     ScriptoriumUI.sound(s,message)
@@ -594,6 +591,31 @@ function ui.view()
     local s=ui.run
     local place=t(Survey.place(s))
     local notice=ui.notice
+    if ui.mode=="walk" and s and s.land and s.land.wading then notice=t("msg.ford_wade") end
+    if ui.mode=="walk" and ui.land_destination and Overland.active(s) and not s.land.room
+        and (notice=="" or notice==t("msg.inspect_nearby")) then
+        local goal=ui.land_destination
+        local x,z,metres=Overland.direction(s,goal.id)
+        if metres==0 then notice=fmt("tower.at_destination",t(goal.label))
+        elseif x then
+            local cx,cz=Overland.position(s)
+            notice=fmt("land.road_direction",t(goal.label),t("map."..Survey.bearing(x-cx,z-cz)),metres/1000)
+        end
+    elseif ui.mode=="walk" and ui.tower_destination and GreatTower.inside(s)
+        and (notice=="" or notice==t("msg.inspect_nearby")) then
+        local destination=ui.tower_destination
+        local tower=s.tower
+        local name=t("floor."..GreatTower.floors[destination][1])
+        local door,up=GreatTower.next_door(s,destination)
+        if tower.floor==destination and not tower.flight then
+            notice=fmt("tower.at_destination",name)
+        elseif door then
+            local x,z=door.x-ui.x,door.z-ui.z
+            notice=fmt(tower.flight and "tower.flight_destination" or "tower.door_destination",
+                name,door.lane,t("map."..Survey.bearing(x,z)),math.sqrt(x*x+z*z),
+                t(up and "tower.route_up" or "tower.route_down"))
+        else notice=fmt("tower.destination_barred",name) end
+    end
     if ui.mode=="walk" and #items>0 and notice==t(s and "msg.inspect_nearby" or "msg.inspect_keepsake") then notice="" end
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         handling=ui.mode=="measure" and s.lab.measure.ledger or nil,
@@ -613,6 +635,7 @@ function ui.init()
     ui.freight_bell=marks and marks.bell_rung
     ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
     ui.morning=nil
+    ui.tower_destination,ui.land_destination=nil,nil
     TowerArt.build()
     ObservatoryArt.build()
     LunarArt.build()
@@ -633,6 +656,7 @@ function ui.camera()
     local s=ui.run
     GreatTowerArt.sync(s)
     OverlandArt.sync(s)
+    GreatTowerArt.draw_gate(s)
     if GreatTower.inside(s) or Overland.active(s) then
         local floor=Practice.floor_height(s,ui.x,ui.z)
         local pocket=GreatTower.inside(s) and GreatTowerArt.pocket() or OverlandArt.pocket()
@@ -695,7 +719,7 @@ function ui.ray(x,z,dx,dz)
     ui.point={ui.x+c*x+s*z,ui.z-s*x+c*z,(c*dx+s*dz)/length,(-s*dx+c*dz)/length}
 end
 
-local function account_move(s,ox,oz,previous_y,settle)
+local function account_move(s,ox,oz,previous_y)
     if s.x~=ui.x or s.z~=ui.z or s.yaw~=ui.yaw or s.pitch~=ui.pitch then ui.dirty=true end
     s.x,s.z,s.yaw,s.pitch=ui.x,ui.z,ui.yaw,ui.pitch
     local dy=Practice.floor_height(s,ui.x,ui.z)-previous_y
@@ -704,7 +728,7 @@ local function account_move(s,ox,oz,previous_y,settle)
     if mark then notify(mark);ui.dirty=true end
     FieldMagic.moved(s,travelled)
     ui.footsteps=ui.footsteps+travelled
-    if ui.footsteps>=1 or (settle and ui.footsteps>0) then
+    if ui.footsteps>=1 or (travelled==0 and ui.footsteps>0) then
         local measured=GreatTower.inside(s) or Overland.active(s)
         local seconds=measured and GreatTower.walk_seconds(s,ui.footsteps) or ui.footsteps*(s.outside and 4 or 1)
         Campaign.spend(s,seconds)
@@ -720,40 +744,21 @@ local function recenter(s)
     if Overland.active(s) and Overland.rebase(s) then read_pose(s);ui.dirty=true end
 end
 
-function ui.blink(phase,x,y,z,dx,dy,dz)
-    local s=ui.run
-    if phase==0 or ui.mode~="walk" or not s or s.life.dead or s.pending or RealmArt.transfer or not eng.xr.is_active() then
-        cancel_blink();return
-    end
-    local target=Stride.landing(s,x,y,z,dx,dy,dz)
-    if phase==1 then
-        ui.blink_target=target;Stride.mark(target,s);return
-    end
-    local shown=ui.blink_target
-    cancel_blink()
-    if not shown or not target or (target.x-shown.x)^2+(target.z-shown.z)^2>.25^2 then return end
-    local start_x,start_z=ui.x,ui.z
-    for i=1,target.steps do
-        local ox,oz=ui.x,ui.z
-        local a=Stride.position(s)
-        local previous_y=Practice.floor_height(s,ox,oz)
-        ui.x=start_x+(target.x-start_x)*i/target.steps
-        ui.z=start_z+(target.z-start_z)*i/target.steps
-        if a then
-            local _,next_position=Stride.clear(s,ui.x,ui.z,a)
-            Stride.set_position(s,next_position)
-        end
-        account_move(s,ox,oz,previous_y,i==target.steps)
-        if s.life.dead then return end
-    end
-    recenter(s)
-    commit();ui.camera()
+local function steer(yaw,pitch,speed,dt)
+    if not eng.xr.is_active() then return eng.camera.fps_steer(yaw,pitch,speed,dt) end
+    local x,z=ui.xr_side or 0,ui.xr_forward or 0
+    local length=math.sqrt(x*x+z*z)
+    if length<=.24 then return yaw,pitch,0,0 end
+    local scale=speed*.65*dt*(math.min(length,1)-.24)/(.76*length)
+    local a=math.rad(yaw)
+    return yaw,pitch,(math.cos(a)*x+math.sin(a)*z)*scale,(-math.sin(a)*x+math.cos(a)*z)*scale
 end
 
 function ui.update(dt)
     if RealmArt.transfer then return end
     ui.elapsed=ui.elapsed+dt
     local s=ui.run
+    Overland.advance_gate(s,dt)
     if s and s.pending then
         local p=s.pending
         if p.message=="tower_travel" and eng.input.pressed("back") then ui.choose(-2);return end
@@ -779,19 +784,17 @@ function ui.update(dt)
             local tilt=(eng.input.pressed("look_up") and 1 or 0)-(eng.input.pressed("look_down") and 1 or 0)
             ui.pitch=math.max(-80,math.min(80,ui.pitch+tilt*15))
             local speed=s and Life.trail_speed(s.life)*2*FieldMagic.speed(s) or 2.7
-            local yaw,pitch,dx,dz=eng.camera.fps_steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
+            if Overland.active(s) and s.land.wading then speed=speed*.42 end
+            local yaw,pitch,dx,dz=steer(ui.yaw,ui.pitch,speed,math.min(dt,0.06))
             ui.yaw,ui.pitch=yaw,pitch
             local ox,oz=ui.x,ui.z
+            Ford.wade(s,dt)
             local previous_y=Practice.floor_height(s,ox,oz)
-            local function clear(x,z)
-                local allowed,a=Stride.clear(s,x,z,Stride.position(s))
-                if a then Stride.set_position(s,a) end
-                return allowed
-            end
+            local function clear(x,z) return Stride.walk(s,ui.x,ui.z,x,z) end
             if clear(ui.x+dx,ui.z) then ui.x=ui.x+dx end
             if clear(ui.x,ui.z+dz) then ui.z=ui.z+dz end
             if s then
-                account_move(s,ox,oz,previous_y,false)
+                account_move(s,ox,oz,previous_y)
                 recenter(s)
             end
         end

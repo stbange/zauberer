@@ -3,12 +3,12 @@
 local T,L=GreatTower,Overland
 
 local function route(floor)
-    choose(-8);label("loc.tower_index");label("floor."..T.floors[floor][1])
+    prepare_floor(floor)
     assert(ui.mode=="walk" and ui.run.tower.floor==floor)
 end
 
 local function road(destination)
-    choose(-8);label("loc.land_routes");label("loc.land_"..destination)
+    prepare_settlement(destination)
     assert(ui.mode=="walk")
 end
 
@@ -40,7 +40,7 @@ local function exercise()
         inspect(px,pz,"land_parcel");label("do.land_pickup");choose(-2)
         assert(not s.land_parcel)
         walk_world(0,21.8)
-        inspect(0,21.5,"land_gate");label("do.land_enter")
+        walk_gate(false)
         route(8)
         walk(2.7,2);inspect(4,2,"calorimeter");label("do.history_compare")
         assert(s.civil.reproduced and not s.life.dead)
@@ -54,7 +54,7 @@ local function exercise()
         route(1);walk(0,-2.55);inspect(0,-4,"seep");label("do.history_silt");choose(-2)
         route(T.foot);walk(0,16);inspect(0,17,"tower_gate")
         label("loc.satchel");label("do.coat");choose(-2);inspect(0,17,"tower_gate")
-        label("do.land_walk")
+        choose(-2);walk_gate(true)
         walk_world(0,72)
         assert(s.land.cz==1)
         choose(-8);label("loc.land_routes");label("do.land_drop");choose(-2)

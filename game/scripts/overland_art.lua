@@ -6,7 +6,9 @@ local plume
 local woods={}
 local meshes,pieces={},{}
 local tiles={}
+local hall
 local tile_world,tile_x,tile_z
+local gate_preview={land={cx=0,cz=0},outside=true}
 local tile_radius=5
 local outer_span=8*(2*tile_radius+1)
 local outlook_scale=1/12
@@ -99,8 +101,12 @@ local function sites(s,x,z)
                     put(p.id,model,material,p.x-ox,L.ground(w,p.x,p.z),p.z-oz,p.scale,p.scale,p.scale,p.angle)
                 end
             end)
-            local name=site.id=="capital" and "glassmakers-house" or "watermill"
-            put("settlement_hall",mesh(name),material,site.x-ox+6,L.ground(w,site.x+6,site.z),site.z-oz,1.35,1.35,1.35,0)
+            if site.id=="parish" then
+                hall(s,L.parish_hall(w))
+            else
+                local name=site.id=="capital" and "glassmakers-house" or "watermill"
+                put("settlement_hall",mesh(name),material,site.x-ox+6,L.ground(w,site.x+6,site.z),site.z-oz,1.35,1.35,1.35,0)
+            end
             for _,ward in ipairs(site.wards or {}) do
                 if (ward.x-x)^2+(ward.z-z)^2<90^2 then
                     local y=L.ground(w,ward.x,ward.z)
@@ -134,10 +140,25 @@ local function tower(ox,oz)
         if not level then break end
         local next_floor=T.floors[i+1]
         local height=next_floor and next_floor[2]-level[2] or 1.18
-        put("round_tower_storey",disc,colour,-ox,T.base(i)+height/2,-oz,level[3],height,level[3])
+        local y=T.base(i)
+        if i==T.foot then
+            local r=level[3]-.15
+            local function span(x,z,xx,zz,header)
+                local h=header and height-T.gate.height or height
+                local dx,dz=xx-x,zz-z
+                put("round_tower_wall",cube,colour,(x+xx)/2-ox,y+height-h/2,(z+zz)/2-oz,
+                    .44,h,math.sqrt(dx*dx+dz*dz)+.04,math.deg(math.atan2(dx,dz)))
+            end
+            for j=0,47 do
+                local a,b=(j-.5)*math.pi/24,(j+.5)*math.pi/24
+                local x,z,xx,zz=r*math.sin(a),-r*math.cos(a),r*math.sin(b),-r*math.cos(b)
+                if not T.gate_wall(x,z,xx,zz,span) then span(x,z,xx,zz) end
+            end
+        else
+            put("round_tower_storey",disc,colour,-ox,y+height/2,-oz,level[3],height,level[3])
+        end
         start=start+1
     end
-    put("oak_gate",cube,{color={.24,.14,.09,1},roughness=.84},-ox,T.base(T.foot)+1.88,20.02-oz,3.5,3.76,.18)
 end
 
 local function outer_ground(w,x,z)
@@ -272,17 +293,17 @@ local function clear()
 end
 
 function A.draw(s)
-    if not L.active(s) or s.land.room or #woods==0 then return end
+    if not L.active(s) or (s.land.room and not s.land.physical) or #woods==0 then return end
     fir=fir or eng.asset.load_texture("assets/textures/snow-fir.png",true)
     for _,tree in ipairs(woods) do
         eng.render.draw_sprite(tree[1],tree[2],tree[3],tree[4],tree[5],fir,1,1,1,A.pocket())
     end
 end
 
-local function hall(s)
-    local site=L.room_centre(s)
+hall=function(s,building)
+    local site=building or L.room_centre(s)
     local x,z=site.x-s.land.cx*L.chunk,site.z-s.land.cz*L.chunk
-    local y=L.ground(s.world,site.x,site.z)
+    local y=L.ground(s.world,site.x,site.z+(building and L.hall.half_depth or 0))
     local wood={color={.29,.18,.11,1},roughness=.82,cast_shadow=true}
     local wall={color={.78,.73,.64,1},tex=masonry,roughness=.95,cast_shadow=true}
     local tile={color={.45,.35,.24,1},roughness=.92}
@@ -290,7 +311,9 @@ local function hall(s)
     put("hall_ceiling",cube,wood,x,y+3.9,z,8.6,.18,10.2)
     for _,direction in ipairs({-1,1}) do
         put("hall_long_wall",cube,wall,x+4.26*direction,y+1.9,z,.14,3.8,10)
-        put("hall_end_wall",cube,wall,x,y+1.9,z+5*direction,8.6,3.8,.14)
+        if direction==-1 or not building then
+            put("hall_end_wall",cube,wall,x,y+1.9,z+5*direction,8.6,3.8,.14)
+        end
     end
     for i=-2,2 do put("hall_beam",cube,wood,x,y+3.75,z+i*2,8.6,.22,.19) end
     put("counter",cube,wood,x,y+.87,z-3.55,3.25,.34,.65)
@@ -298,7 +321,23 @@ local function hall(s)
         put("counter_leg",cube,wood,x+dx,y+.36,z-3.55,.17,.72,.48)
     end
     put("roll_of_obligations",mesh("loaned-register"),material,x-.34,y+1.04,z-3.55)
-    put("door_leaf",cube,wood,x,y+1.1,z+4.91,1.5,2.2,.12)
+    if building then
+        local door_z=z+L.hall.half_depth
+        local width,height=L.hall.door_width,L.hall.door_height
+        local jamb=(8.6-width)/2
+        for _,direction in ipairs({-1,1}) do
+            put("hall_front",cube,wall,x+direction*(width+jamb)/2,y+1.9,door_z,jamb,3.8,.14)
+            local roof=spawn("hall_roof",cube,wood,x+direction*2.18,y+4.58,z,4.85,.20,11,0)
+            eng.scene.set_rot_deg(roof,0,0,-direction*21)
+            pieces[#pieces+1]=roof
+        end
+        put("hall_door_head",cube,wall,x,y+(3.8+height)/2,door_z,width,3.8-height,.14)
+        local open=s.parish_door_open
+        put("hall_door",cube,wood,x+(open and width/2-.05 or 0),y+height/2,
+            door_z+(open and -.5*width or 0),width-.035,height-.035,.10,open and 90 or 0)
+    else
+        put("door_leaf",cube,wood,x,y+1.1,z+4.91,1.5,2.2,.12)
+    end
     put("lantern_stem",cube,wood,x-.8,y+2.67,z-.76,.07,1.05,.07)
     put("lantern_flame",cube,{color={1,.82,.45,1},emissive={2.2,1.0,.22},cast_shadow=false},
         x-.8,y+2.12,z-.76,.08,.20,.08)
@@ -345,6 +384,13 @@ local function travellers(s)
 end
 
 function A.sync(s)
+    if T.inside(s) and L.gate_near(s,14) then
+        gate_preview.id,gate_preview.x,gate_preview.z=s.id,s.x,s.z
+        gate_preview.world,gate_preview.life,gate_preview.tower=s.world,s.life,s.tower
+        gate_preview.field,gate_preview.packs,gate_preview.civil=s.field,s.packs,s.civil
+        gate_preview.land_parcel=s.land_parcel
+        s=gate_preview
+    end
     if not L.active(s) or s.life.dead then
         if key then clear();clear_tiles() end
         if rival then eng.scene.despawn(rival);rival=nil end
@@ -352,8 +398,9 @@ function A.sync(s)
     end
     local x,z=L.position(s)
     local cx,cz=math.floor(x/8),math.floor(z/8)
-    local place=s.land.ward or s.land.room or (cx.."/"..cz)
-    local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel)
+    local separate_room=s.land.room and not s.land.physical
+    local place=separate_room and (s.land.ward or s.land.room) or (cx.."/"..cz)
+    local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel).."/"..tostring(s.parish_door_open)
     local clerk=Civilization.clerk(s)
     if clerk then wanted=wanted.."/"..tostring(FieldMagic.person(s,clerk.id).health==0) end
     local ice=Ford.ice(s)
@@ -373,7 +420,7 @@ function A.sync(s)
         return
     end
     clear()
-    if s.land.room then clear_tiles();hall(s)
+    if separate_room then clear_tiles();hall(s)
     else
         eng.render.set_light(lantern,{color={0,0,0}})
         loading=begin_ground(s,cx,cz);stream_ground(s)

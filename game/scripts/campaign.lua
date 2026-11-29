@@ -38,6 +38,7 @@ end
 
 local function install(s,morning)
     Parish.install(s.world)
+    Overland.connect_gate_road(s.world)
     Workshop.install(s);Atlas.install(s);Circle.install(s);Lab.install(s);Archive.install(s)
     Packs.install(s);Priority.install(s);Scriptorium.install(s);Waypact.install(s);Inkbench.install(s)
     GreatTower.install(s)
@@ -48,7 +49,19 @@ end
 function Campaign.resume(store)
     local head,s=newest(store,true)
     if s and store.read("ended_" .. s.id) then s.life.dead = true end
-    if s and not s.life.dead then install(s) end
+    if s and not s.life.dead then
+        local old_road=s.world.landscape and not s.world.landscape.gate_road
+        install(s)
+        -- Earlier survey journeys retain their departure pose and spent time.
+        if old_road and s.pending then
+            if s.pending.message=="tower_travel" then
+                s.pending,s.tower.route=nil,nil
+            elseif s.pending.message=="land_travel" then
+                s.pending,s.land_journey=nil,nil
+            end
+        end
+        Overland.restore_walkable_room(s)
+    end
     return s,head and head.slot
 end
 
@@ -180,6 +193,10 @@ function Campaign.act(s, action, value, limit)
         msg,seconds=Life.drink_pot(b)
     elseif action=="parish_travel" then
         msg,seconds=Parish.begin(s,value)
+    elseif action=="operate_gate" then
+        msg,seconds=Overland.operate_gate(s)
+    elseif action=="operate_hall" then
+        msg,seconds=Overland.hall_door(s)
     elseif action=="land_walk" and GreatTower.inside(s) and s.tower.floor==GreatTower.foot and not s.tower.flight then
         msg,seconds=Overland.enter(s)
     elseif action=="land_enter" and Overland.active(s) then

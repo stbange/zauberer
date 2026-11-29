@@ -41,11 +41,11 @@ Windows, Linux and macOS SHALL run a native first-person 3D game. Emscripten web
 - **WHEN** the player looks from a lit hearth through the frosted window
 - **THEN** meshes, sprites and voxel scenery appear through the low-resolution presentation, with a moving flame light, occluding shadows, rising smoke, distant fog and visible liquid. The journal and instrument readings remain legible.
 
-#### Scenario: Pointing to a reachable floor in a headset
+#### Scenario: Walking continuously in a headset
 
-- **WHEN** a mage pushes the right stick forward and points at a reachable part of the floor
-- **THEN** both eyes see the landing ring. Reading the destination spends no campaign time. Releasing the centred stick moves the mage and charges the walking distance at the local rate. Both walking and teleport movement measure distance along the floor, including changes of elevation. Both use the same collision clearance and stair winding.
-- **AND** a wall, blocked crossing, open interaction panel, lost controller or cancelled aim prevents the move. Leaving immersive mode clears the ring and preserves the committed position.
+- **WHEN** a mage moves the locomotion stick in immersive play
+- **THEN** the mage walks continuously with the same collision and doorway rules as flat play. Stick pressure controls walking speed. Both eyes preserve a continuous player pose, and the clock accounts for the actual distance, including changes of elevation.
+- **AND** centering the stick, losing the tracked controller or opening a reading panel stops walking. A sideways flick on the turn stick changes the view angle in place. Leaving immersive mode preserves the committed position.
 
 #### Scenario: Entering and leaving a headset session
 

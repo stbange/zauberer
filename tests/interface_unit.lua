@@ -8,7 +8,7 @@ InstrumentArt={build=function()end,sync=function()end,read_receiver=function(i) 
 local staged={entrance={x=150,z=-171},record={x=148,z=-180},threshold={x=150,z=-190}}
 RealmArt={points=staged,guide=function()end,show=function()return staged end,hide=function()end,draw=function()end,
     ground=function()return -8 end,walkable=function()return true end,update=function()end}
-local saved,pressed,down={}, {}, {}
+local saved,pressed,down={},{},{}
 local delta_x,delta_z,immersive=0,0,false
 local last_cam,played
 local noop=function()end
@@ -178,34 +178,34 @@ s.life.hydration=.000001;s.life.injury=10;mode("bed");ui.choose(1)
 assert(s.life.dead and ui.mode=="death");ui.snapshot();assert(not ui.choose(-2));ui.choose(1);assert(ui.run==nil)
 init();assert(ui.mode=="death");ui.choose(1);mode("walk");key("fire");ui.choose(2);ui.choose(1);ui.choose(1)
 s=ui.run;s.life.hydration=.000001;delta_x=1.1;delta_z=0;update(.05);assert(s.life.dead)
--- A preview is free, an interrupted aim is cleared, and committed distance uses ordinary travel costs.
-local stride_run=Campaign.birth(214,"rule","comfort",eng.save);ui.run=stride_run;s=stride_run
-ui.mode="walk";ui.x,ui.z,ui.yaw,ui.pitch=1,2,0,0;s.x,s.z,s.yaw,s.pitch=1,2,0,0
-ui.footsteps=0;ui.distance_since_save=0;immersive=true
-local function blink(phase,length) ui.blink(phase,0,1,0,0,-1,-(length or 1)) end
-local start=s.life.seconds
-blink(1);assert(ui.blink_target and s.life.seconds==start);blink(0);blink(2);assert(ui.z==2)
-blink(1);blink(2,2);assert(ui.z==2 and not ui.blink_target)
-blink(1);ui.choose(-3);assert(not ui.blink_target);blink(2);assert(ui.z==2);ui.choose(-2)
-blink(1);blink(2);assert(math.abs(s.z-1)<1e-6 and math.abs(s.life.seconds-start-1)<1e-6)
-s.outside=true;start=s.life.seconds;blink(1);blink(2);assert(math.abs(s.life.seconds-start-4)<1e-6)
--- A path rising 0.3 m for every 0.4 m on the map measures 0.5 m underfoot.
+-- Immersive stick movement accrues the distance actually walked on a grade.
+s=Campaign.birth(214,"rule","comfort",eng.save)
+ui.run=s
+ui.mode="walk";ui.x,ui.z,ui.yaw,ui.pitch=1,2,0,0
+s.x,s.z,s.yaw,s.pitch=1,2,0,0
+ui.footsteps,ui.distance_since_save=0,0
+immersive=true
 local flat=RealmArt.ground
-RealmArt.ground=function(x,z)return -8-.75*z end
-s.field.kind="realm";s.field.axis="heaven"
-local start_z=s.z;start=s.life.seconds
-blink(1);blink(2)
-local distance=1.25*(start_z-s.z)
-assert(distance>.5 and math.abs(s.life.seconds-start-4*distance)<1e-6,"headset travel charged the plan distance on a grade")
-delta_x,delta_z=0,1.2;start=s.life.seconds
-update(.05);assert(math.abs(s.life.seconds-start-6)<1e-6,"walking charged the plan distance on a grade")
-delta_z=0;RealmArt.ground=flat;s.field.kind="valley";s.field.axis=""
-s.stair={angle=1};ui.x,ui.z=Stair.point(1);s.x,s.z=ui.x,ui.z
-local tx,tz=Stair.point(1.35)
-local vx,vz=tx-s.x,tz-s.z;local vy=Stair.floor(1.35)-Stair.floor(1)-1.2
-ui.blink(1,0,1.2,0,vx,vy,vz);ui.blink(2,0,1.2,0,vx,vy,vz)
-assert(math.abs(s.stair.angle-1.35)<.002)
-s.stair=nil;s.outside=false;s.life.hydration=.000001;blink(1,2.5);blink(2,2.5);assert(s.life.dead and ui.mode=="death")
+RealmArt.ground=function(_,z)return -8-.75*z end
+s.outside=true;s.field.kind="realm";s.field.axis="heaven"
+local start=s.life.seconds
+ui.xr_forward=-.18;update(.05)
+assert(ui.z==2 and s.life.seconds==start)
+ui.xr_forward=-1
+for i=1,16 do update(.05) end
+ui.xr_forward=0;update(.05)
+local distance=1.25*(2-s.z)
+assert(distance>1 and math.abs(s.life.seconds-start-4*distance)<1e-6)
+local z=s.z
+ui.choose(-3);ui.xr_forward=-1;update(.05)
+assert(ui.mode=="journal" and s.z==z)
+ui.choose(-2);ui.xr_forward=0
+RealmArt.ground=flat;s.field.kind="valley";s.field.axis=""
+s.outside=false;s.life.hydration=.000001
+ui.xr_forward=-1
+for i=1,16 do update(.05) end
+assert(s.life.dead and ui.mode=="death")
+ui.xr_forward=0
 
 local field=Campaign.birth(783,"rescue","comfort",eng.save);ui.run=field;s=field
 immersive=false;SpellView=nil
