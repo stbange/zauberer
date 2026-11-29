@@ -47,6 +47,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Desktop, touch and virtual WebXR | Chromium walked the floor-plan route and reopened the saved hall on desktop and touch. The simulated headset opened the new campaign in stereo. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
 | Original campaign | First-release native and WASM checkpoints restored their campaign, learned law and measured charge. The legacy native journey suite also passed. |
 | Permanent death | Native and WASM both reopened a dead Great Tower campaign on the ending screen. Swearing a new vow created another world and preserved the old death record. |
+| Extended walk and recovery | Both hosts completed a 37-flight circuit through both stairs and all 19 levels. Both recovered the same stopped tray after a truncated checkpoint. A separate native expedition travelled more than 31 km by surveyed roads and reached a further generated district. |
 | OpenSpec and catalogue | All four OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes richer room services, continuous visibility between floors, regional governance and history, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

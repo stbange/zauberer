@@ -197,12 +197,17 @@ function L.on_road(w,x,z)
 end
 
 function L.water(w,x,z)
-    if math.abs(z)<9800 and math.abs(x-L.river_x(w,z))<9 and not L.on_road(w,x,z) then return true end
-    if x*x+z*z>15000^2 and not L.on_road(w,x,z) then
+    if math.abs(z)<9800 and math.abs(x-L.river_x(w,z))<9 then return not L.on_road(w,x,z) end
+    if x*x+z*z>15000^2 then
         local lines=rivers(w,math.floor(x/L.region),math.floor(z/L.region))
-        for _,line in ipairs(lines) do if segment(x,z,line[1],line[2])<110 then return true end end
+        for _,line in ipairs(lines) do
+            if segment(x,z,line[1],line[2])<110 then return not L.on_road(w,x,z) end
+        end
     end
-    return L.biome(w,x,z)=="coast" and L.ground(w,x,z)<-10
+    -- The engine's coordinate origin is the bedroom. Sea level is ten
+    -- metres below the gate, and an existing road can form a causeway.
+    local sea=-Parish.tower_height-10
+    return L.biome(w,x,z)=="coast" and L.ground(w,x,z)<sea and not L.on_road(w,x,z)
 end
 
 function L.init(w)

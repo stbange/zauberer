@@ -17,6 +17,7 @@ for seed=1,64 do
         assert(home and home.households>=20 and home.households<=60)
         for _,site in ipairs(w.landscape.places) do
             assert(L.on_road(w,site.x,site.z))
+            assert(not L.water(w,site.x,site.z))
             local d=L.road_distance(w,"gate",site.id)
             assert(d>0 and d==L.road_distance(w,site.id,"gate"))
         end
@@ -49,6 +50,15 @@ for seed=1,64 do
 end
 assert(layouts.ferry and layouts.roadside and layouts.hamlets)
 assert(events.river and events.ash and events.tide and events.canal)
+local coast=World.generate(733,"research","comfort",T.version)
+local tidal,dry=false,false
+for x=-51000,51000,1379 do
+    if L.biome(coast,x,27200)=="coast" then
+        if L.water(coast,x,27200) then tidal=true
+        elseif L.ground(coast,x,27200)>-Parish.tower_height-10 then dry=true end
+    end
+end
+assert(tidal and dry)
 
 local function mage(seed,save)
     return Campaign.birth(seed or 731,"research","comfort",save or store(),T.version)
