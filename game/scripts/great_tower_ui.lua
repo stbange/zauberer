@@ -228,7 +228,13 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     local journal=m.journal
     function m.journal()
         local title,body,options=journal()
-        if ui.run.tower and ui.run.tower.folio_carried then
+        local s=ui.run
+        if T.inside(s) and not s.tower.flight and not s.tower.gallery then
+            table.insert(options,math.max(1,#options),link("tower_index"))
+        elseif Overland.active(s) and not s.land.room then
+            table.insert(options,math.max(1,#options),link("land_routes"))
+        end
+        if s.tower and s.tower.folio_carried then
             table.insert(options,math.max(1,#options),link("folio"))
         end
         return title,body,options

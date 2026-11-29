@@ -18,6 +18,18 @@ async def choice(page, name, touch=False):
     button = page.locator("#choices").get_by_role("button", name=name, exact=True)
     await (button.tap() if touch else button.click())
 
+TOUR = ("Kitchen and scullery", "Entrance hall", "Cistern and stores",
+        "Foundation undercroft", "Observing crown")
+
+
+async def floor_choice(page, name, mobile):
+    map_button = page.locator("#map")
+    await (map_button.tap() if mobile else map_button.click())
+    await choice(page, "Tower floor plan", mobile)
+    await choice(page, name, mobile)
+    await expect(page.locator("#field-place")).to_have_text(name, timeout=45000)
+    assert (await state(page))["mode"] == "walk"
+
 
 async def flat(browser, package, published, mode, shots):
     mobile = mode == "touch"
@@ -39,15 +51,8 @@ async def flat(browser, package, published, mode, shots):
             await page.screenshot(path=str(shots / "great-tower-vow.png"))
         await choice(page, "Accept and enter the great tower", mobile)
         await expect(page.locator("#field-place")).to_have_text("Highest bedchamber")
-        await page.locator("#map").click()
-        await choice(page, "Tower floor plan", mobile)
-        await choice(page, "Kitchen and scullery", mobile)
-        await expect(page.locator("#field-place")).to_have_text("Kitchen and scullery", timeout=45000)
-        assert (await state(page))["mode"] == "walk"
-        await page.locator("#map").click()
-        await choice(page, "Tower floor plan", mobile)
-        await choice(page, "Great ritual hall", mobile)
-        await expect(page.locator("#field-place")).to_have_text("Great ritual hall", timeout=45000)
+        for name in (*TOUR, "Great ritual hall"):
+            await floor_choice(page, name, mobile)
         if shots and not mobile:
             await page.screenshot(path=str(shots / "great-tower-ritual.png"))
         await page.reload(wait_until="domcontentloaded")
@@ -55,6 +60,20 @@ async def flat(browser, package, published, mode, shots):
         assert not errors, errors
     finally:
         await context.close()
+
+
+async def xr_choice(page, label):
+    assert await page.evaluate("""label=>{
+        for (let panel=0;panel<7;panel++){
+            virtualXR.tick(2);
+            if(virtualXR.showsLabel(label)){
+                virtualXR.pointToLabel(label);virtualXR.tick(2);virtualXR.select();return true;
+            }
+            if(!virtualXR.showsLabel("Next panel"))return false;
+            virtualXR.pointToLabel("Next panel");virtualXR.tick(2);virtualXR.select();
+        }
+        return false;
+    }""", label), label
 
 
 async def immersive(browser, package, published):
@@ -83,6 +102,17 @@ async def immersive(browser, package, published):
         pixels = await page.evaluate("() => virtualXR.pixels()")
         assert min(pixels["range"]) > 18, pixels
         assert pixels["differentPixels"] > pixels["area"] * .005, pixels
+        for name in TOUR:
+            await page.evaluate("() => {virtualXR.squeeze('left');virtualXR.tick(2)}")
+            assert (await state(page))["mode"] == "journal"
+            await xr_choice(page, "Tower floor plan")
+            await xr_choice(page, name)
+            for _ in range(40):
+                view = await state(page)
+                if view["mode"] == "walk":
+                    break
+                await page.evaluate("() => virtualXR.tick(16)")
+            assert view["mode"] == "walk" and view["place"] == name, view
     finally:
         await context.close()
 
@@ -99,7 +129,7 @@ async def run(package, published, shots):
                 await flat(browser, package, published, mode, shots)
                 print(f"Great Tower {mode} tour and reload passed.", flush=True)
             await immersive(browser, package, published)
-            print("Great Tower opened in both simulated WebXR eyes.", flush=True)
+            print("Great Tower toured through the simulated WebXR controllers.", flush=True)
         finally:
             await browser.close()
 
