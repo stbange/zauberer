@@ -137,7 +137,13 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
     if (!eng_runtime_boot_game(rt, error, cap)) return false;
     int window_count = 0;
     SDL_Window **windows = SDL_GetWindows(&window_count);
-    if (windows && window_count > 0) SDL_SetWindowTitle(windows[0], "Zauberer");
+    if (windows && window_count > 0) {
+        SDL_SetWindowTitle(windows[0], "Zauberer");
+#ifdef __EMSCRIPTEN__
+        /* The browser client fits the backing buffer. SDL must not resize it to the full CSS viewport. */
+        SDL_SetWindowResizable(windows[0], false);
+#endif
+    }
     SDL_free(windows);
     active_runtime = rt;
     za_sight_reset();

@@ -52,7 +52,16 @@ async def check(args):
                     await controls.inspect()
                     await controls.select("Distilling apparatus")
                     await controls.select("Look along the receiver scale")
-                    for layout, w, h in [(mode, width, height)] + ([("rotated", height, width)] if phone else []):
+                    await page.evaluate("""() => {
+                        const canvas = document.querySelector('#canvas');
+                        window.gaugeBackings = [];
+                        new MutationObserver(() => window.gaugeBackings.push([canvas.width, canvas.height]))
+                            .observe(canvas,{attributes:true,attributeFilter:['width','height']});
+                    }""")
+                    layouts = [(mode, width, height)]
+                    if phone:
+                        layouts.extend([("rotated", height, width), ("restored", width, height)])
+                    for layout, w, h in layouts:
                         await page.set_viewport_size({"width": w, "height": h})
                         await fitted_raster(page)
                         await page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
@@ -62,6 +71,10 @@ async def check(args):
                             args.out.mkdir(parents=True, exist_ok=True)
                             (args.out / f"receiver-{layout}.png").write_bytes(png)
                         print(layout, check_graduations(png), "scale divisions visible", flush=True)
+                    backings = await page.evaluate("() => window.gaugeBackings")
+                    if phone:
+                        assert len(set(map(tuple, backings))) >= 2, backings
+                    assert all(w * h <= 265000 for w, h in backings), backings
                     await controls.select("Exchange receivers")
                     assert "Glass 2" in (await state(page))["body"]
                 finally:

@@ -38,9 +38,10 @@ The scores describe the inspected software samples. A 3 describes full conforman
 
 ## Tests and measurements
 
-- First-party unit coverage passed at 98.72% C and 95.60% Lua. All five OpenSpec changes pass strict validation.
+- First-party unit coverage passed at 98.73% C and 95.60% Lua. All five OpenSpec changes pass strict validation.
 - Native and WebAssembly expansion outcomes match across two world seeds and all four vows. The normal journeys cover experiments, stair traversal, story outcomes, a quarry bind, a field fireball and reload. The optional lamplighter pack still alters its external script effect and restores the charged lamp. [Campaign test](../../tests/test_expansion.py) · [Field magic test](../../tests/test_field_magic.py)
 - The grade reuses the final post draw. The village adds an instanced yard and a shared plume sprite batch. The fox uses a single art mesh. Browser timings use interleaved original and Silverplate scenes under the same software renderer. Frame intervals fluctuate with cloud scheduling. [Raw baseline](baseline/measurements.json) · [New timing data](after/measurements.json)
+- The browser owns the fitted raster during phone rotation. The receiver regression checks the backing allocation, scale divisions and touch action in portrait, landscape and restored portrait. [Rotation fixture](../../tests/browser_gauge.py) · [Measurement notes](../frame-measurements.md)
 
 | Scene and input | Paired original p50 / p95 | Silverplate p50 / p95 | Median draws |
 | --- | ---: | ---: | ---: |

@@ -14,6 +14,11 @@ The game SHALL render the Silverplate value treatment in the existing post-proce
 - **WHEN** the player enters or leaves the immersive view
 - **THEN** the scene uses the same tonal treatment and retains world scale, stable per-eye lighting, aim and selection.
 
+#### Scenario: An instrument remains legible during phone rotation
+
+- **WHEN** the mage views a receiver scale and rotates a high-density phone to landscape and back
+- **THEN** the world follows the viewport within the flat raster budget, and the same graduated scale and touch actions are available in both orientations.
+
 ### Requirement: Physical signs remain readable
 
 The game SHALL keep visible, readable apparatus graduations, ritual marks, local shadows and transition cues in Silverplate. Grounded landmarks and character silhouettes SHALL retain their simulation positions and functional clearances.
