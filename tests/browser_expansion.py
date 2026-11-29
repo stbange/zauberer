@@ -102,9 +102,17 @@ async def immersive(browser, package, published):
         pixels = await page.evaluate("() => virtualXR.pixels()")
         assert min(pixels["range"]) > 18, pixels
         assert pixels["differentPixels"] > pixels["area"] * .005, pixels
+        arrived = "Highest bedchamber"
         for name in TOUR:
+            # Controller events use the displayed snapshot, which the client
+            # updates independently of the simulator's engine frame ticks.
+            await page.wait_for_function("""place => {
+                const field=document.querySelector('#field');
+                return !field.hidden && document.querySelector('#field-place').textContent===place;
+            }""", arg=arrived)
             await page.evaluate("() => {virtualXR.squeeze('left');virtualXR.tick(2)}")
-            assert (await state(page))["mode"] == "journal"
+            journal = await state(page)
+            assert journal["mode"] == "journal", (arrived, name, journal)
             await xr_choice(page, "Tower floor plan")
             await xr_choice(page, name)
             for _ in range(40):
@@ -113,6 +121,7 @@ async def immersive(browser, package, published):
                     break
                 await page.evaluate("() => virtualXR.tick(16)")
             assert view["mode"] == "walk" and view["place"] == name, view
+            arrived = name
     finally:
         await context.close()
 
