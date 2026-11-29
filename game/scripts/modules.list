@@ -2,6 +2,7 @@ scripts/codec.lua
 scripts/world.lua
 scripts/parish.lua
 scripts/overland.lua
+scripts/wards.lua
 scripts/civilization.lua
 scripts/sky.lua
 scripts/observatory.lua
@@ -19,6 +20,7 @@ scripts/trail.lua
 scripts/atlas.lua
 scripts/archive.lua
 scripts/life.lua
+scripts/ford.lua
 scripts/lab.lua
 scripts/proof.lua
 scripts/handling.lua

@@ -188,6 +188,8 @@ function Campaign.act(s, action, value, limit)
         msg,seconds=Overland.parcel(s,value)
     elseif action=="land_hall" and Overland.active(s) then
         msg,seconds=Overland.room(s,value~=false,value)
+    elseif action=="land_ward" and Overland.active(s) then
+        msg,seconds=Wards.room(s,value)
     elseif action=="wait" or action=="sleep" or action=="dusk" or action=="sunrise" then
         local sleeping=action=="sleep" or action=="sunrise"
         if sleeping then Workshop.begin_night(s) end

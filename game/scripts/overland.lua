@@ -4,6 +4,7 @@ Overland={chunk=128,district=4096,region=65536}
 local L=Overland
 local prime=2147483647
 local gate_z=21.5
+local cardinal={{0,-1},{1,0},{0,1},{-1,0}}
 
 local function clamp(v,a,b) return math.max(a,math.min(b,v)) end
 local function lerp(a,b,u) return a+(b-a)*u end
@@ -26,7 +27,7 @@ end
 function L.region_at(w,rx,rz)
     local rank=L.hash(w.seed,711,rx,rz)%4096
     local outlet,low
-    for _,d in ipairs({{0,-1},{1,0},{0,1},{-1,0}}) do
+    for _,d in ipairs(cardinal) do
         local x,z=rx+d[1],rz+d[2]
         local value=L.hash(w.seed,711,x,z)%4096
         if value<rank and (not low or value<low) then
@@ -134,6 +135,11 @@ local function network(w)
         link(a.id,b.id,{{a.x,a.z},{a.x+.38*dx+dz*lean,a.z+.38*dz-dx*lean},
             {a.x+.71*dx-dz*lean*.6,a.z+.71*dz+dx*lean*.6},{b.x,b.z}})
     end
+    for _,site in ipairs(w.landscape.places) do
+        for _,ward in ipairs(site.wards or {}) do
+            paths[#paths+1]={{site.x,site.z},{ward.x+ward.dx*2,ward.z+ward.dz*2}}
+        end
+    end
     for _,via in ipairs(nodes) do
         for _,a in ipairs(nodes) do
             for _,b in ipairs(nodes) do
@@ -160,22 +166,77 @@ function L.edge(w,x,z,xx,zz)
 end
 
 local drainage={}
+
+local flow_world,flows,flow_count=nil,{},0
+local function runoff(w,x,z)
+    -- One tenth to one millimetre per day after evaporation and soil storage.
+    local tenths=1+L.hash(w.seed,762,x,z)%10
+    return math.floor(L.region*L.region*tenths/10)
+end
+
+function L.water_balance(w,rx,rz)
+    local key=rx.."/"..rz
+    if flow_world==w and flows[key] then return flows[key] end
+    if flow_world~=w or flow_count==32 then flow_world,flows,flow_count=w,{},0 end
+    local incoming,soil=0,0
+    local function collect(x,z,depth)
+        if depth==6 then
+            soil=soil+runoff(w,x,z)
+            return
+        end
+        for _,d in ipairs(cardinal) do
+            local ux,uz=x+d[1],z+d[2]
+            local outlet=L.region_at(w,ux,uz).outlet
+            if outlet and outlet.x==x and outlet.z==z then
+                incoming=incoming+runoff(w,ux,uz)
+                collect(ux,uz,depth+1)
+            end
+        end
+    end
+    collect(rx,rz,0)
+    local rain=runoff(w,rx,rz)
+    local outlet=L.region_at(w,rx,rz).outlet
+    local sink
+    if not outlet then
+        sink=L.biome(w,(rx+.5)*L.region,(rz+.5)*L.region)=="coast" and "sea" or "lake"
+    end
+    local outgoing=outlet and rain+incoming-soil or 0
+    local result={rain=rain,incoming=incoming,outgoing=outgoing,soil=soil,
+        terminal=rain+incoming-outgoing-soil,sink=sink}
+    flows[key]=result
+    flow_count=flow_count+1
+    return result
+end
+
+local function channel_width(w,rx,rz)
+    if w.landscape.version<2 then return 110 end
+    local flow=L.water_balance(w,rx,rz).outgoing
+    return (4.2+math.min(9.4,4.4*math.sqrt(flow/1e9)))^2
+end
+
 local function rivers(w,rx,rz)
-    if drainage.world==w and drainage.x==rx and drainage.z==rz then return drainage.lines end
+    if drainage.world==w and drainage.x==rx and drainage.z==rz then return drainage.lines,drainage.lake end
     local here=L.region_at(w,rx,rz)
     local hub={(rx+.5)*L.region,(rz+.5)*L.region}
     local lines={}
     if here.outlet then
-        lines[#lines+1]={hub,L.edge(w,rx,rz,here.outlet.x,here.outlet.z)}
+        lines[#lines+1]={hub,L.edge(w,rx,rz,here.outlet.x,here.outlet.z),channel_width(w,rx,rz)}
     end
-    for _,d in ipairs({{0,-1},{1,0},{0,1},{-1,0}}) do
+    for _,d in ipairs(cardinal) do
         local x,z=rx+d[1],rz+d[2]
         local neighbour=L.region_at(w,x,z)
         local out=neighbour.outlet
-        if out and out.x==rx and out.z==rz then lines[#lines+1]={hub,L.edge(w,x,z,rx,rz)} end
+        if out and out.x==rx and out.z==rz then
+            lines[#lines+1]={hub,L.edge(w,x,z,rx,rz),channel_width(w,x,z)}
+        end
     end
-    drainage={world=w,x=rx,z=rz,lines=lines}
-    return lines
+    local lake
+    if not here.outlet and w.landscape.version>=2 then
+        local basin=L.water_balance(w,rx,rz)
+        if basin.sink=="lake" then lake={hub[1],hub[2],36+math.min(70,math.sqrt(basin.terminal/2e6))} end
+    end
+    drainage={world=w,x=rx,z=rz,lines=lines,lake=lake}
+    return lines,lake
 end
 
 function L.on_road(w,x,z)
@@ -199,10 +260,11 @@ end
 function L.water(w,x,z)
     if math.abs(z)<9800 and math.abs(x-L.river_x(w,z))<9 then return not L.on_road(w,x,z) end
     if x*x+z*z>15000^2 then
-        local lines=rivers(w,math.floor(x/L.region),math.floor(z/L.region))
+        local lines,lake=rivers(w,math.floor(x/L.region),math.floor(z/L.region))
         for _,line in ipairs(lines) do
-            if segment(x,z,line[1],line[2])<110 then return not L.on_road(w,x,z) end
+            if segment(x,z,line[1],line[2])<line[3] then return not L.on_road(w,x,z) end
         end
+        if lake and (x-lake[1])^2+(z-lake[2])^2<lake[3]^2 then return not L.on_road(w,x,z) end
     end
     -- The engine's coordinate origin is the bedroom. Sea level is ten
     -- metres below the gate, and an existing road can form a causeway.
@@ -230,7 +292,7 @@ function L.init(w)
         {id="port",x=14200+rnd(4800),z=-20500-rnd(6300),style="port",households=260+rnd(92),name=rnd(12)},
         {id="province",x=25700+rnd(4100),z=-12400-rnd(4500),style="market",households=95+rnd(66),name=rnd(12)},
     }
-    w.landscape={version=1,road=road,places=places,
+    w.landscape={version=2,road=road,places=places,
         home={biome=layout==3 and "upland" or "forest",river=direction*(60+rnd(96)),layout=layout}}
     w.landscape.datum=surface(w,4,4)
     w.distance={sight=distance,village=math.floor(metres+.5),bank=math.floor(metres+.5)+43}
@@ -251,6 +313,9 @@ function L.plot(w,site,i)
     elseif site.style=="hamlets" then
         local center=(i-1)%3
         x,z=(center-1)*55+(column-3)*4+spread,row*10+15+jitter
+    elseif site.wards then
+        x,z=Wards.plot(site,i,h)
+        return {id=site.id.."_"..i,x=x,z=z,angle=h%36-18,scale=.88+(h%23)*.012}
     else
         x,z=(column-3.5)*10+spread,row*10+15+jitter
     end
@@ -323,15 +388,15 @@ end
 
 function L.rebase(s)
     if s.x>=-64 and s.x<64 and s.z>=-64 and s.z<64 then return false end
-    local room=s.land.room
+    local room,ward=s.land.room,s.land.ward
     L.place(s,L.position(s))
-    s.land.room=room
+    s.land.room,s.land.ward=room,ward
     return true
 end
 
 function L.height(s,x,z)
     if s.land.room then
-        local room=L.site(s.world,s.land.room)
+        local room=L.room_centre(s)
         return L.ground(s.world,room.x,room.z)
     end
     return L.ground(s.world,L.position(s,x,z))
@@ -412,8 +477,9 @@ end
 function L.landmarks(s)
     if s.land.room then
         local site=L.site(s.world,s.land.room)
-        local x,z=site.x-s.land.cx*L.chunk,site.z-s.land.cz*L.chunk
-        local id=site.region and "land_remote" or "land_"..site.id
+        local room=L.room_centre(s,site)
+        local x,z=room.x-s.land.cx*L.chunk,room.z-s.land.cz*L.chunk
+        local id=s.land.ward and "land_ward_"..s.land.ward or site.region and "land_remote" or "land_"..site.id
         return {{id,x,z-3},{"land_hall_exit",x,z+4}}
     end
     local w=s.world
@@ -421,6 +487,13 @@ function L.landmarks(s)
     local list={{"land_gate",-cx,gate_z-cz}}
     for _,site in ipairs(w.landscape.places) do
         list[#list+1]={"land_"..site.id,site.x-cx,site.z-cz}
+    end
+    Wards.landmarks(s,list)
+    for _,bank in ipairs(Ford.banks(w)) do
+        local x,z=bank[1]-cx,bank[2]-cz
+        if math.abs(x-s.x)<165 and math.abs(z-s.z)<165 then
+            list[#list+1]={"land_ford",x,z}
+        end
     end
     local site=L.remote(s)
     if site then list[#list+1]={"land_remote",site.x-cx,site.z-cz} end
@@ -447,11 +520,17 @@ function L.room(s,enter,id)
         s.land.room=site.id
         s.z=site.z-s.land.cz*L.chunk+3
     else
-        s.land.room=nil
+        site=L.room_centre(s,site)
+        s.land.room,s.land.ward=nil,nil
         s.z=site.z-s.land.cz*L.chunk+1.5
     end
     s.x=site.x-s.land.cx*L.chunk
     return "land_room",4
+end
+
+function L.room_centre(s,site)
+    site=site or L.site(s.world,s.land.room)
+    return s.land.ward and Wards.at(site,s.land.ward) or site
 end
 
 function L.remote(s)
@@ -483,13 +562,15 @@ end
 function L.clear(s,x,z,margin,airborne)
     local wx,wz=L.position(s,x,z)
     if s.land.room then
-        local site=L.site(s.world,s.land.room)
+        local site=L.room_centre(s)
         return math.abs(wx-site.x)<4.2-margin and math.abs(wz-site.z)<5-margin
     end
     if wx*wx+wz*wz<(GreatTower.floors[GreatTower.foot][3]+margin)^2 then return false end
-    if not airborne and L.water(s.world,wx,wz) and not FieldMagic.crosses_water(s) then return false end
+    if not airborne and L.water(s.world,wx,wz) and not FieldMagic.crosses_water(s)
+        and not Ford.supports(s,wx,wz,margin) then return false end
     for _,site in ipairs(L.near_sites(s.world,wx,wz)) do
-        if math.abs(site.x-wx)<110 and math.abs(site.z-wz)<site.households*1.5+90 then
+        local width=site.wards and 185 or 110
+        if math.abs(site.x-wx)<width and math.abs(site.z-wz)<math.max(width,site.households*1.5+90) then
             for _,p in ipairs(L.plots(s.world,site)) do
                 if math.abs(wx-p.x)<2.1*p.scale+margin and math.abs(wz-p.z)<1.8*p.scale+margin then
                     return false

@@ -62,6 +62,22 @@ local function exercise()
         assert(s.land_receipt.surveyed)
         choose(-1);assert(ui.mode=="land_market")
         label("do.history_beam")
+        choose(-2)
+        local site=L.site(s.world,"market")
+        local ward=Wards.at(site,"granary")
+        local dx,dz=ward.x-site.x,ward.z-site.z
+        local distance=math.sqrt(dx*dx+dz*dz)
+        walk_world(ward.x-dx/distance,ward.z-dz/distance)
+        inspect(ward.x-s.land.cx*L.chunk,ward.z-s.land.cz*L.chunk,"land_ward_granary")
+        label("do.land_ward")
+        assert(s.land.ward=="granary")
+        local wx,wz=ward.x-s.land.cx*L.chunk,ward.z-s.land.cz*L.chunk
+        walk(wx,wz-1.7);inspect(wx,wz-3,"land_ward_granary")
+        label("do.history_grain_petition")
+        assert(ui.view().notice==Words["msg.history_grain_enough"])
+        choose(-2);walk(wx,wz+3.1);inspect(wx,wz+4,"land_hall_exit");label("do.land_hall_exit")
+        walk_world(site.x,site.z+1)
+        inspect(site.x-s.land.cx*L.chunk,site.z-s.land.cz*L.chunk,"land_market")
         label("do.land_hall");assert(s.land.room=="market")
     end
     assert(ui.flush());game.state.playtest_done=true

@@ -116,6 +116,11 @@ function Survey.read(s,ui,t)
     if Overland.active(s) then
         local x,z=Overland.position(s)
         readings[#readings+1]=string.format(t("land.survey"),x,z,t("biome."..Overland.biome(s.world,x,z)),Overland.danger(s))
+        if x*x+z*z>15000^2 and s.world.landscape.version>=2 then
+            local flow=Overland.water_balance(s.world,math.floor(x/Overland.region),math.floor(z/Overland.region))
+            readings[#readings+1]=string.format(t("land.water_balance"),flow.rain/1e9,flow.incoming/1e9,
+                flow.outgoing/1e9,flow.soil/1e9,flow.terminal/1e9)
+        end
     end
     for _,node in ipairs(points) do
         local mark=position(node[2],node[3])

@@ -40,6 +40,7 @@ end
 local sound_for = {glass_breath="magic_resonance",glass_seal="magic_resonance",glass_turned="glass_set_down",ink_washed="pour_water",ink_wicking="pour_water",ink_eluted="pour_water",ink_visible="magic_resonance",ink_opened="greenhouse_work",new_flame="light_hearth",poured="pour_water",drunk="pour_water",
     way_chalked="magic_resonance",way_signed="threshold_arrival",
     hoist_filled="pour_water",hoist_poured="pour_water",hoist_raised="windlass_pawl",hoist_lowered="windlass_brake",
+    tower_pipe_pumped="windlass_pawl",tower_bath_filled="pour_water",
     weighed="glass_set_down",swapped="glass_set_down",borrowed="glass_set_down",
     lamp_flash="magic_resonance",blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance",
     planted="greenhouse_work",fine_crop="greenhouse_work",realm_entered="threshold_arrival",frontier_return="threshold_arrival"}

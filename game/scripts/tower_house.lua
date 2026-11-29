@@ -13,6 +13,7 @@ function H.install(s,morning)
     if not s.tower then return end
     s.tower.furnace=s.tower.furnace or {fuel=0,draft=true,lit=false}
     s.tower.freight=s.tower.freight or {reserve_j=18000,worked_j=0,trips=0}
+    s.tower.waterworks=s.tower.waterworks or {kitchen=0,bath=0,valve=true,work=0,raised=0}
     if s.tower.bedfire then return end
     local b=s.life
     s.tower.bedfire={fuel=b.fuel,lit=b.lit,draft=b.draft,room=b.room,shutters=false}
@@ -160,16 +161,40 @@ function H.act(s,id,value)
         h.bath.waste=0
         h.outflow=(h.outflow or 0)+kg
         return "tower_drained",30
+    elseif id=="tower_water_draw" and h.floor==T.kitchen then
+        local tank=h.waterworks
+        local kg=math.min(.25,tank.kitchen,3-s.stock.water)
+        if kg<=0 then return "hoist_empty",0 end
+        tank.kitchen=tank.kitchen-kg
+        s.stock.water=s.stock.water+kg
+        return "poured",12
+    elseif id=="tower_water_pump" and h.floor==T.kitchen then
+        local tank=h.waterworks
+        if not tank.valve then return "tower_pipe_closed",0 end
+        local kg=math.min(.5,tank.kitchen,2.5-tank.bath)
+        if kg<=0 then return "hoist_empty",0 end
+        tank.kitchen,tank.bath=tank.kitchen-kg,tank.bath+kg
+        tank.raised=tank.raised+kg
+        tank.work=tank.work+kg*9.81*(T.base(5)-T.base(T.kitchen))/.72
+        return "tower_pipe_pumped",18
+    elseif id=="tower_water_valve" and h.floor==5 then
+        local tank=h.waterworks
+        tank.valve=not tank.valve
+        return tank.valve and "tower_pipe_opened" or "tower_pipe_closed",4
     elseif id=="tower_wash" and h.floor==5 then
         local bath=h.bath
-        if value=="cold" or value=="hot" then
-            if bath.cold+bath.hot>=12 then return "tower_bath_full",0 end
-            if not Practice.take(s.stock,"water",.25) then return "empty",0 end
-            if value=="hot" then
-                if b.charge<41800 then s.stock.water=s.stock.water+.25;return "no_charge",0 end
-                b.charge=b.charge-41800
+        if value=="cold" or value=="hot" or value=="pipe_cold" or value=="pipe_hot" then
+            local tank=h.waterworks
+            local source,key,temperature=s.stock,"water",value
+            if value=="pipe_cold" or value=="pipe_hot" then
+                if not tank.valve then return "tower_pipe_closed",0 end
+                source,key,temperature=tank,"bath",value:sub(6)
             end
-            bath[value]=bath[value]+.25
+            if bath.cold+bath.hot>=12 then return "tower_bath_full",0 end
+            if temperature=="hot" and b.charge<41800 then return "no_charge",0 end
+            if not Practice.take(source,key,.25) then return "empty",0 end
+            if temperature=="hot" then b.charge=b.charge-41800 end
+            bath[temperature]=bath[temperature]+.25
             return "tower_bath_filled",22
         end
         if bath.cold+bath.hot<.5 then return "tower_bath_short",0 end

@@ -113,9 +113,13 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     read("wash",function()
         local s=ui.run
         local wash=s.tower.bath
-        return fmt("tower.mixed_water",wash.cold,wash.hot,H.bath_temperature(s),wash.waste)
+        local tank=s.tower.waterworks
+        return fmt("tower.mixed_water",wash.cold,wash.hot,H.bath_temperature(s),wash.waste).."\n"..
+            fmt("tower.pipe_reading",tank.kitchen,tank.bath,t(tank.valve and "open" or "closed"),tank.raised,tank.work)
     end,function()
         return {action("tower_wash","do.bath_cold","cold"),action("tower_wash","do.bath_hot","hot"),
+            action("tower_wash","do.bath_pipe_cold","pipe_cold"),action("tower_wash","do.bath_pipe_hot","pipe_hot"),
+            action("tower_water_valve"),
             action("tower_wash","do.bath_wash","wash")}
     end)
     read("infirmary",function()

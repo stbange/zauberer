@@ -130,8 +130,8 @@ function T.stair_position(f,x,z,old,margin)
 end
 
 -- Subdivisions use the same segments for movement queries and masonry.
-function T.partitions(s)
-    local floor=s.tower.floor
+function T.partitions(s,index)
+    local floor=index or s.tower.floor
     if floor==T.hall or floor==#T.floors then return {} end
     local variant=s.tower.variants[floor]
     local key=floor*5+variant

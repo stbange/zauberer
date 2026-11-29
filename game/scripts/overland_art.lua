@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 OverlandArt={}
 local A,L,T=OverlandArt,Overland,GreatTower
-local pocket,cube,disc,atlas,sun,key,rival,loading,fir
+local pocket,cube,disc,atlas,masonry,sun,lantern,key,rival,loading,fir
 local woods={}
 local meshes,pieces={},{}
 local tiles={}
@@ -13,6 +13,7 @@ local soil={
 }
 local material={roughness=.93,cast_shadow=true}
 local water={color={.26,.49,.54,1},roughness=.24,metallic=.39,cast_shadow=false}
+local ice_floor={color={.66,.80,.85,1},roughness=.35,metallic=.22,cast_shadow=false}
 local road={color={.48,.43,.35,1},roughness=.94,cast_shadow=false}
 
 function A.pocket()
@@ -58,12 +59,14 @@ end
 
 local poi_assets={custodian="glassmaker",priority_board="guild-notice",specimen="specimen-shrine",
     scriptorium="copying-house",field_chapel="village-chapel",bridge="footbridge",moon_staff="lunar-staff"}
+local ward_assets={guild="glassmakers-house",granary="watermill",chapel="village-chapel",
+    court="copying-house",quay="parish-road-lodge"}
 
 local function sites(s,x,z)
     local w=s.world
     local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
     for _,site in ipairs(L.near_sites(w,x,z)) do
-        if math.abs(site.x-x)<150 and math.abs(site.z-z)<site.households*1.5+150 then
+        if math.abs(site.x-x)<(site.wards and 225 or 150) and math.abs(site.z-z)<site.households*1.5+150 then
             local model=mesh("village-house")
             roofs(w,site,function(p)
                 if math.abs(p.x-x)<65 and math.abs(p.z-z)<65 then
@@ -72,6 +75,15 @@ local function sites(s,x,z)
             end)
             local name=site.id=="capital" and "glassmakers-house" or "watermill"
             put("settlement_hall",mesh(name),material,site.x-ox+6,L.ground(w,site.x+6,site.z),site.z-oz,1.35,1.35,1.35,0)
+            for _,ward in ipairs(site.wards or {}) do
+                if (ward.x-x)^2+(ward.z-z)^2<90^2 then
+                    local y=L.ground(w,ward.x,ward.z)
+                    local yaw=math.deg(math.atan2(ward.dx,ward.dz))
+                    put(ward.id,mesh(ward_assets[ward.kind]),material,ward.x-ox+ward.dx*4,y,ward.z-oz+ward.dz*4,
+                        1.28,1.28,1.28,yaw)
+                    put("ward_board",mesh("guild-notice"),material,ward.x-ox,y,ward.z-oz)
+                end
+            end
         end
     end
     local parcel=s.land_parcel
@@ -119,6 +131,26 @@ local function finish_ground(s,cellx,cellz)
     end end
     if math.abs(x)<170 and math.abs(z)<170 then tower(ox,oz) end
     sites(s,x,z)
+    local fx,fz=Ford.site(w)
+    if math.abs(fx-x)<80 and math.abs(fz-z)<80 then
+        local wood={color={.29,.16,.09,1},roughness=.88,cast_shadow=true}
+        for _,bank in ipairs(Ford.banks(w)) do
+            local y=L.ground(w,bank[1],bank[2])
+            put("ford_gauge_post",cube,wood,bank[1]-ox,y+.58,bank[2]-oz,.16,1.16,.16)
+            put("ford_gauge_board",cube,wood,bank[1]-ox,y+.99,bank[2]-oz,.55,.23,.08)
+        end
+        local ice=Ford.ice(s)
+        if ice and ice.solid>0 then
+            local seam={color={.38,.57,.64,1},roughness=.47,cast_shadow=false}
+            for i=-1,1 do
+                local px=fx+i*6
+                local y=L.ground(w,px,fz)+.015
+                put("ford_ice",cube,ice_floor,px-ox,y,fz-oz,6.03,.11,3.6)
+                local pitch=L.hash(w.seed,763,i,0)%57-28
+                put("ice_seam",cube,seam,px-ox+.8,y+.057,fz-oz,.043,.008,2.65,pitch)
+            end
+        end
+    end
     if biome=="forest" or biome=="upland" then
         for u=math.floor(x/27)-3,math.floor(x/27)+3 do
             for v=math.floor(z/27)-3,math.floor(z/27)+3 do
@@ -205,11 +237,11 @@ function A.draw(s)
 end
 
 local function hall(s)
-    local site=L.site(s.world,s.land.room)
+    local site=L.room_centre(s)
     local x,z=site.x-s.land.cx*L.chunk,site.z-s.land.cz*L.chunk
     local y=L.ground(s.world,site.x,site.z)
     local wood={color={.29,.18,.11,1},roughness=.82,cast_shadow=true}
-    local wall={color={.64,.60,.51,1},roughness=.95,cast_shadow=true}
+    local wall={color={.78,.73,.64,1},tex=masonry,roughness=.95,cast_shadow=true}
     local tile={color={.45,.35,.24,1},roughness=.92}
     put("hall_floor",cube,tile,x,y-.1,z,8.6,.2,10.2)
     put("hall_ceiling",cube,wood,x,y+3.9,z,8.6,.18,10.2)
@@ -219,8 +251,38 @@ local function hall(s)
     end
     for i=-2,2 do put("hall_beam",cube,wood,x,y+3.75,z+i*2,8.6,.22,.19) end
     put("counter",cube,wood,x,y+.87,z-3.55,3.25,.34,.65)
-    put("roll_of_obligations",mesh("loaned-register"),material,x,y,z-3.5)
+    for _,dx in ipairs({-1.22,1.22}) do
+        put("counter_leg",cube,wood,x+dx,y+.36,z-3.55,.17,.72,.48)
+    end
+    put("roll_of_obligations",mesh("loaned-register"),material,x-.34,y+1.04,z-3.55)
     put("door_leaf",cube,wood,x,y+1.1,z+4.91,1.5,2.2,.12)
+    put("lantern_stem",cube,wood,x-.8,y+2.67,z-.76,.07,1.05,.07)
+    put("lantern_flame",cube,{color={1,.82,.45,1},emissive={2.2,1.0,.22},cast_shadow=false},
+        x-.8,y+2.12,z-.76,.08,.20,.08)
+    eng.render.set_light(lantern,{pos={x-.8,y+2.12,z-.76},color={11.5,8.2,5.3},range=11})
+    if s.land.ward=="granary" or s.land.ward=="quay" then
+        for i=1,4 do
+            local offset=(i-2.5)*1.22
+            put("store_barrel",disc,wood,x-3.25,y+.49,z+offset,.35,.98,.35)
+            put("barrel_hoop",disc,material,x-3.25,y+.66,z+offset,.36,.08,.36)
+            put("accounted_sack",cube,tile,x+3.25,y+.35,z+offset,.67,.69,.84)
+        end
+    elseif s.land.ward=="chapel" then
+        put("shrine",mesh("specimen-shrine"),material,x,y,z-1.9)
+    elseif s.land.ward then
+        for i=1,4 do
+            put("bench",cube,wood,x+(i%2==0 and 2.9 or -2.9),y+.52,z+(i>2 and 1.5 or -.2),.62,.19,1.3)
+        end
+    elseif site.id=="parish" then
+        local cloth={color={.78,.70,.60,1},tex=atlas,roughness=.91,cast_shadow=true}
+        put("ferrier_at_the_counter",mesh("rival-scholar"),cloth,x+1.6,y,z-4.15,1,1,1,180)
+    end
+    local clerk=Civilization.clerk(s)
+    if clerk then
+        local cloth={color={.73,.61,.49,1},tex=atlas,roughness=.87,cast_shadow=true}
+        local height=FieldMagic.person(s,clerk.id).health==0 and .37 or 1
+        put("ward_clerk",mesh("rival-scholar"),cloth,clerk.x,y,clerk.z,1,height,1,180)
+    end
 end
 
 local function travellers(s)
@@ -247,14 +309,20 @@ function A.sync(s)
     end
     local x,z=L.position(s)
     local cx,cz=math.floor(x/8),math.floor(z/8)
-    local place=s.land.room or (cx.."/"..cz)
+    local place=s.land.ward or s.land.room or (cx.."/"..cz)
     local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel)
+    local clerk=Civilization.clerk(s)
+    if clerk then wanted=wanted.."/"..tostring(FieldMagic.person(s,clerk.id).health==0) end
+    local ice=Ford.ice(s)
+    if ice and ice.solid>0 then wanted=wanted.."/ice/"..ice.start end
     if not cube then
         cube=eng.asset.box(1,1,1)
         disc=eng.asset.cylinder(1,1,1,48)
         atlas=eng.asset.load_texture("assets/textures/tower-atlas.png",true)
+        masonry=eng.asset.load_texture("assets/textures/tower-masonry.png",true)
         material.tex=atlas
         sun=eng.render.add_light({type="dir",pocket=A.pocket(),dir={.38,-.61,.29},color={1.18,1.15,1.11},shadow=true})
+        lantern=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=11})
     end
     travellers(s)
     if key==wanted then
@@ -263,7 +331,10 @@ function A.sync(s)
     end
     clear()
     if s.land.room then clear_tiles();hall(s)
-    else loading=begin_ground(s,cx,cz);stream_ground(s) end
+    else
+        eng.render.set_light(lantern,{color={0,0,0}})
+        loading=begin_ground(s,cx,cz);stream_ground(s)
+    end
     eng.render.set_light(sun,{color={1.18,1.15,1.11}})
     key=wanted
 end

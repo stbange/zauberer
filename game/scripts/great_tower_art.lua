@@ -6,6 +6,7 @@ local pieces,meshes={},{}
 local key,space,cube,disc,stone_tex,sun,lamplight,chandelier_light,glyph_plane
 local gallery_lamps={}
 local flames,glyphs,cages={},{},{}
+local joining,viewer,working
 local smoke,sparks
 local walls=48
 local stone={color={.83,.80,.73,1},roughness=.93,cast_shadow=true}
@@ -38,12 +39,17 @@ end
 
 local function object(name,mesh,mat,x,y,z,sx,sy,sz,yaw)
     local id=eng.scene.spawn("tower_"..name)
-    eng.scene.set_pocket(id,A.pocket())
+    eng.scene.set_pocket(id,working and viewer.pocket or A.pocket())
     eng.scene.set_mesh(id,mesh,mat)
     eng.scene.set_pos(id,x,y,z)
     if sx then eng.scene.set_scale(id,sx,sy,sz) end
     if yaw then eng.scene.set_rot_deg(id,0,yaw,0) end
-    pieces[#pieces+1]=id
+    local group=working and working.pieces or pieces
+    group[#group+1]=id
+    if working then
+        working.quota=working.quota-1
+        if working.quota==0 then coroutine.yield() end
+    end
     return id
 end
 
@@ -110,6 +116,12 @@ local function fitting(kind,x,y,z,index,s)
         table_at(x,y,z,1.7,.8)
         object("windlass",asset("windlass-drum"),iron,x,y+.8,z)
         object("bucket",asset("cistern-bucket"),wood,x+.96,y,z)
+        if index==T.kitchen then
+            object("header_tank",disc,wood,x-.36,y+.39,z,.36,.77,.36)
+            local kg=s.tower.waterworks.kitchen
+            if kg>0 then object("header_water",disc,water,x-.36,y+.10+.15*kg,z,.31,.012,.31) end
+            box("kitchen_riser",gold,x+.48,y+.40,z,.064,.8,.064)
+        end
     elseif kind=="lower_cage" or kind=="upper_cage" then
         for _,dx in ipairs({-.69,.69}) do
             box("cargo_guide",wood,x+dx,y+1.33,z,.13,2.65,.12)
@@ -120,7 +132,8 @@ local function fitting(kind,x,y,z,index,s)
         local d={x=x,y=y,z=z}
         d.deck=box("goods_cradle",wood,x,y+.19,z+.25,1.18,.26,.76)
         d.load=box("covered_tray",linen,x,y+.40,z+.25,.46,.14,.32)
-        cages[kind=="lower_cage" and "transfer" or "solar"]=d
+        local place=working and working.cages or cages
+        place[kind=="lower_cage" and "transfer" or "solar"]=d
     elseif kind=="tub" then
         local r=.87
         object("tub_bottom",disc,wood,x,y+.09,z,r,.18,r)
@@ -131,6 +144,12 @@ local function fitting(kind,x,y,z,index,s)
         local bath=s.tower.bath
         local kg=index==5 and bath.cold+bath.hot or 2
         if kg>0 then object("bath_water",disc,water,x,y+.185+.42*kg/12,z,r*.88,.013,r*.88) end
+        if index==5 then
+            box("bath_riser",gold,x,y+.53,z-.83,.07,1.05,.075)
+            box("bath_spout",gold,x,y+1.0,z-.67,.079,.08,.36)
+            local yaw=s.tower.waterworks.valve and 0 or 90
+            box("bath_stopcock",iron,x,y+1.12,z-.79,.27,.06,.055,yaw)
+        end
     elseif kind=="barrel" or kind=="spring" then
         local r=.57
         object(kind,disc,wood,x,y+.33,z,r,.66,r)
@@ -188,12 +207,13 @@ end
 local function threshold(d,y,closed)
     local a=math.atan2(d.x,-d.z)
     local c,sn=math.cos(a),math.sin(a)
+    local x,z=d.x-.35*sn,d.z+.35*c
     for _,side in ipairs({-1,1}) do
-        box("door_pier",dark,d.x+c*side*.82,y+1.18,d.z+sn*side*.82,.23,2.36,.33,-math.deg(a))
+        box("door_pier",dark,x+c*side*.82,y+1.18,z+sn*side*.82,.23,2.36,.33,-math.deg(a))
     end
-    box("door_head",wood,d.x,y+2.40,d.z,1.83,.19,.38,-math.deg(a))
-    box("door_threshold",gold,d.x,y+.014,d.z,1.36,.025,.28,-math.deg(a))
-    if closed then box("barred_door",wood,d.x,y+1.13,d.z,1.41,2.24,.12,-math.deg(a)) end
+    box("door_head",wood,x,y+2.40,z,1.83,.19,.38,-math.deg(a))
+    box("door_threshold",gold,x,y+.014,z,1.36,.025,.28,-math.deg(a))
+    if closed then box("barred_door",wood,x,y+1.13,z,1.41,2.24,.12,-math.deg(a)) end
 end
 
 local function circle_gallery(y)
@@ -242,7 +262,7 @@ local function floor(s,index)
     object("pavement",disc,dark,0,y-.09,0,r,.18,r)
     if not cap then object("vault",disc,stone,0,y+height+.12,0,r,.24,r) end
     shell(index,y,height,index==T.bedroom and s.tower.bedfire.shutters)
-    for _,line in ipairs(T.partitions(s)) do
+    for _,line in ipairs(T.partitions(s,index)) do
         plank("radial_wall",stone,line.x,line.z,line.xx,line.zz,y+height*.5,height,.25)
     end
     for _,d in ipairs(T.doors(index)) do threshold(d,y,s.tower.doors[T.door_key(d)]) end
@@ -312,27 +332,122 @@ local function stairs(s,flight)
             end
             local bx,bz=T.point(f,p,-.83)
             local cx,cz=T.point(f,(j+1)/f.count,-.83)
-            plank("stair_rail",wood,bx,bz,cx,cz,h+1,.13,.10)
+            if j>0 and j<f.count-2 then
+                plank("stair_inner_wall",dark,bx,bz,cx,cz,h+1.34,3.2,.23)
+                plank("stair_rail",wood,bx,bz,cx,cz,h+1,.13,.32)
+            end
+            local tx,tz=T.point(f,(j+.5)/f.count)
+            box("stair_vault",stone,tx,h+2.81,tz,1.91,.23,f.arc/f.count+.25,-math.deg(angle)+90)
         end
+    end
+    for _,p in ipairs({.23,.75}) do
+        local x,z=T.point(f,p,-.65)
+        local y=T.stair_height(i,f,p)
+        box("stair_sconce",iron,x,y+1.64,z,.18,.24,.18)
+        box("stair_candle",wax,x,y+1.82,z,.09,.27,.09)
     end
     for _,p in ipairs({0,1}) do
         local x,z=T.point(f,p)
         local y=T.stair_height(i,f,p)
+        local a=f.a+math.rad(151)*p
+        local ex,ez=x+(p==0 and -.09 or .09)*math.cos(a),z+(p==0 and -.09 or .09)*math.sin(a)
+        box("stair_end_wall",stone,ex,y+1.38,ez,2.1,2.92,.17,90-math.deg(a))
         local closed=s.tower.doors[T.door_key(flight)]
         threshold({x=x,z=z},y,closed)
         if not closed then
             local r=math.sqrt(x*x+z*z)
             local a=math.atan2(x,-z)
-            local landing=T.floors[i+p]
             box("landing",dark,x*(r-1.85)/r,y-.12,z*(r-1.85)/r,3.24,.24,3.65,-math.deg(a))
             box("landing_lintel",stone,x*(r-.58)/r,y+2.61,z*(r-.58)/r,2.05,.30,.18,-math.deg(a))
-            local node=landing[4][1]
-            fitting(node[4],node[2],y,node[3],i+p,s)
         end
     end
 end
 
+-- Reuse one clipped sightline to the closest open threshold. While its
+-- destination builds behind the aperture, the current room stays intact.
+local function release_join()
+    if not joining then return end
+    for _,id in ipairs(joining.pieces) do eng.scene.despawn(id) end
+    eng.scene.set_pos(viewer.entry,0,-4096,0)
+    eng.scene.set_pos(viewer.exit,0,-4096,0)
+    joining=nil
+end
+
+local function near_door(s)
+    local current=s.tower
+    if current.gallery then return end
+    if current.flight then
+        local leg=current.flight
+        local lower=leg.t<.5
+        local endpoint=leg.lower+(lower and 0 or 1)
+        local door=T.door(endpoint,leg.lane,lower)
+        if (door.x-s.x)^2+(door.z-s.z)^2<6.4^2 and not current.doors[T.door_key(door)] then
+            return door,endpoint
+        end
+        return
+    end
+    local candidate,nearest=nil,6.4^2
+    for _,door in ipairs(T.doors(current.floor)) do
+        local d=(door.x-s.x)^2+(door.z-s.z)^2
+        if d<nearest and not current.doors[T.door_key(door)] then
+            candidate,nearest=door,d
+        end
+    end
+    return candidate
+end
+
+local function open_viewer()
+    local pocket=eng.scene.register_pocket("tower_through_door")
+    local function anchor(name,where)
+        local id=eng.scene.spawn(name)
+        eng.scene.set_pocket(id,where)
+        eng.scene.set_pos(id,0,-4096,0)
+        return id
+    end
+    local entry=anchor("tower_sightline_source",A.pocket())
+    local exit=anchor("tower_sightline_destination",pocket)
+    eng.portal.link(entry,exit,1.37,2.26,1,false,false)
+    eng.render.add_light({type="dir",pocket=pocket,dir={.14,-.56,-.34},color={1.57,1.48,1.39}})
+    viewer={pocket=pocket,entry=entry,exit=exit,
+        lamp=eng.render.add_light({type="point",pocket=pocket,color={0,0,0},range=25}),
+        doorway=eng.render.add_light({type="point",pocket=pocket,color={0,0,0},range=19})}
+end
+
+local function stream_join(s)
+    local door,index=near_door(s)
+    if not door then release_join();return end
+    local wanted=door.id.."/"..(index or s.tower.floor).."/"..tostring(index)
+    if joining and joining.key~=wanted then release_join() end
+    if not joining then
+        if not viewer then open_viewer() end
+        joining={key=wanted,pieces={},cages={},index=index,thread=coroutine.create(function()
+            if index then floor(s,index) else stairs(s,door) end
+        end)}
+    end
+    if joining.ready then return end
+    working=joining
+    working.quota=40
+    local ok,err=coroutine.resume(working.thread)
+    working=nil
+    assert(ok,err)
+    if coroutine.status(joining.thread)~="dead" then return end
+    local y=T.base(index or s.tower.floor)
+    local a=math.atan2(door.x,-door.z)
+    local x,z=door.x-.35*math.sin(a),door.z+.35*math.cos(a)
+    local yaw=-math.deg(a)+(index and 180 or 0)
+    eng.scene.set_pos(viewer.entry,x,y+1.14,z)
+    eng.scene.set_rot_deg(viewer.entry,0,yaw,0)
+    eng.scene.set_pos(viewer.exit,x,y+1.14,z)
+    eng.scene.set_rot_deg(viewer.exit,0,yaw+180,0)
+    eng.render.set_light(viewer.lamp,{pos=index and {-3.4,y+2,-.7} or {door.x,y+1.7,door.z},
+        color={3.6,2.53,1.56}})
+    eng.render.set_light(viewer.doorway,{pos={door.x*.78,y+2.4,door.z*.78},color={5.1,4.2,3.0}})
+    joining.ready=true
+    joining.thread=nil
+end
+
 function A.reset()
+    release_join()
     if not key then return end
     for _,id in ipairs(pieces) do eng.scene.despawn(id) end
     pieces,cages={},{}
@@ -352,10 +467,13 @@ function A.sync(s)
         wanted=wanted.."/"..Codec.save({s.slate,s.circle,s.facing})
     elseif not flight and tower.floor==5 then
         wanted=wanted.."/"..tostring(not not T.screen_opaque(s,s.z)).."/"..(tower.bath.cold+tower.bath.hot)
+            .."/"..tostring(tower.waterworks.valve)
+    elseif not flight and tower.floor==T.kitchen then
+        wanted=wanted.."/"..tower.waterworks.kitchen
     elseif not flight and tower.floor==T.bedroom then
         wanted=wanted.."/"..tostring(tower.bedfire.shutters)
     end
-    if key==wanted then return end
+    if key==wanted then stream_join(s);return end
     A.reset()
     if not cube then
         cube=eng.asset.box(1,1,1)
@@ -388,8 +506,15 @@ function A.sync(s)
     local hall=not flight and tower.floor==T.hall
     eng.render.set_light(chandelier_light,{pos={0,height+8,0},color=hall and {23,18,13} or {0,0,0}})
     for i,id in ipairs(gallery_lamps) do
-        eng.render.set_light(id,{pos={i==1 and -7 or 7,height+4.5,i==1 and -8 or 5},
-            range=30,color=hall and {18,12,6.7} or {0,0,0}})
+        if flight then
+            local f=T.flight(flight.lower,flight.lane)
+            local p=i==1 and .23 or .75
+            local x,z=T.point(f,p,-.62)
+            eng.render.set_light(id,{pos={x,T.stair_height(flight.lower,f,p)+1.85,z},range=12,color={4.8,3.1,1.55}})
+        else
+            eng.render.set_light(id,{pos={i==1 and -7 or 7,height+4.5,i==1 and -8 or 5},
+                range=30,color=hall and {18,12,6.7} or {0,0,0}})
+        end
     end
     if lit then
         local y=T.base(lit)
@@ -406,24 +531,35 @@ function A.sync(s)
         eng.particles.set_rate(sparks,4)
     end
     key=wanted
+    stream_join(s)
 end
 
-function A.draw(s,seconds)
-    if not T.inside(s) or s.life.dead then return end
-    for leg,d in pairs(cages) do
+local function cargo_at(s,group)
+    for leg,d in pairs(group) do
         local height=TowerHouse.cage_height(s,leg)
         local seen=math.abs(height-d.y)<2.4
         local cargo=s.tower.delivery
         eng.scene.set_pos(d.deck,d.x,seen and height+.19 or -446,d.z+.25)
         eng.scene.set_pos(d.load,d.x,seen and cargo and cargo.shelf==leg and height+.40 or -446,d.z+.25)
     end
+end
+
+function A.draw(s,seconds)
+    if not T.inside(s) or s.life.dead then return end
+    cargo_at(s,cages)
+    if joining and joining.ready then cargo_at(s,joining.cages) end
     local i=T.visible_fire(s)
     if not i then return end
     local y=T.base(i)
     local frame=math.floor(seconds*9)%6+1
     local flicker=1+.085*math.sin(seconds*9.3)+.057*math.sin(seconds*14.8)
-    eng.render.set_light(lamplight,{pos={-3.05,y+.83,-.73},
-        color={7.2*flicker,3.9*flicker,1.5*flicker},range=13})
-    eng.render.draw_sprite(-3.19,y+.38,-.84,.62,.64,flames[frame],1,.74,.51,A.pocket(),true)
-    eng.render.draw_sprite(-3.18,y+.34,-.57,.43,.47,flames[(frame+2)%6+1],1,.62,.38,A.pocket(),true)
+    local light={pos={-3.05,y+.83,-.73},color={7.2*flicker,3.9*flicker,1.5*flicker},range=13}
+    eng.render.set_light(lamplight,light)
+    local pocket=A.pocket()
+    if joining and joining.ready and joining.index==i then
+        eng.render.set_light(viewer.lamp,light)
+        pocket=viewer.pocket
+    end
+    eng.render.draw_sprite(-3.19,y+.38,-.84,.62,.64,flames[frame],1,.74,.51,pocket,true)
+    eng.render.draw_sprite(-3.18,y+.34,-.57,.43,.47,flames[(frame+2)%6+1],1,.62,.38,pocket,true)
 end

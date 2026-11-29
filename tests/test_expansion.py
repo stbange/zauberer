@@ -21,7 +21,7 @@ def play(game, web, out):
         stair.mkdir()
         path = stair / "walk.lua"
         path.write_text(field_fixture("great_tower_journey.lua"), encoding="utf-8")
-        run_script(game, web, 493, path, stair, "11000")
+        run_script(game, web, 493, path, stair, "14500")
         records = {}
         for seed in (81, 493):
             bench = root / f"experiments-{seed}"
@@ -37,7 +37,7 @@ def play(game, web, out):
             fixture = field_fixture("overland_journey.lua")
             for phase in ("out", "return"):
                 path.write_text(f'overland_phase="{phase}"\n' + fixture, encoding="utf-8")
-                run_script(game, web, seed, path, land, "12500")
+                run_script(game, web, seed, path, land, "15500")
             record = saved_record(land / "saves", "expansion_witness")
             assert record["foot"] == -104
             assert record["evidence"]["silt"]["year"] == record["evidence"]["beam"]["year"]

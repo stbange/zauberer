@@ -45,6 +45,7 @@ E.definitions={
 }
 
 function E.enabled(s) return s and s.world.tower_version==GreatTower.version end
+function E.revised_country(s) return s.world.landscape and s.world.landscape.version>=2 end
 
 local function instruments(s)
     local h=s.tower
@@ -62,6 +63,18 @@ local function at_parish(s)
 end
 
 function E.available(s,law)
+    if not E.enabled(s) then return end
+    if law.channel=="ford_ice" then
+        if not Ford.near(s) then return "field_need_ford" end
+        local ice=Ford.ice(s)
+        if ice and ice.expires>s.life.seconds then return "field_ford_bound" end
+    elseif law.id=="two_handed_oath" and E.revised_country(s) then
+        local marks=s.tower.experiments
+        if marks and marks.oath or not Civilization.oath_ready(s,law.onset_s) then
+            return "field_need_assent"
+        end
+        return
+    end
     if not law.station then return end
     if law.station==0 then
         if not at_parish(s) then return "field_need_station" end
@@ -195,9 +208,12 @@ function experiments.light_along_the_ruling(s,law,m)
 end
 
 function experiments.two_handed_oath(s,law,m)
-    if not s.civil.reproduced or not s.civil.proof.copy then return 0,"records" end
-    m.oath={clause="ferry",speaker=s.world.witness,year=s.world.civilization.year,assent=s.life.seconds}
-    return law.magnitude,"records"
+    if not E.revised_country(s) then
+        if not s.civil.reproduced or not s.civil.proof.copy then return 0,"records" end
+        m.oath={clause="ferry",speaker=s.world.witness,year=s.world.civilization.year,assent=s.life.seconds}
+        return law.magnitude,"records"
+    end
+    return Civilization.oath_sign(s,m) and law.magnitude or 0,"records"
 end
 
 function experiments.spirit_of_the_old_watercourse(s,law,m)
@@ -275,10 +291,12 @@ function E.revise(s,law,aim)
         record.bridge=FieldMagic.place(s)
         return 1,"charges"
     elseif id=="frost_across_the_ford" then
-        if not at_parish(s) then return 0,"millimetres" end
-        local p=instruments(s)
-        p.ice={kg=30,thickness_mm=6,joules=10020000,expires=until_time(s,law)}
-        return p.ice.thickness_mm,"millimetres"
+        if law.channel~="ford_ice" then
+            if not at_parish(s) then return 0,"millimetres" end
+            instruments(s).ice={kg=30,thickness_mm=6,joules=10020000,expires=until_time(s,law)}
+            return 6,"millimetres"
+        end
+        return Ford.freeze(s,law,instruments(s)),"millimetres"
     elseif id=="borrow_tomorrows_rain" then
         local m=instruments(s)
         local pending=m.rain_debt
@@ -303,6 +321,7 @@ function E.advance(s)
     local m=s.tower and s.tower.experiments
     if not m then return end
     local seconds=s.life.seconds
+    if m.ford_ice and m.ford_ice.solid>0 then Ford.advance(s,m.ford_ice) end
     local meniscus=m.meniscus
     if meniscus and seconds<=meniscus.expires then
         meniscus.ml=math.max(meniscus.ml,math.floor(s.batch.collected[meniscus.receiver]*1000+.5))

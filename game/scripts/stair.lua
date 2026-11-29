@@ -84,9 +84,12 @@ function Stair.act(s,id,n)
         return "hoist_filled",8
     elseif id=="hoist_empty" then
         if landing~="upper" or h.height~=head then return "hoist_above",0 end
-        local load=math.min(h.water,math.max(0,3-s.stock.water))
+        local tank=GreatTower.inside(s) and n=="header" and s.tower.waterworks
+        local source,key,capacity=s.stock,"water",3
+        if tank then source,key,capacity=tank,"kitchen",4 end
+        local load=math.min(h.water,math.max(0,capacity-source[key]))
         if load<.00001 then return "hoist_empty",0 end
-        h.water=h.water-load;s.stock.water=s.stock.water+load
+        h.water=h.water-load;source[key]=source[key]+load
         s.works.delivered=s.works.delivered+load;h.delivered=h.delivered+load
         return "hoist_poured",6
     elseif id=="hoist_haul" then

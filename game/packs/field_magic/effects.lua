@@ -16,6 +16,7 @@ for _,school in ipairs(FieldMagicCatalogue) do
 end
 
 magic.expanded={}
+magic.expanded_first={}
 local reviewed={}
 for _,entry in ipairs(magic.ordered) do
     if not E.retired[entry.id] then
@@ -24,9 +25,15 @@ for _,entry in ipairs(magic.ordered) do
             add={}
             for k,v in pairs(entry) do add[k]=v end
             add.review=true
+            if entry.id=="frost_across_the_ford" then
+                magic.first_frost={}
+                for k,v in pairs(add) do magic.first_frost[k]=v end
+                add.channel,add.magnitude="ford_ice",2900000 -- kJ extracted
+            end
         end
         reviewed[add.id]=add
         magic.expanded[#magic.expanded+1]=add
+        magic.expanded_first[#magic.expanded_first+1]=entry.id=="frost_across_the_ford" and magic.first_frost or add
     end
 end
 for i,row in ipairs(E.definitions) do
@@ -36,15 +43,20 @@ for i,row in ipairs(E.definitions) do
     assert(not magic.entries[id] and magic.schools[school])
     reviewed[id]=entry
     magic.expanded[#magic.expanded+1]=entry
+    magic.expanded_first[#magic.expanded_first+1]=entry
 end
 
 function magic.entry(s,id)
-    if E.enabled(s) then return reviewed[id] end
+    if E.enabled(s) then
+        if id=="frost_across_the_ford" and not E.revised_country(s) then return magic.first_frost end
+        return reviewed[id]
+    end
     return magic.entries[id]
 end
 
 function magic.catalogue(s)
-    return E.enabled(s) and magic.expanded or magic.ordered
+    if not E.enabled(s) then return magic.ordered end
+    return E.revised_country(s) and magic.expanded or magic.expanded_first
 end
 
 function magic.state(s) return s and s.packs and s.packs.field_magic end
@@ -156,6 +168,8 @@ end
 
 function magic.actors(s)
     local list={}
+    local clerk=Civilization.clerk(s)
+    if clerk then list[#list+1]=clerk end
     if s.outside and not s.stair and s.field.kind=="valley" then
         local keeper=Overland.active(s) and Overland.poi(s,"custodian") or TowerArt.landmarks.custodian
         if keeper then list[#list+1]={id="keeper",x=keeper.x,y=keeper.y+1,z=keeper.z,person=true} end
@@ -260,9 +274,11 @@ local function damage(s,actor,amount,medium)
     if lost>0 and actor.person then
         state.alarm=math.min(100,state.alarm+lost+15)
         if state.health==0 then state.recover=s.life.seconds+10800 end
-        if magic.detection(s,"sight",distance(s.x,s.z,actor.x,actor.z)) or magic.detection(s,"sound",3) then
+        local seen=magic.detection(s,"sight",distance(s.x,s.z,actor.x,actor.z))
+        if seen or magic.detection(s,"sound",3) then
             state.trust=math.max(-100,state.trust-lost);p.incidents=p.incidents+1
         end
+        if actor.office then Civilization.ward_harm(s,actor,lost,seen) end
         for _,witness in ipairs(magic.actors(s)) do
             if witness.person and witness.id~=actor.id and magic.detection(s,"sight",distance(s.x,s.z,witness.x,witness.z))
                 and magic.along(s,witness.x,witness.z) then

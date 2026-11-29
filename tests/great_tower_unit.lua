@@ -23,11 +23,18 @@ assert(not H.before(legacy) and H.act(legacy,"tower_route",4)==nil)
 
 local prev_eng=eng
 local entities,serial={},0
+local portals,poses={},{}
 local function noop() end
 eng={
     scene={spawn=function(id) serial=serial+1;entities[serial]=id;return serial end,
-        despawn=function(id) assert(entities[id]);entities[id]=nil end,
-        set_mesh=noop,set_scale=noop,set_pos=noop,set_rot_deg=noop,set_pocket=noop,register_pocket=function()return 3 end},
+        despawn=function(id) assert(entities[id]);entities[id],poses[id]=nil,nil end,
+        set_mesh=noop,set_scale=noop,set_pos=function(id,_,y) poses[id]=y end,
+        set_rot_deg=noop,set_pocket=noop,register_pocket=function(name) return name=="great_tower" and 3 or 4 end},
+    portal={link=function(a,b)
+        portals={a,b}
+        assert(entities[a]=="tower_sightline_source" and entities[b]=="tower_sightline_destination")
+        return 0
+    end},
     asset={box=function()return 1 end,cylinder=function()return 1 end,load_mesh=function()return 1 end,
         load_texture=function()return 1 end},
     render={add_light=function()return 1 end,set_light=noop},
@@ -38,6 +45,7 @@ assert(not T.door(#T.floors,2,true))
 for i,floor in ipairs(T.floors) do
     assert(Words["floor."..floor[1]] and T.base(i)==floor[2]-104)
     T.arrive(s,i)
+    for _=1,22 do GreatTowerArt.sync(s) end
     GreatTowerArt.sync(s)
     local count=serial
     GreatTowerArt.sync(s)
@@ -60,12 +68,18 @@ for i,floor in ipairs(T.floors) do
         assert(T.cross(s,d.id))
         assert(#T.landmarks(s)==1)
         GreatTowerArt.sync(s)
+        assert(poses[portals[1]]==-4096)
+        for _=1,22 do GreatTowerArt.sync(s) end
+        near(poses[portals[1]],T.base(i)+1.14)
         local f=T.flight(d.lower,d.lane)
         assert(f.length>f.dy and f.count>=10)
         local x,z=T.point(f,.5)
         local clear,p=Stride.clear(s,x,z,d.t)
         assert(clear and p==.5 or clear and math.abs(p-.5)<1e-7)
         Stride.set_position(s,p)
+        s.x,s.z=x,z
+        GreatTowerArt.sync(s)
+        assert(poses[portals[1]]==-4096)
         assert(Stride.position(s)==p and not T.cross(s,"tower_landing"))
         assert(not Stride.clear(s,0,0,p))
         near(T.height(s,x,z),T.stair_height(d.lower,f,.5))
@@ -78,7 +92,8 @@ for i,floor in ipairs(T.floors) do
     end
 end
 GreatTowerArt.reset()
-assert(next(entities)==nil)
+assert(poses[portals[1]]==-4096 and poses[portals[2]]==-4096)
+for id in pairs(entities) do assert(id==portals[1] or id==portals[2]) end
 GreatTowerArt.sync(legacy)
 eng=prev_eng
 
@@ -181,3 +196,39 @@ for _=1,8 do assert(Campaign.act(s,"hoist_haul")=="hoist_raised") end
 T.arrive(s,T.kitchen)
 assert(Campaign.act(s,"hoist_empty")=="hoist_poured")
 near(s.stock.water,1)
+
+local header=s.tower.waterworks
+assert(Campaign.act(s,"tower_water_draw")=="hoist_empty")
+assert(Campaign.act(s,"tower_water_pump")=="hoist_empty")
+T.arrive(s,5)
+assert(Campaign.act(s,"tower_water_valve")=="tower_pipe_closed")
+assert(Campaign.act(s,"tower_wash","pipe_cold")=="tower_pipe_closed")
+T.arrive(s,2)
+for _=1,8 do assert(Campaign.act(s,"hoist_lower")=="hoist_lowered") end
+assert(Campaign.act(s,"hoist_fill")=="hoist_filled")
+local lifted=s.hoist.water
+for _=1,8 do assert(Campaign.act(s,"hoist_haul")=="hoist_raised") end
+T.arrive(s,T.kitchen)
+assert(Campaign.act(s,"hoist_empty","header")=="hoist_poured")
+near(header.kitchen,lifted)
+near(s.stock.water,1)
+assert(Campaign.act(s,"tower_water_pump")=="tower_pipe_closed")
+T.arrive(s,5)
+assert(Campaign.act(s,"tower_water_valve")=="tower_pipe_opened")
+T.arrive(s,T.kitchen)
+assert(Campaign.act(s,"tower_water_pump")=="tower_pipe_pumped")
+near(header.bath,.5)
+near(header.work,.5*9.81*5/.72)
+assert(Campaign.persist(s,storage))
+s=Campaign.resume(storage)
+header=s.tower.waterworks
+T.arrive(s,5)
+assert(Campaign.act(s,"tower_wash","pipe_cold")=="tower_bath_filled")
+assert(Campaign.act(s,"tower_wash","pipe_hot")=="tower_bath_filled")
+assert(Campaign.act(s,"tower_wash","pipe_hot")=="empty")
+near(s.tower.bath.cold+s.tower.bath.hot+header.kitchen+header.bath,lifted)
+near(H.bath_temperature(s),24)
+assert(Campaign.act(s,"tower_wash","wash")=="tower_washed")
+T.arrive(s,1)
+assert(Campaign.act(s,"tower_drain")=="tower_drained")
+near(s.tower.outflow,1.75)

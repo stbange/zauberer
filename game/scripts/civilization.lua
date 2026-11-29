@@ -44,7 +44,7 @@ function C.generate(w)
         contacts[i]={id=axis,year=failure+6*i,house=politics(8),
             site=places[(i-1)%#places+1],witness=i%2==1 and "covenant" or kind}
     end
-    w.civilization={version=1,year=age,epoch=failure,event=kind,chronicle=chronicles,contacts=contacts,
+    w.civilization={version=2,year=age,epoch=failure,event=kind,chronicle=chronicles,contacts=contacts,
         cults={{god=beliefs(12),form=cult_forms[first],site="parish",founded=pre+37},
             {god=beliefs(12)+12,form=cult_forms[other],site="port",founded=pre+183}},
         houses={crown=politics(12),empire=politics(12),successor=politics(12)+12},
@@ -67,6 +67,13 @@ function C.generate(w)
     }
     for _,event in ipairs(extra) do chronicles[#chronicles+1]=event end
     table.sort(chronicles,function(a,b) return a.year<b.year end)
+    Wards.generate(w)
+    w.civilization.sources={
+        port_tide={site="port",ward="quay",year=failure,source_year=chronicles[1].year,
+            custodian=Wards.at(L.site(w,"port"),"quay").keeper},
+        province_stone={site="province",ward="court",year=failure,source_year=failure-1,
+            custodian=Wards.at(L.site(w,"province"),"court").keeper},
+    }
 end
 
 function C.household(w,site,index)
@@ -124,6 +131,7 @@ function C.before(s)
     local due=(c.day+1)*86400
     if c.cargo then due=math.min(due,c.cargo.eta) end
     if c.courier then due=math.min(due,c.courier.eta) end
+    if c.migrant then due=math.min(due,c.migrant.eta) end
     if due>time then return due-time end
 end
 
@@ -131,7 +139,8 @@ function C.advance(s)
     local state=s.civil
     if not state then return end
     local day=math.floor(s.life.seconds/86400)
-    if day>state.day then
+    local dawn=day>state.day
+    if dawn then
         for _,stock in pairs(state.supply) do
             stock.food=math.min(40*stock.use,math.max(0,stock.food+(day-state.day)*(stock.yield-stock.use)))
         end
@@ -143,6 +152,10 @@ function C.advance(s)
         stock.food=stock.food+cargo.kg
         stock.imports=stock.imports+cargo.kg
         state.receipts[#state.receipts+1]={id=cargo.id,to=cargo.to,kg=cargo.kg,day=day}
+        if cargo.relief then
+            local claim=state.relief[cargo.to]
+            claim.status,claim.received="received",cargo.eta
+        end
         state.cargo=nil
         if #state.receipts>16 then table.remove(state.receipts,1) end
     end
@@ -155,6 +168,7 @@ function C.advance(s)
         note.tag,note.origin="claim","land_capital"
         note.passages={{"history.courier_receipt",courier.year,"history.source."..courier.source}}
     end
+    if (s.world.civilization.version or 1)>=2 then C.civic(s,dawn) end
     rival_clock(s)
 end
 
@@ -180,10 +194,51 @@ local function near_site(s,id)
     return (x-site.x)^2+(z-site.z)^2<30^2
 end
 
+local function ward_office(s,kind)
+    if not L.active(s) or s.land.ward~=kind then return end
+    local ward=L.room_centre(s)
+    local x,z=L.position(s)
+    if (x-ward.x)^2+(z-ward.z+3)^2<2.8^2 then return s.land.room,ward end
+end
+
+function C.clerk(s)
+    if not L.active(s) or not s.land.ward then return end
+    local ward=L.room_centre(s)
+    local x=ward.x-s.land.cx*L.chunk+1.6
+    local z=ward.z-s.land.cz*L.chunk-4.1
+    return {id=ward.id,site=s.land.room,person=true,office=true,x=x,z=z,
+        y=L.ground(s.world,ward.x,ward.z)+1.08,name=ward.keeper}
+end
+
+function C.ward_harm(s,clerk,integrity,seen)
+    local c=s.civil
+    local charter=s.world.civilization.charters[clerk.site]
+    local court=charter.holder=="empire" and "province" or "capital"
+    local distance=assert(L.road_distance(s.world,clerk.site,court))
+    c.case_serial=(c.case_serial or 0)+1
+    local record={serial=c.case_serial,clerk=clerk.name,ward=clerk.id,
+        site=clerk.site,court=court,injury=integrity,seen=seen,occurred=s.life.seconds,
+        due=s.life.seconds+math.ceil(distance/1.14)}
+    c.cases=c.cases or {}
+    c.cases[#c.cases+1]=record
+    if #c.cases>12 then table.remove(c.cases,1) end
+end
+
+function C.claim(s,site)
+    for _,claim in ipairs(s.civil.cases or {}) do
+        if claim.court==site and not claim.heard then return claim end
+    end
+end
+
 local function witness(s,source)
+    local material=s.world.civilization.sources and s.world.civilization.sources[source]
+    if material then return material.site==ward_office(s,material.ward) end
     if source=="silt" then
         return GreatTower.inside(s) and s.tower.floor==1 and not s.tower.flight
-    elseif source=="copy" then return near_site(s,"parish")
+    elseif source=="copy" then
+        local copyist=FieldMagic.state(s).people.copyist
+        local present=s.world.civilization.version==1 or not copyist or (copyist.health or 100)>0
+        return near_site(s,"parish") and present
     elseif source=="beam" then return near_site(s,"market")
     elseif source=="seal" then return s.field.kind=="realm" and s.field.axis=="order"
     elseif source=="palace" then return near_site(s,"capital") end
@@ -195,19 +250,25 @@ local function record(s,source)
     if not witness(s,source) then return "history_out_of_reach",0 end
     if state.proof[source] then return "history_already",0 end
     local w=s.world.civilization
-    local date=source=="copy" and w.epoch-9 or w.epoch
+    local material=w.sources and w.sources[source]
+    local date=material and material.year or source=="copy" and w.epoch-9 or w.epoch
     local tag=(source=="copy" or source=="palace") and "claim" or "observation"
     state.proof[source]={year=date,tag=tag}
     local note=Practice.note(s,"history_read",source)
     note.passages={{"history.receipt",date,"history.event."..w.event,"history.source."..source}}
+    if material then
+        local claim=state.proof[source]
+        claim.custodian,claim.site,claim.source_year=material.custodian,material.site,material.source_year
+        note.tag,note.origin=tag,"land_ward_"..material.ward
+        note.passages[#note.passages+1]={"history.source_chain",material.source_year,"history.person."..material.custodian}
+    end
     return "history_read",source=="seal" and 300 or 90
 end
 
-local function dispatch(s,from,buy)
-    if not near_site(s,"capital") then return "history_out_of_reach",0 end
+local function dispatch(s,from,to,buy)
     local c=s.civil
     if c.cargo then return "history_wagon_busy",0 end
-    local a,b=c.supply[from],c.supply.capital
+    local a,b=c.supply[from],c.supply[to]
     if not a or a==b then return "history_out_of_reach",0 end
     local load=math.min(a.food-a.use*2,240)
     if load<80 then return "history_refused",0 end
@@ -221,11 +282,73 @@ local function dispatch(s,from,buy)
         c.payables=c.payables or {}
         c.payables[from]=(c.payables[from] or 0)+price
     end
-    local elapsed=math.ceil(assert(L.road_distance(s.world,from,"capital"))/.83)
+    local elapsed=math.ceil(assert(L.road_distance(s.world,from,to))/.83)
     c.serial=c.serial+1
-    c.cargo={id=c.serial,from=from,to="capital",kg=load,eta=s.life.seconds+elapsed,paid=buy,price=price}
+    c.cargo={id=c.serial,from=from,to=to,kg=load,eta=s.life.seconds+elapsed,paid=buy,price=price}
     a.food=a.food-load;a.exports=a.exports+load
     return "history_dispatched",90
+end
+
+local function closest(s,from,eligible)
+    local choice,nearest
+    for _,id in ipairs(places) do
+        if id~=from and eligible(s.civil.supply[id]) then
+            local metres=L.road_distance(s.world,from,id)
+            if not nearest or metres<nearest then choice,nearest=id,metres end
+        end
+    end
+    return choice,nearest
+end
+
+local function move_household(s,id,delta)
+    local stock=s.civil.supply[id]
+    local _,economy=C.livelihood(L.site(s.world,id))
+    stock.people=stock.people+delta
+    stock.use=math.floor(stock.people*.48)
+    stock.yield=math.floor(stock.people*economy.yield)
+end
+
+function C.civic(s,dawn)
+    local c=s.civil
+    local migrant=c.migrant
+    if migrant and s.life.seconds>=migrant.eta then
+        move_household(s,migrant.to,migrant.people)
+        c.last_migration,migrant.arrived=migrant,migrant.eta
+        c.migrant=nil
+    end
+    if not dawn then return end
+    for _,id in ipairs(places) do
+        local stock=c.supply[id]
+        local relief=c.relief and c.relief[id]
+        if relief and relief.status=="heard" then
+            if stock.food>=2*stock.use then
+                relief.status="enough"
+            elseif not c.cargo then
+                local donor=closest(s,id,function(other)
+                    local load=math.min(other.food-2*other.use,240)
+                    return load>=80 and stock.credit>=math.ceil(load*.36)
+                end)
+                if donor then
+                    assert(dispatch(s,donor,id,true)=="history_dispatched")
+                    relief.status,relief.wagon,relief.donor="ordered",c.cargo.id,donor
+                    c.cargo.relief=true
+                else relief.status="refused" end
+            end
+        end
+        stock.need_days=stock.food<stock.use and (stock.need_days or 0)+1 or 0
+        if stock.need_days>=4 and not c.migrant and stock.people>10 then
+            local refuge,metres=closest(s,id,function(other) return other.food>=3*other.use end)
+            if refuge then
+                local origin=L.site(s.world,id)
+                stock.departures=(stock.departures or 0)+1
+                local family=C.household(s.world,origin,stock.departures)
+                stock.need_days=0
+                move_household(s,id,-family.people)
+                c.migrant={household=family.id,name=family.name,people=family.people,from=id,to=refuge,
+                    departed=s.life.seconds,eta=s.life.seconds+math.ceil(metres/.89)}
+            end
+        end
+    end
 end
 
 local function send_courier(s,source)
@@ -244,10 +367,97 @@ local function send_courier(s,source)
     return "history_courier_sent",180
 end
 
+local clauses={passage=true,repair=true,toll=true}
+
+function C.oath_place(s)
+    if not L.active(s) or s.land.room~="parish" then return false end
+    local place=L.site(s.world,"parish")
+    local x,z=L.position(s)
+    return (x-place.x)^2+(z-place.z+3)^2<2.8^2
+end
+
+function C.oath_offer(s)
+    local offer=s.civil.oath_offer
+    if offer and s.life.seconds<=offer.expires then return offer end
+end
+
+function C.oath_ready(s,seconds)
+    if not C.oath_place(s) then return false end
+    local offer=C.oath_offer(s)
+    return offer and offer.answer and offer.answer.clause==offer.clause and
+        s.life.seconds+seconds<=offer.expires and
+        (offer.clause~="repair" or s.civil.supply.parish.credit>=18)
+end
+
+function C.oath_sign(s,m)
+    if m.oath or not C.oath_ready(s,0) then return false end
+    local c=s.civil
+    local offer=c.oath_offer
+    m.oath={clause=offer.clause,first=s.id,second=offer.answer.person,offered=offer.offered,
+        accepted=offer.answer.at,signed=s.life.seconds,station="parish"}
+    c.oath_offer=nil
+    if offer.clause=="repair" then
+        c.supply.parish.credit=c.supply.parish.credit-18
+        c.repair_fund=18
+    end
+    local note=Practice.note(s,"history_joint_oath",offer.clause)
+    note.tag,note.origin="observation","land_parish"
+    note.passages={{"history.oath_signed","history.clause."..offer.clause,"history.person."..m.oath.second}}
+    return true
+end
+
 function C.act(s,id,value)
     local c=s.civil
     if not c then return end
     if id=="history_evidence" then return record(s,value) end
+    if id=="history_hear_injury" then
+        local place=ward_office(s,"court")
+        local claim=place and C.claim(s,place)
+        if not claim then return "history_out_of_reach",0 end
+        if s.life.seconds<claim.due then return "history_claim_transit",0 end
+        claim.heard=s.life.seconds
+        claim.resolution=claim.seen and "testimony" or "unidentified"
+        local note=Practice.note(s,"history_case_heard",claim.serial)
+        note.tag,note.origin="claim","land_ward_court"
+        note.passages={{"history.court_claim",claim.serial,"history.person."..claim.clerk,claim.injury},
+            {"history.case_"..claim.resolution}}
+        return "history_case_heard",180
+    end
+    if id=="history_grain_petition" then
+        local place,ward=ward_office(s,"granary")
+        if not place then return "history_out_of_reach",0 end
+        c.relief=c.relief or {}
+        local filed=c.relief[place]
+        if filed and (filed.status=="heard" or filed.status=="ordered" or s.life.seconds-filed.opened<86400) then
+            return "history_already",0
+        end
+        local stock=c.supply[place]
+        if stock.food>=2*stock.use then return "history_grain_enough",0 end
+        c.relief[place]={status="heard",opened=s.life.seconds,keeper=ward.keeper,food=stock.food}
+        return "history_grain_heard",60
+    end
+    if id=="history_oath_offer" or id=="history_oath_answer" or id=="history_oath_withdraw" then
+        if not C.oath_place(s) then return "history_out_of_reach",0 end
+        local marks=s.tower.experiments
+        if marks and marks.oath then return "history_already",0 end
+        if id=="history_oath_withdraw" then
+            c.oath_offer=nil
+            return "history_oath_withdrawn",2
+        end
+        if id=="history_oath_offer" then
+            if not (clauses[value] and c.proof.copy and c.reproduced) then return "history_refused",0 end
+            c.oath_offer={clause=value,offered=s.life.seconds,expires=s.life.seconds+60}
+            return "history_oath_offered",2
+        end
+        local offer=C.oath_offer(s)
+        if not offer or offer.answer then return "history_refused",0 end
+        local clause=offer.clause
+        if (clause=="repair" and c.supply.parish.credit<18) or (clause=="toll" and not c.regency) then
+            clause="passage"
+        end
+        offer.answer={clause=clause,person=s.world.witness,at=s.life.seconds}
+        return clause==offer.clause and "history_oath_assented" or "history_oath_countered",3
+    end
     if id=="history_watch_quarry" then
         if not near_site(s,"parish") then return "history_out_of_reach",0 end
         local quarry=L.poi(s,"specimen")
@@ -269,7 +479,10 @@ function C.act(s,id,value)
         note.passages={{"history.rival_record","rival."..s.world.rival,c.rival.cargo}}
         return "history_rival",5
     end
-    if id=="history_dispatch" and type(value)=="table" then return dispatch(s,value.from,value.paid) end
+    if id=="history_dispatch" and type(value)=="table" then
+        if not near_site(s,"capital") then return "history_out_of_reach",0 end
+        return dispatch(s,value.from,"capital",value.paid)
+    end
     if id=="history_courier" then return send_courier(s,value) end
     if id=="history_settle" then
         if not near_site(s,"capital") or c.debts==0 then return "history_out_of_reach",0 end
@@ -284,7 +497,8 @@ function C.act(s,id,value)
     if id=="history_compare" then
         local p=c.proof
         if c.reproduced then return "history_already",0 end
-        if not (p.silt and (p.beam or p.seal)) then return "history_need_witness",0 end
+        if not (p.silt and (p.beam or p.seal or p.port_tide or p.province_stone)
+                or p.port_tide and p.province_stone) then return "history_need_witness",0 end
         if not GreatTower.inside(s) or (s.tower.floor~=8 and s.tower.floor~=14) then
             return "history_out_of_reach",0
         end
@@ -312,11 +526,12 @@ function C.act(s,id,value)
     end
     if id=="history_offering" then
         local tower=GreatTower.inside(s) and s.tower.floor==14 and not s.tower.flight
-        if not tower and not near_site(s,"port") and not near_site(s,"parish") then return "history_out_of_reach",0 end
+        local ward=ward_office(s,"chapel")
+        if not tower and not ward and not near_site(s,"port") and not near_site(s,"parish") then return "history_out_of_reach",0 end
         if c.last_offering==c.day then return "history_already",0 end
         if not Practice.take(s.stock,"water",.1) then return "empty",0 end
         c.last_offering=c.day
-        local chosen=s.world.civilization.cults[near_site(s,"port") and 2 or 1]
+        local chosen=s.world.civilization.cults[(ward=="port" or near_site(s,"port")) and 2 or 1]
         c.answer={god=chosen.god,site=chosen.site,at=s.life.seconds,sign="bell"}
         return "history_offered",120
     end

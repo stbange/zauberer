@@ -46,6 +46,9 @@ for _,catalogue in ipairs({magic.ordered,magic.expanded}) do
         signatures[entry.signature]=entry.id
     end
 end
+local historic_frost=magic.entries.frost_across_the_ford
+magic.first_frost.art,magic.first_frost.onset_s,magic.first_frost.signature=
+    historic_frost.art,historic_frost.onset_s,historic_frost.signature
 
 function magic.law(s,id)
     local entry=magic.entry(s,id)
@@ -300,7 +303,14 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
         local body=fmt("field.law",t("field.art."..law.art),law.reach_mm/1000,law.onset_s,law.duration_s,law.energy_j)
         if law.station then
             local station=law.station==0 and t("loc.land_parish") or t("floor."..GreatTower.floors[law.station][1])
-            body=body.."\n"..fmt("field.station",station).."\n"..t("field.outcome."..law.id)
+            local outcome=law.id
+            if law.id=="two_handed_oath" then
+                if FieldMagicExpansion.revised_country(s) then station=t("loc.history_joint_oath")
+                else outcome="two_handed_oath_first" end
+            end
+            body=body.."\n"..fmt("field.station",station).."\n"..t("field.outcome."..outcome)
+        elseif law.channel=="ford_ice" then
+            body=body.."\n"..fmt("field.station",t("loc.land_ford")).."\n"..t("field.outcome."..law.id)
         end
         for half,site in ipairs({group.first,group.second}) do
             local key=tostring(half)

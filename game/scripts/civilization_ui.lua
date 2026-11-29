@@ -62,6 +62,9 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             end
             if site=="parish" then
                 options[#options+1]=action("history_evidence","do.history_copy","copy")
+                if FieldMagicExpansion.revised_country(s) and C.oath_place(s) then
+                    options[#options+1]=link("history_joint_oath")
+                end
                 options[#options+1]=link("routes")
                 options[#options+1]=link("delegation")
                 options[#options+1]=link("satchel")
@@ -95,6 +98,87 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             return reading,C.site_name(s.world,place,t)
         end)
     end
+    function m.history_joint_oath()
+        local s=ui.run
+        local marks=s.tower.experiments
+        local oath=marks and marks.oath
+        local title=t("loc.history_joint_oath")
+        if oath then
+            local line=fmt("history.oath_signed",t("history.clause."..oath.clause),
+                C.person_name(oath.second or s.world.witness,t))
+            return title,line,{}
+        end
+        local offer=C.oath_offer(s)
+        local body=fmt("history.oath_intro",C.person_name(s.world.witness,t))
+        local options={}
+        if C.oath_place(s) then
+            for _,clause in ipairs({"passage","repair","toll"}) do
+                options[#options+1]=action("history_oath_offer","history.clause."..clause,clause)
+            end
+            if offer then
+                body=body.."\n"..fmt("history.oath_open",t("history.clause."..offer.clause),
+                    math.floor(offer.expires-s.life.seconds))
+                if offer.answer then
+                    body=body.."\n"..fmt("history.oath_answer",t("history.clause."..offer.answer.clause))
+                else
+                    options[#options+1]=action("history_oath_answer")
+                end
+                options[#options+1]=action("history_oath_withdraw")
+            end
+        end
+        return title,body,options
+    end
+    function m.land_ford()
+        local current,mm,limit,load,seconds=Ford.read(ui.run)
+        local body=fmt("land.ford_reading",current,mm,limit,load,math.floor(seconds))
+        return t("loc.land_ford"),body,{}
+    end
+    for _,kind in ipairs(Wards.kinds) do
+        local id="land_ward_"..kind
+        m[id]=function()
+            local s=ui.run
+            local inside=s.land.ward==kind
+            local site,ward
+            if inside then
+                site=assert(L.site(s.world,s.land.room))
+                ward=L.room_centre(s,site)
+            else site,ward=Wards.near(s,kind,2.2) end
+            if not ward then return t("loc."..id),"",{} end
+            local c=s.civil
+            local title=t("loc."..id)
+            local body=fmt("history.ward",C.site_name(s.world,site,t),ward.lots,C.person_name(ward.keeper,t))
+            local options={}
+            if not inside then return title,body,{action("land_ward","do.land_ward",kind)} end
+            local stock=c.supply[site.id]
+            body=body.."\n"..fmt("history.stocks",stock.people,math.floor(stock.food),stock.use,stock.yield,stock.credit)
+            if kind=="granary" then
+                local relief=c.relief and c.relief[site.id]
+                if relief then body=body.."\n"..t("history.relief."..relief.status) end
+                options[#options+1]=action("history_grain_petition")
+            elseif kind=="chapel" then
+                options[#options+1]=link("history_beliefs")
+                options[#options+1]=action("history_offering")
+            elseif kind=="quay" then
+                options[#options+1]=action("history_evidence","do.history_tide","port_tide")
+            elseif kind=="court" and site.id=="province" then
+                options[#options+1]=action("history_evidence","do.history_stone","province_stone")
+            end
+            if kind=="court" then
+                local claim=C.claim(s,site.id)
+                if claim then
+                    body=body.."\n"..fmt("history.court_claim",claim.serial,C.person_name(claim.clerk,t),claim.injury)
+                    options[#options+1]=action("history_hear_injury")
+                end
+            end
+            local movement=c.migrant or c.last_migration
+            if movement and (movement.from==site.id or movement.to==site.id) then
+                body=body.."\n"..fmt(movement.arrived and "history.migrant_arrived" or "history.migrant_away",
+                    C.person_name(movement.name,t),movement.people,
+                    C.site_name(s.world,L.site(s.world,movement.to),t))
+            end
+            return title,body,options
+        end
+    end
     function m.history_chronicle()
         local s=ui.run
         local w=s.world.civilization
@@ -127,7 +211,12 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
     function m.history_evidence()
         local s=ui.run
         local rows={}
-        for _,id in ipairs({"silt","copy","beam","seal","palace"}) do
+        local leads={"silt","copy","beam","seal","palace"}
+        if s.world.civilization.sources then
+            leads[#leads+1]="port_tide"
+            leads[#leads+1]="province_stone"
+        end
+        for _,id in ipairs(leads) do
             local evidence=s.civil.proof[id]
             rows[#rows+1]=evidence and fmt("history.proof_line",t("history.tag."..evidence.tag),evidence.year,
                 t("history.source."..id)) or fmt("history.lead",t("history.source."..id))

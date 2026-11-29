@@ -31,6 +31,14 @@ function StairUI.attach(m,ui,t,fmt,action,button,enter,leave)
             opts[#opts+1]=action("hoist_fill")
             opts[#opts+1]=action("hoist_rig","do.hoist_single",1)
             opts[#opts+1]=action("hoist_rig","do.hoist_double",2)
+        elseif GreatTower.inside(s) then
+            local tank=s.tower.waterworks
+            body=body.."\n"..fmt("tower.pipe_reading",tank.kitchen,tank.bath,t(tank.valve and "open" or "closed"),
+                tank.raised,tank.work)
+            opts[#opts+1]=action("hoist_empty","do.hoist_empty","header")
+            opts[#opts+1]=action("tower_water_draw")
+            opts[#opts+1]=action("tower_water_pump")
+            opts[#opts+1]=action("hoist_empty","do.hoist_jug")
         else opts[#opts+1]=action("hoist_empty") end
         return t("loc.well_hoist"),body,opts
     end

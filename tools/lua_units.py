@@ -66,6 +66,8 @@ def main():
     catalog = {}
     for file in sorted((ROOT / "game/locales").glob("en*.json")):
         entries = json.loads(file.read_text())
+        if len(entries) > 256:
+            raise ValueError(f"{file.name} exceeds the engine's 256-entry object limit")
         if catalog.keys() & entries.keys():
             raise ValueError("Duplicate locale keys")
         catalog.update(entries)

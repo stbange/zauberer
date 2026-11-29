@@ -20,6 +20,17 @@ for seed=1,64 do
             assert(not L.water(w,site.x,site.z))
             local d=L.road_distance(w,"gate",site.id)
             assert(d>0 and d==L.road_distance(w,site.id,"gate"))
+            if site.wards then
+                local doors=0
+                for _,ward in ipairs(site.wards) do
+                    assert(L.on_road(w,ward.x,ward.z) and not L.water(w,ward.x,ward.z))
+                    assert(Words["open.land_ward_"..ward.kind])
+                    doors=doors+ward.lots
+                end
+                eq(doors,site.households)
+                local last=L.plot(w,site,site.households)
+                assert((last.x-site.x)^2+(last.z-site.z)^2<185^2)
+            end
         end
         layouts[home.style]=true
         local plot=L.plot(w,home,3)
@@ -59,6 +70,26 @@ for x=-51000,51000,1379 do
     end
 end
 assert(tidal and dry)
+local terminal
+for x=-4,4 do for z=-4,4 do
+    local flow=L.water_balance(coast,x,z)
+    eq(flow.rain+flow.incoming,flow.outgoing+flow.soil+flow.terminal)
+    local incoming=0
+    for _,offset in ipairs({{0,-1},{1,0},{0,1},{-1,0}}) do
+        local peerx,peerz=x+offset[1],z+offset[2]
+        local peer=L.region_at(coast,peerx,peerz)
+        if peer.outlet and peer.outlet.x==x and peer.outlet.z==z then
+            incoming=incoming+L.water_balance(coast,peerx,peerz).outgoing
+        end
+    end
+    eq(flow.incoming,incoming)
+    if flow.sink=="lake" then
+        terminal=terminal or {x=x,z=z,amount=flow.terminal}
+        assert(flow.outgoing==0 and flow.terminal>0)
+    end
+end end
+assert(terminal and terminal.amount>0)
+eq(L.water_balance(coast,terminal.x,terminal.z).terminal,terminal.amount)
 
 local function mage(seed,save)
     return Campaign.birth(seed or 731,"research","comfort",save or store(),T.version)
@@ -171,6 +202,82 @@ eq(s.civil.testimony.year,s.world.civilization.epoch)
 local note=assert(s.notes[#s.notes]);eq(note.kind,"history_courier_arrived")
 C.advance(s);eq(s.notes[#s.notes],note)
 
+local function enter_ward(s,site,kind)
+    outside(s,site)
+    local ward=Wards.at(L.site(s.world,site),kind)
+    eq(Campaign.act(s,"land_ward",kind),"route_closed")
+    L.place(s,ward.x,ward.z)
+    eq(L.landmarks(s)[7][1]:sub(1,10),"land_ward_")
+    eq(Campaign.act(s,"land_ward",kind),"land_room")
+    eq(s.land.ward,kind)
+    eq(L.room_centre(s),ward)
+    assert(not L.clear(s,s.x+8,s.z,.18))
+    return ward
+end
+
+local town_save=store()
+local town=mage(533,town_save)
+local granary=enter_ward(town,"capital","granary")
+eq(Campaign.act(town,"history_grain_petition"),"history_out_of_reach")
+town.z=town.z-6
+local stock=town.civil.supply.capital
+eq(Campaign.act(town,"history_grain_petition"),"history_grain_enough")
+stock.food=stock.use-.5
+eq(Campaign.act(town,"history_grain_petition"),"history_grain_heard")
+eq(Campaign.act(town,"history_grain_petition"),"history_already")
+town.life.seconds=86400
+C.advance(town)
+local wagon=assert(town.civil.cargo)
+assert(wagon.relief and wagon.to=="capital" and wagon.from~="capital")
+eq(town.civil.relief.capital.wagon,wagon.id)
+eq(town.civil.relief.capital.status,"ordered")
+assert(Campaign.persist(town,town_save))
+town=Campaign.resume(town_save)
+local credit=stock.credit
+town.life.seconds=wagon.eta
+C.advance(town);C.advance(town)
+eq(town.civil.relief.capital.status,"received")
+eq(town.civil.supply.capital.imports,wagon.kg)
+eq(town.civil.supply.capital.credit,credit)
+eq(#town.civil.receipts,1)
+eq(Campaign.act(town,"land_hall",false),"land_room")
+near(L.position(town),granary.x)
+local human=0
+for _,roll in pairs(town.civil.supply) do human=human+roll.people end
+for day=2,7 do
+    if town.civil.migrant then break end
+    town.life.seconds=86400*day
+    C.advance(town)
+end
+local migrant=assert(town.civil.migrant)
+eq(migrant.from,"capital")
+assert(migrant.eta>migrant.departed and migrant.people>0 and C.before(town)>0)
+local accounts=migrant.people
+for _,roll in pairs(town.civil.supply) do accounts=accounts+roll.people end
+eq(human,accounts)
+assert(Campaign.persist(town,town_save))
+town=Campaign.resume(town_save)
+local received=town.civil.supply[migrant.to].people
+town.life.seconds=migrant.eta
+C.advance(town);C.advance(town)
+eq(town.civil.supply[migrant.to].people,received+migrant.people)
+eq(town.civil.last_migration.arrived,migrant.eta)
+
+local trace=mage(536)
+outside(trace,"parish")
+M.state(trace).people.copyist={health=0}
+eq(Campaign.act(trace,"history_evidence","copy"),"history_out_of_reach")
+enter_ward(trace,"port","quay")
+trace.z=trace.z-6
+eq(Campaign.act(trace,"history_evidence","port_tide"),"history_read")
+enter_ward(trace,"province","court")
+trace.z=trace.z-6
+eq(Campaign.act(trace,"history_evidence","province_stone"),"history_read")
+eq(trace.civil.proof.port_tide.year,trace.civil.proof.province_stone.year)
+assert(trace.civil.proof.port_tide.source_year<trace.civil.proof.province_stone.source_year)
+inside(trace,8)
+eq(Campaign.act(trace,"history_compare"),"history_reproduced")
+
 local function cast(s,law)
     if law.sockets then
         local p=M.state(s)
@@ -202,6 +309,11 @@ for _,entry in ipairs(all) do
     elseif law.channel=="flight" then inside(sample,T.hall)
     else inside(sample,T.kitchen) end
     if law.id=="echo_of_the_lost_arch" then sample.x,sample.z=0,-2 end
+    if law.id=="frost_across_the_ford" then
+        outside(sample,"parish")
+        local bank=Ford.banks(sample.world)[1]
+        L.place(sample,bank[1],bank[2])
+    end
     if law.id=="keeper_of_the_chalk_edge" then
         local ritual=sample.world.laws[3]
         sample.circle={unpack(ritual.sockets)}
@@ -223,6 +335,14 @@ for _,entry in ipairs(all) do
     sample.tower.delivery={id=3,kg=.12,shelf="transfer",ends=300,blocked=true}
     sample.tools.anchor=true
     sample.stock.chalk=8
+    if law.id=="two_handed_oath" then
+        assert(L.room(sample,true,"parish")=="route_closed")
+        outside(sample,"parish")
+        eq(Campaign.act(sample,"land_hall","parish"),"land_room")
+        sample.z=sample.z-6
+        eq(Campaign.act(sample,"history_oath_offer","passage"),"history_oath_offered")
+        eq(Campaign.act(sample,"history_oath_answer"),"history_oath_assented")
+    end
     SpellView=nil
     local answer=cast(sample,law)
     assert(answer=="field_cast",law.id.." gave "..tostring(answer))
@@ -243,7 +363,15 @@ for _,entry in ipairs(all) do
         local flow=sample.tower.experiments.flow
         eq(flow.upstream,4000);eq(flow.meadow,2000)
     elseif law.id=="two_handed_oath" then
-        eq(sample.tower.experiments.oath.speaker,sample.world.witness)
+        local oath=sample.tower.experiments.oath
+        eq(oath.second,sample.world.witness)
+        eq(oath.first,sample.id)
+        eq(oath.clause,"passage")
+        assert(oath.accepted>oath.offered and oath.signed-oath.offered<=60)
+    elseif law.id=="frost_across_the_ford" then
+        local ice=assert(Ford.ice(sample))
+        eq(ice.extracted_j,2900000000)
+        assert(receipt.value>125)
     elseif law.id=="keeper_of_the_chalk_edge" then
         local a,b=unpack(T.circle_nodes(sample))
         local x,z=sample.x,sample.z
@@ -266,6 +394,122 @@ for _,entry in ipairs(all) do
     end
 end
 SpellView=nil
+
+local ford_save=store()
+local ford=mage(540,ford_save)
+local freeze=assert(M.law(ford,"frost_across_the_ford"))
+outside(ford,"parish")
+eq(cast(ford,freeze),"field_need_ford")
+local fx,fz=Ford.site(ford.world)
+local left=Ford.banks(ford.world)[1]
+L.place(ford,left[1],left[2])
+assert(L.water(ford.world,fx,fz))
+local ox,oz=L.position(ford,0,0)
+assert(not L.clear(ford,fx-ox,fz-oz,.18))
+local charge=ford.life.charge
+eq(cast(ford,freeze),"field_cast")
+near(ford.life.charge,charge-freeze.energy_j)
+eq(cast(ford,freeze),"field_ford_bound")
+local current,mm,limit,load=Ford.read(ford)
+assert(current>0 and mm>130 and limit>load)
+for x=fx-11,fx+11,.25 do assert(L.clear(ford,x-ox,fz-oz,.18)) end
+assert(not L.clear(ford,fx-ox,fz+3-oz,.18))
+ford.field.packed_water=100
+assert(not L.clear(ford,fx-ox,fz-oz,.18))
+ford.field.packed_water=0
+Campaign.spend(ford,40)
+local ice=assert(Ford.ice(ford))
+assert(ice.solid<ice.initial and ice.drift>0 and ice.melted>0)
+near(ice.solid+ice.drift+ice.melted,ice.initial)
+assert(Campaign.persist(ford,ford_save))
+ford=Campaign.resume(ford_save)
+near(Ford.ice(ford).solid,ice.solid)
+L.place(ford,fx,fz)
+Campaign.spend(ford,ice.expires-ford.life.seconds)
+assert(not L.water(ford.world,L.position(ford)) and ford.life.injury>0)
+local final=Ford.ice(ford)
+near(final.drift+final.melted,final.initial)
+eq(final.solid,0)
+
+local oath_save=store()
+local oath=mage(541,oath_save)
+local seal=assert(M.law(oath,"two_handed_oath"))
+outside(oath,"parish")
+eq(Campaign.act(oath,"history_oath_answer"),"history_out_of_reach")
+eq(Campaign.act(oath,"land_hall","parish"),"land_room")
+oath.z=oath.z-6
+eq(Campaign.act(oath,"history_oath_offer","repair"),"history_refused")
+oath.civil.proof.copy={year=942}
+oath.civil.reproduced=true
+eq(Campaign.act(oath,"history_oath_offer","toll"),"history_oath_offered")
+eq(Campaign.act(oath,"history_oath_answer"),"history_oath_countered")
+eq(cast(oath,seal),"field_need_assent")
+eq(Campaign.act(oath,"history_oath_withdraw"),"history_oath_withdrawn")
+eq(Campaign.act(oath,"history_oath_offer","passage"),"history_oath_offered")
+eq(Campaign.act(oath,"history_oath_answer"),"history_oath_assented")
+Campaign.spend(oath,61)
+assert(not C.oath_offer(oath))
+eq(cast(oath,seal),"field_need_assent")
+eq(Campaign.act(oath,"history_oath_offer","repair"),"history_oath_offered")
+eq(Campaign.act(oath,"history_oath_answer"),"history_oath_assented")
+eq(Campaign.act(oath,"history_oath_answer"),"history_refused")
+local purse=oath.civil.supply.parish.credit
+assert(Campaign.persist(oath,oath_save))
+oath=Campaign.resume(oath_save)
+eq(cast(oath,seal),"field_cast")
+eq(oath.civil.supply.parish.credit,purse-18)
+eq(oath.civil.repair_fund,18)
+eq(oath.tower.experiments.oath.clause,"repair")
+eq(cast(oath,seal),"field_need_assent")
+eq(Campaign.act(oath,"history_oath_offer","passage"),"history_already")
+
+local early=mage(542)
+early.world.landscape.version=1
+early.world.civilization.version=1
+outside(early,"parish")
+eq(#M.catalogue(early),312)
+local early_frost=assert(M.law(early,"frost_across_the_ford"))
+eq(early_frost.channel,"snow")
+eq(early_frost.serial,freeze.serial)
+eq(cast(early,early_frost),"field_cast")
+eq(M.state(early).last.value,6)
+eq(early.tower.experiments.ice.thickness_mm,6)
+early.civil.proof.copy={year=942}
+early.civil.reproduced=true
+eq(cast(early,assert(M.law(early,"two_handed_oath"))),"field_cast")
+eq(early.tower.experiments.oath.speaker,early.world.witness)
+
+local justice_save=store()
+local justice=mage(554,justice_save)
+enter_ward(justice,"market","guild")
+justice.z=justice.z-3.6
+local clerk=C.clerk(justice)
+local function point_at(person)
+    local x,z=justice.x-person.x,justice.z-person.z
+    justice.yaw=math.deg(math.atan2(x,z))
+    justice.pitch=math.deg(math.atan2(-.54,math.sqrt(x*x+z*z)))
+end
+point_at(clerk)
+local bolt=M.law(justice,"fireball")
+eq(cast(justice,bolt),"field_cast")
+eq(M.state(justice).last.aim,clerk.id)
+eq(M.person(justice,clerk.id).health,68)
+local claim=C.claim(justice,"capital")
+assert(claim and claim.seen and claim.due>claim.occurred)
+M.set(justice,"veil/presence",100,90)
+eq(cast(justice,bolt),"field_cast")
+assert(not justice.civil.cases[2].seen)
+enter_ward(justice,"capital","court")
+justice.z=justice.z-6
+eq(Campaign.act(justice,"history_hear_injury"),"history_claim_transit")
+assert(Campaign.persist(justice,justice_save))
+justice=Campaign.resume(justice_save)
+justice.life.seconds=justice.civil.cases[2].due
+eq(Campaign.act(justice,"history_hear_injury"),"history_case_heard")
+eq(Campaign.act(justice,"history_hear_injury"),"history_case_heard")
+eq(justice.civil.cases[1].resolution,"testimony")
+eq(justice.civil.cases[2].resolution,"unidentified")
+eq(Campaign.act(justice,"history_hear_injury"),"history_out_of_reach")
 
 local rain_save=store()
 local rain=mage(342,rain_save)
@@ -351,6 +595,7 @@ T.interrupt(s)
 assert(not s.pending and not s.tower.route and s.tower.floor>=T.foot)
 inside(s,1);inspect_menu("outfall")
 inside(s,2);inspect_menu("winter_store")
+inside(s,4);inspect_menu("well_hoist")
 inside(s,5);inspect_menu("wash");inspect_menu("linen")
 inside(s,6)
 eq(Campaign.act(s,"tower_lab_fire","wood"),"wood_added")
@@ -413,6 +658,36 @@ inspect_menu("history_beliefs")
 inspect_menu("history_contacts")
 inspect_menu("history_evidence")
 inspect_menu("field_weather")
+local again=s
+s=town
+for _,kind in ipairs(Wards.kinds) do
+    local place=kind=="quay" and "port" or kind=="chapel" and "market" or "capital"
+    outside(s,place)
+    local ward=Wards.at(L.site(s.world,place),kind)
+    L.place(s,ward.x,ward.z)
+    inspect_menu("land_ward_"..kind)
+    eq(Campaign.act(s,"land_ward",kind),"land_room")
+    s.z=s.z-6
+    inspect_menu("land_ward_"..kind)
+    OverlandArt.sync(s)
+    if kind=="chapel" then eq(Campaign.act(s,"history_offering"),"history_offered") end
+end
+s=justice
+justice.civil.cases[1].heard=nil
+inspect_menu("land_ward_court")
+s=oath
+inspect_menu("land_parish")
+assert(inspect_menu("history_joint_oath").body:find(Words["history.clause.repair"],1,true))
+s.tower.experiments.oath=nil
+eq(Campaign.act(s,"history_oath_offer","passage"),"history_oath_offered")
+inspect_menu("history_joint_oath")
+eq(Campaign.act(s,"history_oath_answer"),"history_oath_assented")
+inspect_menu("history_joint_oath")
+OverlandArt.sync(s)
+s=ford
+inspect_menu("land_ford")
+for _=1,9 do OverlandArt.sync(s) end
+s=again
 local wrong=mage()
 eq(C.act(wrong,"history_compare"),"history_need_witness")
 local fresh=mage()
