@@ -30,6 +30,11 @@ The kitchen, bath, stillhouse, artificery, ritual hall, library, summoning room,
 - **THEN** the player can walk the 2 m clear perimeter, inspect the broken relation at the relevant point and produce the corrected result under the seeded law.
 - **AND** click, keyboard, touch and immersive input allow selection and precise placement of the same symbols and bearings.
 
+#### Scenario: Read the receiver from the workbench
+
+- **WHEN** the mage stands within reach and looks along the receiver scale, the proof gauge or the clockroom eyepiece
+- **THEN** the close view moves continuously from the standing viewpoint and returns there when closed. The physical player position and clock stay fixed. An intervening wall or excessive distance keeps the standing view.
+
 ### Requirement: The household moves real matter and spends real campaign time
 
 Rooms SHALL exchange heat, water, goods and labour via identifiable sources, connections and destinations. The eight-metre lift SHALL supply the kitchen from the headworks. A known-route traversal SHALL account for load, elapsed time, locked doors and interruptions in the same way as the ordinary journey.

@@ -10,6 +10,14 @@ local function move(x,z)
 end
 local function near(a,b) assert(math.abs(a-b)<1e-6,tostring(a).." ~= "..tostring(b)) end
 
+T.arrive(s,T.stillhouse)
+local partition=T.partitions(s)[1]
+local px,pz=(partition.x+partition.xx)*.5,(partition.z+partition.zz)*.5
+local nx,nz=(partition.zz-partition.z)*.3,(partition.x-partition.xx)*.3
+assert(not T.lean_clear(s,px+nx,pz+nz,px-nx,pz-nz))
+assert(not T.lean_clear(s,0,0,2,0) and T.lean_clear(s,0,0,.6,0))
+T.arrive(s,T.bedroom)
+
 for lane=1,2 do
     local d=T.door(T.bedroom,lane,false)
     s.x,s.z,s.yaw=d.x-d.nx*.12,d.z-d.nz*.12,47

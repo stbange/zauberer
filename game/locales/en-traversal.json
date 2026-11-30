@@ -5,6 +5,7 @@
   "msg.gate_closing": "The gate leaves swing shut.",
   "msg.gate_occupied": "Step clear of the gate before closing it.",
   "tower.walk_stair": "Walk through the open doorway to continue.",
+  "tower.inspection_reach": "Step closer to bring the instrument within reach.",
   "loc.parish_hall": "Parish hall",
   "loc.parish_hall_door": "Parish hall door",
   "open.parish_hall_door": "Inspect the parish hall door",

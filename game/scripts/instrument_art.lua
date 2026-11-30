@@ -176,10 +176,15 @@ function InstrumentArt.read_slate()
     end
 end
 
-function InstrumentArt.read_receiver(i,base,pocket)
+function InstrumentArt.receiver_view(i,base)
     local z=seat_z[i]
     local y=base or 0
-    eng.camera.look_at(2.43,y+1.248,z+.055,2.735,y+1.085,z+.021,pocket)
+    return 2.43,y+1.248,z+.055,2.735,y+1.085,z+.021
+end
+
+function InstrumentArt.read_receiver(i,base,pocket)
+    local x,y,z,tx,ty,tz=InstrumentArt.receiver_view(i,base)
+    eng.camera.look_at(x,y,z,tx,ty,tz,pocket)
 end
 
 local cut_colours = {[0]=fluid.heads,[20]=fluid.tails}
@@ -308,10 +313,15 @@ local function proof_fork(s)
     contents("proof_blank",2.735,1.026,blank_z,.027,.060,.055,fluid.water)
 end
 
-function InstrumentArt.read_proof(target,height,pocket)
+function InstrumentArt.proof_view(target,height)
     local z = seat_z[target] or blank_z
     local y=height or 0
-    eng.camera.look_at(2.32,y+1.33,z+.12,2.735,y+1.20,z,pocket)
+    return 2.32,y+1.33,z+.12,2.735,y+1.20,z
+end
+
+function InstrumentArt.read_proof(target,base,pocket)
+    local x,y,z,tx,ty,tz=InstrumentArt.proof_view(target,base)
+    eng.camera.look_at(x,y,z,tx,ty,tz,pocket)
 end
 
 function InstrumentArt.sync(s, elapsed)

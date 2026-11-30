@@ -200,16 +200,30 @@ function T.gate_wall(x,z,xx,zz,draw)
     return true
 end
 
-local function room_clear(s,floor,x,z,margin,view_from_z)
-    if floor==T.foot and T.gate_clear(x,z,margin) then
-        return z<=T.gate.z-(T.gate_open(s) and 0 or margin)
-    end
+local function walls_clear(s,floor,x,z,margin)
     if x*x+z*z>(T.inner(floor)-margin)^2 then return false end
     for _,w in ipairs(T.partitions(s,floor)) do
         local dx,dz=w.xx-w.x,w.zz-w.z
         local p=math.max(0,math.min(1,((x-w.x)*dx+(z-w.z)*dz)/(dx*dx+dz*dz)))
         if distance2(x,z,w.x+dx*p,w.z+dz*p)<(.13+margin)^2 then return false end
     end
+    return true
+end
+
+function T.lean_clear(s,x,z,xx,zz)
+    if distance2(x,z,xx,zz)>1.25^2 then return false end
+    for i=1,8 do
+        local part=i/8
+        if not walls_clear(s,s.tower.floor,x+(xx-x)*part,z+(zz-z)*part,.055) then return false end
+    end
+    return true
+end
+
+local function room_clear(s,floor,x,z,margin,view_from_z)
+    if floor==T.foot and T.gate_clear(x,z,margin) then
+        return z<=T.gate.z-(T.gate_open(s) and 0 or margin)
+    end
+    if not walls_clear(s,floor,x,z,margin) then return false end
     for _,node in ipairs(T.floors[floor][4]) do
         local shape=fittings[node[4]]
         local pass_screen=node[4]=="screen" and view_from_z and not T.screen_opaque(s,view_from_z)

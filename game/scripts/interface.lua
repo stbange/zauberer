@@ -621,6 +621,7 @@ function ui.view()
         else notice=fmt("tower.destination_barred",name) end
     end
     if ui.mode=="walk" and #items>0 and notice==t(s and "msg.inspect_nearby" or "msg.inspect_keepsake") then notice="" end
+    if ui.inspection_blocked==ui.mode then body=body.."\n"..t("tower.inspection_reach") end
     return {mode=ui.mode,panel=ui.mode~="walk",place=place,title=title,body=body,map=map,
         handling=ui.mode=="measure" and s.lab.measure.ledger or nil,
         options=labels,focus=ui.focus,notice=notice,status=s and progress(s) or t("dawn"),
@@ -640,6 +641,7 @@ function ui.init()
     ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
     ui.morning=nil
     ui.tower_destination,ui.land_destination=nil,nil
+    ui.lean,ui.inspection_blocked=nil,nil
     TowerArt.build()
     ObservatoryArt.build()
     LunarArt.build()
@@ -656,32 +658,72 @@ function ui.init()
     ui.camera()
 end
 
+local function lens_pose(x,y,z,tx,ty,tz)
+    local dx,dy,dz=tx-x,ty-y,tz-z
+    return {x,y,z,math.deg(math.atan2(dy,math.sqrt(dx*dx+dz*dz))),math.deg(math.atan2(-dx,-dz))}
+end
+
+local function inspection_pose(s,floor)
+    local index=s.tower.floor
+    if s.tower.flight or s.tower.gallery_step then return end
+    if index==GreatTower.stillhouse and ui.mode=="gauge" then
+        local receiver=s.batch.receiver
+        return "receiver/"..receiver,lens_pose(InstrumentArt.receiver_view(receiver,floor))
+    end
+    if (index==GreatTower.stillhouse or index==8) and ui.mode=="proof" and s.lab.proof.where=="bench" then
+        local target=s.lab.proof.target
+        return "proof/"..target,lens_pose(InstrumentArt.proof_view(target,floor))
+    end
+    if index==16 and (ui.mode=="star_sight" or ui.mode=="star_hour" or ui.mode=="star_dec") then
+        ObservatoryArt.sync(s)
+        return "eyepiece",lens_pose(ObservatoryArt.view())
+    end
+end
+
+local function lean_camera(s,floor,y,pocket)
+    local tag,target=inspection_pose(s,floor)
+    if target and (math.abs(target[2]-y)>.62 or not GreatTower.lean_clear(s,ui.x,ui.z,target[1],target[3])) then
+        ui.inspection_blocked=ui.mode
+        tag,target=nil,nil
+    end
+    local lean=ui.lean
+    if lean and (lean.floor~=s.tower.floor or s.tower.flight or s.tower.gallery_step) then lean=nil end
+    if not target and not lean then return false end
+    local body={ui.x,y,ui.z,ui.pitch,ui.yaw}
+    if not lean or lean.tag~=tag then
+        lean={tag=tag,from=lean and lean.current or body,started=ui.elapsed,floor=s.tower.floor}
+        ui.lean=lean
+    end
+    local phase=math.min(1,(ui.elapsed-lean.started)/.28)
+    if phase==1 and not target then return false end
+    target=target or body
+    local f=phase*phase*(3-2*phase)
+    local from=lean.from
+    local yaw=((target[5]-from[5]+180)%360)-180
+    lean.current={from[1]+(target[1]-from[1])*f,from[2]+(target[2]-from[2])*f,
+        from[3]+(target[3]-from[3])*f,from[4]+(target[4]-from[4])*f,from[5]+yaw*f}
+    local p=lean.current
+    eng.camera.set(p[1],p[2],p[3],p[4],p[5],0,pocket)
+    return true
+end
+
 function ui.camera()
     local s=ui.run
+    ui.inspection_blocked=nil
     GreatTowerArt.sync(s)
     OverlandArt.sync(s)
     GreatTowerArt.draw_gate(s)
-    if GreatTower.inside(s) or Overland.active(s) then
+    local tower=GreatTower.inside(s)
+    if tower or Overland.active(s) then
         local floor=Practice.floor_height(s,ui.x,ui.z)
-        local pocket=GreatTower.inside(s) and GreatTowerArt.pocket() or OverlandArt.pocket()
-        if GreatTower.inside(s) and not s.tower.flight and not eng.xr.is_active() then
-            if s.tower.floor==6 and ui.mode=="gauge" then
-                InstrumentArt.read_receiver(s.batch.receiver,floor,pocket)
-                return
-            end
-            if (s.tower.floor==6 or s.tower.floor==8) and ui.mode=="proof" and s.lab.proof.where=="bench" then
-                InstrumentArt.read_proof(s.lab.proof.target,floor,pocket)
-                return
-            end
-        end
-        if GreatTower.inside(s) and s.tower.floor==16 and not eng.xr.is_active()
-            and (ui.mode=="star_sight" or ui.mode=="star_hour" or ui.mode=="star_dec") then
-            ObservatoryArt.sync(s);ObservatoryArt.look()
-            return
-        end
-        eng.camera.set(ui.x,floor+1.62+FieldMagic.height(s),ui.z,ui.pitch,ui.yaw,0,pocket)
+        local y=floor+1.62+FieldMagic.height(s)
+        local pocket=tower and GreatTowerArt.pocket() or OverlandArt.pocket()
+        if tower and not eng.xr.is_active() and lean_camera(s,floor,y,pocket) then return end
+        ui.lean=nil
+        eng.camera.set(ui.x,y,ui.z,ui.pitch,ui.yaw,0,pocket)
         return
     end
+    ui.lean=nil
     if s and not eng.xr.is_active() then
         if not s.outside and not s.stair and (ui.mode=="circle" or ui.mode=="slate" or ui.mode=="slate_socket" or ui.mode=="glyphs") then
             InstrumentArt.read_slate();return

@@ -21,6 +21,8 @@ The washroom measures the hot and cold feeds and shows the resulting temperature
 
 The stillhouse wash bench has its own cooling branch. Its piston lifts water from the kitchen tank to the header at +15 m. Close the stopcock to hold a measure in the pipe. When you reopen it, the same measure completes the climb with its original work charge. Draw from the header into the condenser jacket or drain the jacket into the foundation sump. At the hearths and furnace, the damper controls the chimney and the draft control feeds the fire. Inspect the three outlets on the crown to see which rooms have been burning and how much smoke each flue vented.
 
+Stand close to the stillhouse receiver, proof gauge or clockroom eyepiece to read it. The view leans toward the instrument from where you stand and returns when you back out. Reading leaves the mage's feet in place and the clock paused.
+
 ## Beyond the tower
 
 Open **Surveyed roads** in the survey map and select a destination for directions and remaining distance. The parish, market, capital, port and province are linked by generated roads. The same road lengths determine travel for you, grain wagons and court couriers. Follow a settlement's ward roads to its granary, quayside, court, guild or chapel. You can petition for grain at the granary when the town has fewer than two days' supply. The next morning its clerk tallies stock and silver before sending a wagon. Local time, season and elevation affect conditions away from the home basin. Farther from home, the map shows a regional water survey. The survey and the journal retain the world coordinates of parcels and witnesses as you travel.
@@ -61,7 +63,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.52% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.65% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |

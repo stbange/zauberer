@@ -26,6 +26,36 @@ local function cast_pair(pair)
     for _,part in ipairs(pair) do label("class."..part.class);label("part."..part.part) end
 end
 
+local function receiver(s)
+    local x,z=ui.x,ui.z
+    label("loc.gauge")
+    assert(ui.view().body:find(Words["tower.inspection_reach"],1,true))
+    local bx,_,bz=eng.camera.get()
+    assert(math.abs(bx-x)<.001 and math.abs(bz-z)<.001)
+    choose(-2);choose(-2);choose(-2)
+
+    walk(1.86,-1.43);tick()
+    inspect(3.04,-1.3,"bench");label("loc.alchemy")
+    local yaw,seconds=ui.yaw,s.life.seconds
+    x,z=ui.x,ui.z
+    label("loc.gauge")
+    assert(not ui.view().body:find(Words["tower.inspection_reach"],1,true))
+    local start=eng.camera.get()
+    local ex,ey,ez=InstrumentArt.receiver_view(s.batch.receiver,T.base(T.stillhouse))
+    assert(math.abs(start-x)<.03 and math.abs(start-ex)>.4)
+    for _=1,6 do tick() end
+    local middle=eng.camera.get()
+    assert(middle>start+.02 and middle<ex-.02)
+    for _=1,19 do tick() end
+    local rx,ry,rz=eng.camera.get()
+    assert(math.abs(rx-ex)<.002 and math.abs(ry-ey)<.002 and math.abs(rz-ez)<.002)
+    assert(ui.x==x and ui.z==z and ui.yaw==yaw and s.life.seconds==seconds)
+    choose(-2)
+    assert(math.abs(eng.camera.get()-ex)<.03)
+    for _=1,25 do tick() end
+    assert(math.abs(eng.camera.get()-x)<.002 and s.life.seconds==seconds)
+end
+
 local function exercise()
     choose(-1);label("vow."..(expansion_vow or "research")..".token");label("price.comfort.name");label("do.vow_tower")
     local s=ui.run
@@ -55,6 +85,7 @@ local function exercise()
     route(6)
     walk(-1.8,-.65);inspect(-3.2,-.7,"lab_fire");label("do.wood");label("do.light");choose(-2)
     walk(1.62,-.55);inspect(3.04,-1.3,"bench");label("loc.alchemy")
+    receiver(s)
     local law=s.world.laws[2]
     for _,material in ipairs(law.order) do
         assert(tracing:find(Words["part."..material],1,true));label("loc.samples")

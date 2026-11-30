@@ -1,10 +1,11 @@
 -- Exercise the game UI as an engine client with deterministic physical inputs.
 local ui=Interface
 local glass_under_eye
+local receiver_view,proof_view=InstrumentArt.receiver_view,InstrumentArt.proof_view
 LunarArt={look_sky=function()end,build=function()end,sync=function()end,look=function()end}
 ObservatoryArt={build=function()end,sync=function()end,look=function()end,sky=function()end}
 InstrumentArt={build=function()end,sync=function()end,read_receiver=function(i) glass_under_eye=i end,
-    read_slate=function() glass_under_eye="slate" end}
+    read_slate=function() glass_under_eye="slate" end,receiver_view=receiver_view,proof_view=proof_view}
 local staged={entrance={x=150,z=-171},record={x=148,z=-180},threshold={x=150,z=-190}}
 RealmArt={points=staged,guide=function()end,show=function()return staged end,hide=function()end,draw=function()end,
     ground=function()return -8 end,walkable=function()return true end,update=function()end}
@@ -231,4 +232,34 @@ mode("field_orders");visible_label("field.descend");assert(ui.mode=="walk")
 mode("field_orders");visible_label("field.order.dismiss");assert(not FieldMagic.flying(field))
 mode("journal");visible_label("loc.field_journal");visible_label("loc.field_weather")
 assert(ui.view().body:find("Catchment 0.00 L",1,true))
+
+local tower_art=GreatTowerArt
+GreatTowerArt={sync=noop,draw_gate=noop,pocket=function()return 8 end}
+local laboratory=Campaign.birth(812,"research","comfort",eng.save,GreatTower.version)
+ui.run=laboratory
+local T=GreatTower
+T.arrive(laboratory,T.stillhouse)
+ui.x,ui.z,ui.yaw,ui.pitch=1.86,-1.43,-160,0
+ui.mode="gauge";ui.camera()
+assert(last_cam[1]==ui.x and last_cam[7]==8)
+ui.elapsed=ui.elapsed+.14;ui.camera()
+assert(last_cam[1]>ui.x and last_cam[1]<2.43)
+ui.elapsed=ui.elapsed+.15;ui.camera()
+assert(math.abs(last_cam[1]-2.43)<.0001)
+laboratory.lab.proof.where,laboratory.lab.proof.target="bench",2
+ui.mode="proof";ui.camera()
+assert(math.abs(last_cam[1]-2.43)<.0001)
+ui.elapsed=ui.elapsed+.30;ui.camera()
+assert(math.abs(last_cam[1]-2.32)<.0001)
+ui.mode="walk";ui.camera();ui.elapsed=ui.elapsed+.30;ui.camera()
+assert(last_cam[1]==ui.x and not ui.lean)
+ui.mode="gauge";ui.x=0;ui.camera()
+assert(last_cam[1]==0 and ui.view().body:find(Words["tower.inspection_reach"],1,true))
+T.arrive(laboratory,16)
+ui.x,ui.z=4,-2.81
+ObservatoryArt.view=function() return 4,T.base(16)+1.32,-3.64,4,T.base(16)+1.22,-4 end
+ui.mode="star_sight";ui.camera();ui.elapsed=ui.elapsed+.30;ui.camera()
+assert(math.abs(last_cam[3]+3.64)<.0001)
+immersive=true;ui.camera();assert(last_cam[3]==ui.z and not ui.lean)
+immersive=false;GreatTowerArt=tower_art
 World.generate=original_generate

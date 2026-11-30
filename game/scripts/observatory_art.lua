@@ -59,8 +59,13 @@ function ObservatoryArt.sync(s)
     else eng.scene.set_pos(point,sx,-100,sz) end
 end
 
+function ObservatoryArt.view()
+    return sx-.006,sy+.328,sz+.36,sx-.038,sy+.293,sz+.019
+end
+
 function ObservatoryArt.look()
-    eng.camera.look_at(sx-.006,sy+.328,sz+.36,sx-.038,sy+.293,sz+.019,pocket~=0 and pocket or nil)
+    local ex,ey,ez,tx,ty,tz=ObservatoryArt.view()
+    eng.camera.look_at(ex,ey,ez,tx,ty,tz,pocket~=0 and pocket or nil)
 end
 
 function ObservatoryArt.sky(s,ui)
