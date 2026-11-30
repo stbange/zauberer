@@ -897,6 +897,8 @@ function L.landmarks(s)
     if rx then list[#list+1]={"land_rival",rx,rz} end
     local wx,wz=Civilization.wagon_pose(s)
     if wx and (wx-cx-s.x)^2+(wz-cz-s.z)^2<80^2 then list[#list+1]={"land_wagon",wx-cx,wz-cz} end
+    local mx,mz=Civilization.courier_pose(s)
+    if mx and (mx-cx-s.x)^2+(mz-cz-s.z)^2<70^2 then list[#list+1]={"land_courier",mx-cx,mz-cz} end
     local station=Trail.near(s,"station",165)
     if station then list[#list+1]={"frontier_cairn",station.station[1]-cx,station.station[2]-cz} end
     if s.field.kind=="frontier" and s.field.walkable then

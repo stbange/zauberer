@@ -152,6 +152,17 @@ def play(game, web, out):
         grain = saved_record(supply / "saves", "grain_witness")
         assert grain["mass"] == 240 and grain["price"] == 87 and grain["owed"] == 0 and grain["paid"] >= grain["arrival"]
         records[493]["grain"] = grain
+        courier = root / "court-courier"
+        courier.mkdir()
+        path = courier / "dispatch.lua"
+        fixture = field_fixture("courier_journey.lua")
+        for phase in ("setup", "dispatch", "approach_messenger", "messenger", "approach_court", "receive"):
+            path.write_text(f'courier_phase="{phase}"\n' + fixture, encoding="utf-8")
+            frames = "8" if phase == "setup" or phase.startswith("approach_") else "6500"
+            run_script(game, web, 493, path, courier, frames)
+        report = saved_record(courier / "saves", "courier_witness")
+        assert report["count"] == 1 and report["elapsed"] > 1800
+        records[493]["court_courier"] = report
         faith = root / "traditions"
         faith.mkdir()
         path = faith / "accounts.lua"

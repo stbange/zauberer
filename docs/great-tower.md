@@ -17,7 +17,7 @@ At the entrance petition desk, five silver hires a parish cook for one shift. Yo
 
 The same desk can hire a parish millwright for seven silver. Order a repair for a worn or disconnected fitting at the entrance or forge. The order holds one measure of binder for the installed part. The millwright waits outside a barred stair until a lane opens, then checks the fitting on the forge bench. If the fitting changes or the order is withdrawn, the binder returns to your supplies. The signed receipt gives the restored wear capacity.
 
-The washroom measures the hot and cold feeds and shows the resulting temperature. It records the mass raised and work spent on the bath supply. The roof pipe reaches a separate rain rinse tank. Used water goes to the sump, which you can empty from the foundation outfall.
+Open the bath door at +10 m and walk past the duckboard to the basin. The bath measures the hot and cold feeds and shows the resulting temperature. It records the mass raised and work spent on the supply. The roof pipe reaches a separate rain rinse tank. Used water goes to the sump, which you can empty from the foundation outfall. The privy has its own oak door, linen screen and stone chute.
 
 The infirmary is behind an oak door off the washroom. Open it, walk to the bed and inspect it to read or dress an injury. The pact guest chamber and the solar guest room use their own doors. Each room lamp lights the open sill, and the panel cuts off the light as it shuts. Step clear before closing a door. A checkpoint keeps the mage on the same side with the same door state.
 
@@ -67,7 +67,7 @@ In the stillhouse, **The Telltale Joint** stains the first leaking joint during 
 
 At +80 m, choose a specimen at the drawers, then open the drying room door and walk to the tray. Load one specimen, open or close the air vent and take a reading. The tray shows temperature, total mass and moisture. Drying continues as you spend time elsewhere. Returning the specimen to a drawer preserves its origin, grade and remaining moisture.
 
-Use the proof fork in the dark bay at +27 m. Close the door, take a blank reading with clear water, then measure the receiver. Open the door and use the same blank to see how stray light affects the result. At +73 m, enter the oratory to read the altar's dedication and leave a measured offering.
+Use the proof fork in the dark bay at +27 m. Close the door, take a blank reading with clear water, then measure the receiver. Open the door and use the same blank to see how stray light affects the result. At +73 m the embassy parlour and oratory each have a door. Read the altar's dedication and leave a measured offering in the oratory.
 
 ## Screens from the preview
 
@@ -84,7 +84,7 @@ These frames show campaigns played in the browser and native builds. The native 
 | [![The forge repair record after the millwright refitted the drive](screenshots/forge-repair.jpg)](screenshots/forge-repair.jpg)<br>The millwright’s signed repair for the bellows drive. | [![An open oak door with the infirmary bed and lamp beyond](screenshots/infirmary.png)](screenshots/infirmary.png)<br>The infirmary seen through its open oak door. |
 | [![The two leaves of the open great gate from the winter road](screenshots/great-gate.png)](screenshots/great-gate.png)<br>The open great gate from the winter road. | [![The stair between Hell's upper circles under an orange sky](screenshots/hell-physical-stair.png)](screenshots/hell-physical-stair.png)<br>The open stair between Hell's upper circles. |
 | [![The summoned bailiff holds a brass key beside a stair door](screenshots/bailiff-key.png)](screenshots/bailiff-key.png)<br>The bailiff beside the stair whose key it holds. | [![Open louvres and a silverfrond specimen on a slatted tray](screenshots/herbarium-drying.png)](screenshots/herbarium-drying.png)<br>The loaded drying rack at +80 m. |
-| [![Candles and the offering bowl on a stone altar](screenshots/oratory.png)](screenshots/oratory.png)<br>The oratory altar at +73 m. | |
+| [![Candles and the offering bowl on a stone altar](screenshots/oratory.png)](screenshots/oratory.png)<br>The oratory altar at +73 m. | [![The bath through its open door with a basin, duckboard and stone drain](screenshots/bath.png)](screenshots/bath.png)<br>The bath at +10 m after filling its basin. |
 
 The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-ART.md).
 
@@ -93,7 +93,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.35% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.22% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -106,9 +106,11 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Frontier travel | The extended test walks from the parish to every realm gate on both hosts. It surveys, performs the crossing, reloads beyond the gate, restores the same position and heading on the human side and walks the route home. Run the traversal test with `--all-frontiers` for these longer journeys. |
 | Hell's circles | Native and packaged WASM rescue journeys descend and climb all three flights. A stair checkpoint test verifies the same tread and heading, and an older Hell checkpoint restores to its original circle. |
 | District roads | Native and packaged WASM walked a route of 4.35 km from one generated district to another. The mage saved across the 65,536 m region boundary, resumed in place and walked into the destination hall. Road units also sample continuous routes in negative coordinates. |
-| Radial rooms | Door geometry and sight tests cover five layouts. The infirmary journey checks the closed leaf, dresses an injury at the bed and resumes inside with the door shut. Both collision and point-light occlusion use the same room dimensions. At the drying room's closed sill, a matched render measured 8,063 darker floor pixels with lamp occlusion enabled. |
+| District checkpoints | In the same 4.35 km trial each host wrote a 19,937-byte starting checkpoint, 20,619 bytes across the seam and 20,785 bytes at the destination. Both rotating slots occupied 41,569 bytes on arrival. These figures include the save headers. |
+| Radial rooms | Door geometry and sight tests cover five layouts. The infirmary journey dresses an injury and resumes inside with the door shut. The bath journey restores 0.50 kg of mixed water at 24 °C, then sends that measure to the sump. Each door retains its own state. Point-light occlusion uses the same room dimensions. At the drying room's closed sill, a matched render measured 8,063 darker floor pixels with lamp occlusion enabled. |
 | Crowns and charters | Native and packaged WASM copied the quay counterpart and later the imperial succession roll at their desks. Both recorded the same compact, dates and imperial seat. Units check document origins and succession dates across 64 seeds. |
 | Grain ledgers | Both hosts dispatched 240 kg for 87 silver, inspected the wagon on the road, and read the same outstanding amount at the two courts. After restarting and paying at the royal court, the provincial book showed the paid receipt and a zero balance. |
+| Court messenger | Both hosts paid 18 silver at the market, restarted beside the same messenger on the road and read one signed receipt at the royal court. The trial measured 5 h 37 min 26 s, including the approach to the court door. Both hosts also reopened a dispatch made in an earlier package and preserved its source, dispatch time and due time. |
 | Creation accounts | Both hosts opened the parish and chapel doors, copied the three human texts and dated the same split at the tower record desk after restarting. The rule journeys also copied the human deposition in Order through its prepared portal. |
 | Research with an absent copyist | Both hosts found the two leads in the parish, obtained the dated evidence at the quay and provincial court, and completed the research vow at the calorimeter after restarting. The two copies kept their own calendars and source records. |
 | Seasonal water | Units compare daily storage, losses and flow across adjacent basins. Native and packaged WASM crossed the date boundary on a low bank, restarted in the water at the same position and swam ashore. |

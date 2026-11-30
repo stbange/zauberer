@@ -50,6 +50,10 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             return title,body,options
         end
     end
+    local function report(receipt)
+        return fmt("history.courier_receipt",receipt.year,t("history.source."..receipt.source)).."\n"..
+            fmt("history.courier_signatures",C.person_name(receipt.messenger,t),C.person_name(receipt.recipient,t))
+    end
     extend("journal",function(_,options) table.insert(options,math.max(1,#options),link("history_chronicle")) end)
     extend("record_desk",function(s,options)
         options[#options+1]=link("history_chronicle")
@@ -141,11 +145,10 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
                 local cargo=s.civil.cargo
                 reading=reading.."\n"..fmt("history.freight",cargo.id,cargo.kg,math.ceil((cargo.eta-s.life.seconds)/60))
             end
-            if s.civil.courier then
+            if s.civil.courier and s.civil.courier.from==site then
                 reading=reading.."\n"..fmt("history.courier_eta",math.ceil((s.civil.courier.eta-s.life.seconds)/60))
             elseif s.civil.testimony and site=="capital" then
-                local receipt=s.civil.testimony
-                reading=reading.."\n"..fmt("history.courier_receipt",receipt.year,t("history.source."..receipt.source))
+                reading=reading.."\n"..report(s.civil.testimony)
             end
             return reading,C.site_name(s.world,place,t)
         end)
@@ -221,6 +224,10 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
                 options[#options+1]=action("history_evidence","do.history_stone","province_stone")
             end
             if kind=="court" then
+                if c.testimony and c.testimony.to==site.id then body=body.."\n"..report(c.testimony) end
+                if c.courier and c.courier.to==site.id and not (c.assembly and not c.assembly.result) then
+                    options[#options+1]=action("wait")
+                end
                 local claim=C.claim(s,site.id)
                 if claim then
                     body=body.."\n"..fmt("history.court_claim",claim.serial,C.person_name(claim.clerk,t),claim.injury)
@@ -318,6 +325,13 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         local from,to=L.site(s.world,cargo.from),L.site(s.world,cargo.to)
         return title,fmt("history.wagon_board",cargo.id,cargo.kg,t("history.place."..from.name),
             t("history.place."..to.name)),{}
+    end
+    function m.land_courier()
+        local courier=ui.run.civil.courier
+        local title=t("loc.land_courier")
+        if not courier then return title,t("msg.history_courier_arrived"),{} end
+        return title,fmt("history.courier_case",C.person_name(courier.messenger,t),courier.year,
+            t("history.source."..courier.source),C.site_name(ui.run.world,L.site(ui.run.world,courier.to),t)),{}
     end
     function m.history_beliefs()
         local s=ui.run

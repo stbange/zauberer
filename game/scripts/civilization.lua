@@ -88,6 +88,14 @@ function C.household(w,site,index)
         patron=charters and charters.holder or "council"}
 end
 
+local function courier_signs(w,journey)
+    local origin=L.site(w,journey.from)
+    local destination=L.site(w,journey.to)
+    local court=Wards.at(destination,"court")
+    journey.messenger=journey.messenger or C.household(w,origin,origin.households+1).name
+    journey.recipient=journey.recipient or (court and court.keeper or w.witness)
+end
+
 function C.install(s)
     if not s.world.civilization then return end
     HistoryRecords.install(s.world)
@@ -95,7 +103,12 @@ function C.install(s)
     history.government_version=history.government_version or Polities.version
     if Traditions.enabled(s.world) then history.tradition_version=history.tradition_version or Traditions.version end
     local rival={depart=7200,energy=2400,cargo=0,stage="home"}
-    if s.civil then s.civil.rival=s.civil.rival or rival;return end
+    if s.civil then
+        s.civil.rival=s.civil.rival or rival
+        local journey=s.civil.courier or s.civil.testimony
+        if journey then courier_signs(s.world,journey) end
+        return
+    end
     local supply={}
     for _,site in ipairs(s.world.landscape.places) do
         local people=site.households*(4+site.name%3)
@@ -175,7 +188,8 @@ function C.advance(s)
         state.testimony=courier
         local note=Practice.note(s,"history_courier_arrived",courier.source)
         note.tag,note.origin="claim","land_capital"
-        note.passages={{"history.courier_receipt",courier.year,"history.source."..courier.source}}
+        note.passages={{"history.courier_receipt",courier.year,"history.source."..courier.source},
+            {"history.courier_signatures","history.person."..courier.messenger,"history.person."..courier.recipient}}
     end
     if (s.world.civilization.version or 1)>=2 then C.civic(s,dawn) end
     CharterAssembly.elapse(s)
@@ -197,30 +211,53 @@ function C.rival_pose(s)
     return quarry.x+(start.x-quarry.x)*q,quarry.z+(start.z-quarry.z)*q,true
 end
 
-local wagon_world,wagon_record,wagon_path,wagon_length
+local wagon_route,courier_route={},{}
 
-function C.wagon_pose(s)
-    if not L.active(s) then return end
-    local cargo=s.civil and s.civil.cargo
-    if not cargo then return end
-    if wagon_world~=s.world or wagon_record~=cargo then
-        wagon_path,wagon_length=L.road_path(s.world,cargo.from,cargo.to)
-        wagon_world,wagon_record=s.world,cargo
+local function courier_path(w,journey)
+    local points,length=L.road_path(w,journey.from,journey.to)
+    local site=L.site(w,journey.to)
+    local ward=Wards.at(site,"court")
+    if journey.court_door and ward then
+        local building=L.building(site,ward)
+        local x,z=L.building_point(building,0,L.hall.half_depth+.4)
+        local last=points[#points]
+        points[#points+1]={x,z}
+        length=length+math.sqrt((x-last[1])^2+(z-last[2])^2)
     end
-    if not wagon_path then return end
-    local loaded=cargo.loaded or cargo.eta-math.ceil(wagon_length/.83)
-    local time=math.max(0,math.min(1,(s.life.seconds-loaded)/(cargo.eta-loaded)))
-    local distance=wagon_length*time
-    for i=2,#wagon_path do
-        local a,b=wagon_path[i-1],wagon_path[i]
+    return points,length
+end
+
+local function journey_pose(s,journey,route,started,speed)
+    if route.world~=s.world or route.journey~=journey then
+        if journey.dispatch then route.points,route.metres=courier_path(s.world,journey)
+        else route.points,route.metres=L.road_path(s.world,journey.from,journey.to) end
+        route.world,route.journey=s.world,journey
+    end
+    local points,length=route.points,route.metres
+    if not points then return end
+    started=started or journey.eta-math.ceil(length/speed)
+    local time=math.max(0,math.min(1,(s.life.seconds-started)/(journey.eta-started)))
+    local distance=length*time
+    for i=2,#points do
+        local a,b=points[i-1],points[i]
         local dx,dz=b[1]-a[1],b[2]-a[2]
         local metres=math.sqrt(dx*dx+dz*dz)
-        if distance<=metres or i==#wagon_path then
+        if distance<=metres or i==#points then
             local share=math.min(1,distance/metres)
             return a[1]+share*dx,a[2]+share*dz,math.deg(math.atan2(dx,dz))
         end
         distance=distance-metres
     end
+end
+
+function C.wagon_pose(s)
+    local cargo=L.active(s) and s.civil and s.civil.cargo
+    if cargo then return journey_pose(s,cargo,wagon_route,cargo.loaded,.83) end
+end
+
+function C.courier_pose(s)
+    local courier=L.active(s) and s.civil and s.civil.courier
+    if courier then return journey_pose(s,courier,courier_route,courier.dispatch,1.14) end
 end
 
 local function near_site(s,id)
@@ -431,9 +468,12 @@ local function send_courier(s,source)
     if not claim then return "history_need_witness",0 end
     local funds=c.supply[source]
     if funds.credit<18 then return "history_no_credit",0 end
-    local eta=s.life.seconds+math.ceil(assert(L.road_distance(s.world,source,"capital"))/1.14)
+    local journey={from=source,to="capital",source=evidence,year=claim.year,dispatch=s.life.seconds,court_door=true}
+    local _,metres=courier_path(s.world,journey)
+    journey.eta=s.life.seconds+math.ceil(metres/1.14)
+    courier_signs(s.world,journey)
     funds.credit=funds.credit-18
-    c.courier={from=source,to="capital",source=evidence,year=claim.year,dispatch=s.life.seconds,eta=eta}
+    c.courier=journey
     return "history_courier_sent",180
 end
 

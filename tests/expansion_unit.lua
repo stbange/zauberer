@@ -386,8 +386,12 @@ local courier=s.civil.courier
 assert(courier.eta>courier.dispatch and courier.source=="beam" and not s.civil.testimony)
 eq(s.civil.supply.market.credit,silver-18)
 eq(Campaign.act(s,"history_courier","market"),"history_already")
+local mail_x,mail_z=C.courier_pose(s)
+assert(L.on_road(s.world,mail_x,mail_z))
 assert(Campaign.persist(s,save));s=Campaign.resume(save)
 eq(s.civil.courier.eta,courier.eta)
+local reopened_x,reopened_z=C.courier_pose(s)
+eq(reopened_x,mail_x);eq(reopened_z,mail_z)
 s.life.seconds=courier.eta-1
 C.advance(s)
 assert(C.before(s))
@@ -447,7 +451,8 @@ do
     eq(treasury.credit,initial-24)
     court(heir,"province","court")
     eq(Campaign.act(heir,"history_delegate","heir"),"history_need_witness")
-    heir.civil.testimony={year=heir.world.civilization.epoch}
+    heir.civil.testimony={year=heir.world.civilization.epoch,from="market",to="capital",source="beam",
+        dispatch=1,eta=3,arrived=3}
     eq(Campaign.act(heir,"history_delegate","heir"),"history_assembly_sent")
     local in_transit=heir.civil.assembly.votes.province
     assert(not in_transit.arrived and in_transit.dispatched<in_transit.eta)

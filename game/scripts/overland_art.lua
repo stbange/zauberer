@@ -3,6 +3,7 @@ OverlandArt={}
 local A,L,T=OverlandArt,Overland,GreatTower
 local pocket,cube,disc,atlas,masonry,sun,lantern,key,rival,loading,fir,yard
 local wagon
+local courier,dispatch_case
 local plume
 local woods={}
 local meshes,pieces={},{}
@@ -28,6 +29,7 @@ local material={roughness=.93,cast_shadow=true}
 local water={color={.24,.43,.49,1},roughness=.24,metallic=.39,cast_shadow=false}
 local ice_floor={color={.66,.80,.85,1},roughness=.35,metallic=.22,cast_shadow=false}
 local road={color={.48,.43,.35,1},roughness=.94,cast_shadow=false}
+local satchel={color={.26,.15,.086,1},roughness=.91,cast_shadow=true}
 
 function A.pocket()
     pocket=pocket or eng.scene.register_pocket("overland")
@@ -518,6 +520,32 @@ local function draw_wagon(s)
     end
 end
 
+local function clear_courier()
+    if not courier then return end
+    eng.scene.despawn(courier)
+    eng.scene.despawn(dispatch_case)
+    courier,dispatch_case=nil,nil
+end
+
+local function draw_courier(s)
+    local x,z,yaw=Civilization.courier_pose(s)
+    if not x then clear_courier();return end
+    local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
+    local lx,lz=x-ox,z-oz
+    if (lx-s.x)^2+(lz-s.z)^2>=70^2 then clear_courier();return end
+    local y=L.building_ground(s.world,x,z)
+    if not courier then
+        courier=spawn("court_courier",mesh("vigil-scholar"),material,lx,y,lz,.93,.93,.93)
+        dispatch_case=spawn("leather_dispatch_case",cube,satchel,lx,y+1,lz,.26,.34,.16)
+    end
+    local angle=math.rad(yaw)
+    local step=math.abs(math.sin(s.life.seconds*4.4))*.026
+    eng.scene.set_pos(courier,lx,y+step,lz)
+    eng.scene.set_rot_deg(courier,0,yaw,0)
+    eng.scene.set_pos(dispatch_case,lx+.25*math.cos(angle),y+.91+step,lz-.25*math.sin(angle))
+    eng.scene.set_rot_deg(dispatch_case,0,yaw,-12)
+end
+
 function A.sync(s)
     if T.inside(s) and L.gate_near(s,14) then
         gate_preview.id,gate_preview.x,gate_preview.z=s.id,s.x,s.z
@@ -530,6 +558,7 @@ function A.sync(s)
         if key then clear();clear_tiles() end
         if rival then eng.scene.despawn(rival);rival=nil end
         clear_wagon()
+        clear_courier()
         return
     end
     local x,z=L.position(s)
@@ -558,6 +587,7 @@ function A.sync(s)
     end
     travellers(s)
     draw_wagon(s)
+    draw_courier(s)
     if key==wanted then
         if loading then stream_ground(s) end
         for _,door in pairs(door_entities) do door_art(s,door) end
