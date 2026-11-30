@@ -15,11 +15,10 @@ float crossing(vec2 a, vec2 b) {
 
 bool in_room_shadow(vec3 p, vec3 light, vec3 marker) {
     // Room planes and the moving leaf follow TowerRooms' plan dimensions.
-    float code = marker.z - 10.0;
-    float plan = floor(code * .5);
-    float fraction = code - plan * 2.0;
-    float half_angle = radians(plan == 0.0 ? 26.0 : plan == 1.0 ? 23.0 : 25.0);
-    float width = plan == 0.0 ? 1.55 : plan == 1.0 ? 1.38 : 1.36;
+    float geometry = floor(marker.z) - 1024.0;
+    float fraction = fract(marker.z) * 2.0;
+    float half_angle = radians(floor(geometry / 512.0));
+    float width = mod(geometry, 512.0) / 100.0;
     float front = 2.88 * cos(half_angle);
     float base = light.y - 1.84;
     vec2 inward = marker.xy;
@@ -48,7 +47,7 @@ bool in_room_shadow(vec3 p, vec3 light, vec3 marker) {
 
 float tower_light_visibility(vec3 position, vec3 normal, vec3 light, vec3 marker) {
     // For marked point lights only. Their direction slot is unused by the engine.
-    if (marker.z >= 10.0 && marker.z <= 15.0)
+    if (marker.z >= 1024.0)
         return in_room_shadow(position + normal * .024, light, marker) ? 0.0 : 1.0;
     if (marker.x != 0.0 || marker.y != 0.0 || marker.z < 1.0 || marker.z > 3.0
         || any(greaterThan(abs(position), vec3(4.15, 3.9, 4.2)))) return 1.0;

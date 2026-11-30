@@ -22,6 +22,9 @@ s.x,s.z=room.x+room.nx*.81+room.tx*1.1,room.z+room.nz*.81+room.tz*1.1
 assert(R.toggle(s,room.id)=="room_door_opening" and R.advance(s,1))
 s.x,s.z=-3.13,-3.15
 assert(Proof.act(s,"proof_read")=="proof_reading" and p.last.reading>=443)
+local dawn=p.last.reading
+s.life.seconds=5*3600
+assert(Proof.act(s,"proof_read")=="proof_reading" and p.last.reading>dawn)
 assert(Proof.act(s,"proof_move",0)=="proof_moved")
 assert(Proof.act(s,"proof_read")=="proof_reading" and p.last.reading==1000 and p.blank_stray>=.045)
 local reference=p.blank_stray

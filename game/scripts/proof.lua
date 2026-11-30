@@ -32,7 +32,8 @@ end
 local function stray_light(s)
     local fraction=TowerRooms.position(s,TowerRooms.plan(s))
     local sky=Sky.read(s.world,s.life.seconds)
-    return fraction*(.045+.085*sky.light)
+    local daylight=math.max(0,math.sin(math.rad(sky.altitude)))
+    return fraction*(.045+.085*daylight)
 end
 
 function Proof.collect(b, cut, receiver, vapour, caught)

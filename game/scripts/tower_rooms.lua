@@ -2,12 +2,12 @@
 TowerRooms={version=3}
 local R=TowerRooms
 R.layouts={
-    [5]={name="infirmary",bearing=117,half=26,width=1.55,light=10},
-    [8]={name="optical_bay",bearing=315,half=28,width=1.44,light=11,dark=true},
-    [10]={name="guest_cell",bearing=117,half=23,width=1.38,light=12},
-    [14]={name="oratory",bearing=45,half=26,width=1.48,light=13},
-    [15]={name="drying",bearing=45,half=29,width=1.52,light=15},
-    [17]={name="guest",bearing=117,half=25,width=1.36,light=14},
+    [5]={name="infirmary",bearing=117,half=26,width=1.55},
+    [8]={name="optical_bay",bearing=315,half=28,width=1.44,dark=true},
+    [10]={name="guest_cell",bearing=117,half=23,width=1.38},
+    [14]={name="oratory",bearing=45,half=26,width=1.48},
+    [15]={name="drying",bearing=45,half=29,width=1.52},
+    [17]={name="guest",bearing=117,half=25,width=1.36},
 }
 local plans={}
 local height=2.29
@@ -32,7 +32,7 @@ function R.plan(s,index)
     local outer=6.7
     local plan={name=definition.name,id=definition.name.."_door",angle=angle,half=half,spread=math.tan(half),
         front=front,outer=outer,x=x,z=z,nx=nx,nz=nz,tx=tx,tz=tz,width=width,height=height,
-        light=definition.light,dark=definition.dark,walls={}}
+        dark=definition.dark,walls={}}
     for _,sign in ipairs({-1,1}) do
         local start_x,start_z=x+sign*side*tx,z+sign*side*tz
         plan.walls[#plan.walls+1]={x=start_x,z=start_z,xx=start_x/inner*outer,zz=start_z/inner*outer}
@@ -59,6 +59,13 @@ end
 function R.position(s,room)
     local record=s.tower.room_doors and s.tower.room_doors[room.id]
     return record and record.fraction or 0,record and record.open or false
+end
+
+function R.light_marker(room,fraction)
+    -- The shader reads angle in degrees and width in centimetres from the point light's unused direction.
+    local angle=math.floor(math.deg(room.half)+.5)
+    local width=math.floor(room.width*100+.5)
+    return 1024+angle*512+width+fraction*.5
 end
 
 function R.leaf(room,fraction)

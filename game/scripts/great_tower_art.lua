@@ -375,7 +375,7 @@ local function light_room(s,room,y)
     local swing=Rooms.position(s,room)
     local color=room.dark and {1.6*swing,1.3*swing,.91*swing} or {9.2,5.51,2.69}
     eng.render.set_light(chandelier_light,{pos={x,h,z},range=10,color=color,
-        dir={room.nx,room.nz,room.light+swing}})
+        dir={room.nx,room.nz,Rooms.light_marker(room,swing)}})
 end
 
 local function room_door(s,room,y,ceiling)

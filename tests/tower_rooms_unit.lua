@@ -10,6 +10,10 @@ for _,index in ipairs({5,10,17}) do
         s.tower.variants[index]=variant
         local r=assert(R.plan(s))
         assert(R.contains(r,4,2) and not R.contains(r,0,0))
+        local marker=R.light_marker(r,.625)
+        local code=math.floor(marker)-1024
+        assert(math.floor(code/512)==R.layouts[index].half and math.abs(code%512-r.width*100)<.00001)
+        assert((marker-math.floor(marker))*2==.625)
         assert(R.bearing(r,r.angle) and not R.bearing(r,r.angle+math.pi))
         local near_x,near_z=r.x-r.nx*.91,r.z-r.nz*.91
         s.x,s.z=near_x,near_z
