@@ -30,7 +30,7 @@ local function optical_bay(s)
 end
 
 local function stray_light(s)
-    local fraction=TowerRooms.position(s,TowerRooms.plan(s))
+    local fraction=TowerRooms.position(s,TowerRooms.find(s,"optical_bay"))
     local sky=Sky.read(s.world,s.life.seconds)
     local daylight=math.max(0,math.sin(math.rad(sky.altitude)))
     return fraction*(.045+.085*daylight)

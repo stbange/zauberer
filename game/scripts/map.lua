@@ -11,8 +11,11 @@ function Survey.place(s)
     end
     if s.stair then return "loc.stair" end
     if GreatTower.inside(s) then
-        local room=not s.tower.flight and TowerRooms.plan(s)
-        if room and TowerRooms.contains(room,s.x,s.z) then return "loc."..room.name end
+        if not s.tower.flight then
+            for _,room in ipairs(TowerRooms.rooms(s)) do
+                if TowerRooms.contains(room,s.x,s.z) then return "loc."..room.name end
+            end
+        end
         return s.tower.flight and "loc.tower_landing" or "floor."..GreatTower.level(s)[1]
     end
     if Overland.active(s) then

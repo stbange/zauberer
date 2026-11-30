@@ -8,7 +8,8 @@ T.floors={
     {"entrance",0,20,{{"tower_gate",0,17,"gate"},{"petition",0,-4,"desk"},{"receiving",4,2,"crate"}}},
     {"kitchen",5,20,{{"hearth",-3.2,-.7,"hearth"},{"pantry",-2.6,2.25,"wide_table"},{"well_hoist",0,-4,"windlass"},
         {"serving",3.25,-1.3,"serving"},{"kitchen_table",2.4,2.4,"table"},{"kitchen_cage",8.56,-2.78,"lower_cage"}}},
-    {"bath",10,20,{{"wash",0,-4,"tub"},{"infirmary",4,2,"bed"},{"linen",4,-4,"chest"},{"privy",-4,2,"screen"}}},
+    {"bath",10,20,{{"wash",.30,-5,"tub"},{"infirmary",4,2,"bed"},{"linen",4,-4,"chest"},
+        {"privy",-4,2.46,"privy_seat"},{"privy_screen",-4,1.90,"screen"}}},
     {"stillhouse",15,19,{{"bench",3.04,-1.3,"still"},{"alchemy",2.7,-2.2},{"measure",2.86,-.53},
         {"inkbench",3.26,.46,"ink"},{"receiver_store",0,-4,"rack"},{"wash_bench",-4,-4,"tub"},
         {"lab_fire",-3.2,-.7,"hearth"}}},
@@ -36,7 +37,7 @@ T.flues={{T.kitchen,-5.3,3.7},{T.stillhouse,-4,3.7},{T.bedroom,-2.7,3.7}}
 
 local fittings={hearth={.54,.87},shelf={1.5,.24},rack={1.5,.24},still={.53,1.25},
     sight={.61,.36},windlass={.85,.40},tub={.87,.87},barrel={.57,.57},spring={.57,.57},
-    bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.48,.33},screen={.96,.1},
+    bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.48,.33},screen={.96,.1},privy_seat={.48,.36},
     anvil={.42,.30},wide_table={1.43,.38},table={.74,.38},desk={.74,.38},workbench={.74,.38},
     pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},drying_rack={.74,.38},bell_shelf={.74,.38},
     proof_bench={.74,.38},altar={.74,.38},
@@ -171,18 +172,24 @@ function T.partitions(s,index)
     local inner,outer=6,T.inner(floor)
     local phase=(variant-3)*.055
     local result={}
-    local room=TowerRooms.plan(s,floor)
+    local rooms=TowerRooms.rooms(s,floor)
     for j=0,3 do
         local a=phase+math.pi/4+j*math.pi/2
+        local occupied=false
+        for _,room in ipairs(rooms) do
+            if TowerRooms.bearing(room,a) then occupied=true;break end
+        end
         for _,ends in ipairs({{inner,inner+1},{inner+3.4,outer-1.2}}) do
-            if ends[1]>inner or not TowerRooms.bearing(room,a) then
+            if ends[1]>inner or not occupied then
                 local x,z=polar(ends[1],a)
                 local xx,zz=polar(ends[2],a)
                 result[#result+1]={x=x,z=z,xx=xx,zz=zz}
             end
         end
     end
-    if room then for _,w in ipairs(room.walls) do result[#result+1]=w end end
+    for _,room in ipairs(rooms) do
+        for _,w in ipairs(room.walls) do result[#result+1]=w end
+    end
     plans[key]=result
     return result
 end
@@ -227,7 +234,10 @@ local function walls_clear(s,floor,x,z,margin)
         local p=math.max(0,math.min(1,((x-w.x)*dx+(z-w.z)*dz)/(dx*dx+dz*dz)))
         if distance2(x,z,w.x+dx*p,w.z+dz*p)<(.13+margin)^2 then return false end
     end
-    return not TowerRooms.blocked(s,TowerRooms.plan(s,floor),x,z,margin)
+    for _,room in ipairs(TowerRooms.rooms(s,floor)) do
+        if TowerRooms.blocked(s,room,x,z,margin) then return false end
+    end
+    return true
 end
 
 function T.lean_clear(s,x,z,xx,zz)
@@ -541,8 +551,7 @@ function T.landmarks(s)
         list[#list+1]={"gallery_stair",x,z}
     end
     for _,d in ipairs(T.doors(tower.floor)) do list[#list+1]={d.id,d.x,d.z} end
-    local room=TowerRooms.plan(s)
-    if room then list[#list+1]={room.id,room.x,room.z} end
+    for _,room in ipairs(TowerRooms.rooms(s)) do list[#list+1]={room.id,room.x,room.z} end
     return list
 end
 

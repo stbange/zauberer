@@ -5,14 +5,14 @@ local function exercise()
     if drying_phase=="setup" then
         local s=Campaign.birth(493,"research","comfort",eng.save,T.version)
         T.arrive(s,T.herbarium)
-        local room=assert(R.plan(s))
+        local room=assert(R.find(s,"drying"))
         s.x,s.z=room.x-room.nx*1.2,room.z-room.nz*1.2
         H.store(s,"silverfrond","fine","bank",2)
         assert(Campaign.persist(s,eng.save))
         return
     end
     local s=assert(ui.run)
-    local room=assert(R.plan(s))
+    local room=assert(R.find(s,"drying"))
     if drying_phase=="dry" then
         assert(not T.at_station(s,"drying") and R.position(s,room)==0)
         inspect(room.x,room.z,room.id);label("do.open_room_door")

@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: MIT
 local T,R=GreatTower,TowerRooms
 
-local function seat(s,floor)
+local function seat(s,floor,name)
     T.arrive(s,floor)
-    local room=R.plan(s)
+    local room=assert(R.find(s,name))
     s.x,s.z=room.x-room.nx*1.15,room.z-room.nz*1.15
     if ui.run==s then ui.x,ui.z=s.x,s.z end
     assert(Campaign.persist(s,eng.save))
@@ -31,26 +31,28 @@ local function exercise()
         s.lab.proof.where="bench"
         s.batch.collected[1]=.05
         s.batch.tracer={receivers={1,0}}
-        seat(s,T.measures)
+        seat(s,T.measures,"optical_bay")
         return
     end
     local s=assert(ui.run)
-    local room=assert(R.plan(s))
     if bay_phase=="blank" then
+        local room=assert(R.find(s,"optical_bay"))
         assert(not T.at_station(s,"proof"))
         swing(room,true);step(room,.75);step(room,.84,1.11);swing(room,false)
         walk(-3.16,-3.10);inspect(-4,-4,"proof")
         label("do.proof_read");label("do.proof_first");label("do.proof_read")
         assert(s.lab.proof.last.reading==398 and s.lab.proof.blank_stray==0)
     elseif bay_phase=="ambient" then
+        local room=assert(R.find(s,"optical_bay"))
         assert(R.position(s,room)==0 and s.lab.proof.last.reading==398)
         step(room,.84,1.11);swing(room,true)
         walk(-3.16,-3.10);inspect(-4,-4,"proof");label("do.proof_read")
         assert(s.lab.proof.last.reading>=443 and s.lab.proof.blank_stray==0)
         assert(eng.save.write("bay_measure",Codec.save(s.lab.proof.last.reading)))
     elseif bay_phase=="approach_oratory" then
-        seat(s,T.archive)
+        seat(s,T.archive,"oratory")
     else
+        local room=assert(R.find(s,"oratory"))
         swing(room,true);step(room,1.28)
         inspect(4,-4,"oratory")
         local before=s.stock.water

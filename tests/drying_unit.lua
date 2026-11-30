@@ -7,7 +7,7 @@ assert(H.act(s,"drying_load")=="drying_reach")
 T.arrive(s,T.herbarium)
 for variant=1,5 do
     s.tower.variants[T.herbarium]=variant
-    local room=assert(R.plan(s))
+    local room=assert(R.find(s,"drying"))
     assert(R.contains(room,4,-4) and not R.contains(room,0,-4))
     s.x,s.z=room.x-room.nx*.8,room.z-room.nz*.8
     assert(not T.at_station(s,"drying"))

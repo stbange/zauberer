@@ -6,6 +6,7 @@ local pi=math.pi
 local pieces,meshes={},{}
 local key,space,cube,disc,stone_tex,sun,lamplight,chandelier_light,glyph_plane
 local gallery_lamps={}
+local room_lamps={}
 local flames,glyphs,cages={},{},{}
 local stair_leaves,room_leaves={},{}
 local joining,viewer,working
@@ -31,6 +32,7 @@ local chalk={color={.8,.77,.60,1},emissive={.08,.065,.044},cast_shadow=false}
 local live_chalk={color={.25,.77,.65,1},emissive={.06,.77,.44},cast_shadow=false}
 local water={color={.16,.31,.35,1},metallic=.35,roughness=.22,cast_shadow=false}
 local tile={color={.39,.43,.42,1},roughness=.88,cast_shadow=false}
+local wet_tile={color={.38,.42,.44,1},roughness=.68,cast_shadow=false}
 local velvet={color={.28,.086,.074,1},roughness=.98,cast_shadow=false}
 
 function A.pocket()
@@ -159,8 +161,24 @@ local function fitting(kind,x,y,z,index,s)
         end
         local bath=s.tower.bath
         local kg=index==5 and bath.cold+bath.hot or 2
-        if kg>0 then object("bath_water",disc,water,x,y+.185+.42*kg/12,z,r*.88,.013,r*.88) end
+        if kg>0 then
+            local surface=r*.88
+            local depth=index==5 and kg/(1000*pi*surface^2) or .42*kg/12
+            object("bath_water",disc,water,x,y+.19+depth,z,surface,.009,surface)
+        end
         if index==5 then
+            for column=-2,2 do
+                for row=-2,2 do
+                    box("bath_slate",wet_tile,x+column*.50,y+.013,z+row*.49,.485,.026,.476)
+                end
+            end
+            box("bath_drain",iron,x+.98,y+.038,z+.43,.24,.018,.32)
+            for i=-1,1 do box("bath_drain_slot",dark,x+.98+i*.056,y+.049,z+.43,.029,.006,.245) end
+            for i=1,5 do
+                box("bath_duckboard",wood,x,y+.035,z+.78+i*.14,1.28,.07,.115)
+            end
+            box("bath_wall_peg",iron,x-.86,y+1.70,z-.54,.28,.09,.09)
+            box("bath_folded_towel",linen,x-.84,y+1.35,z-.52,.41,.70,.10)
             box("bath_riser",gold,x,y+.53,z-.83,.07,1.05,.075)
             box("bath_spout",gold,x,y+1.0,z-.67,.079,.08,.36)
             local yaw=s.tower.waterworks.valve and 0 or 90
@@ -228,6 +246,10 @@ local function fitting(kind,x,y,z,index,s)
     elseif kind=="screen" then
         box("linen_screen",T.screen_opaque(s,s.z) and enchanted_linen or gauze,x,y+.92,z,1.8,1.75,.10)
         for _,dx in ipairs({-.91,.91}) do box("screen_pole",wood,x+dx,y+1,z,.12,2,.12) end
+    elseif kind=="privy_seat" then
+        box("privy_chute",dark,x,y+.28,z,.89,.56,.65)
+        box("privy_seat",wood,x,y+.58,z,.96,.11,.71)
+        object("privy_lid",disc,iron,x,y+.65,z,.22,.036,.22)
     elseif kind=="anvil" then
         box("anvil_block",wood,x,y+.31,z,.71,.62,.59)
         box("anvil",iron,x,y+.71,z,.83,.22,.45)
@@ -374,7 +396,7 @@ local function light_room(s,room,y)
     local x,h,z=room_lamp_point(room,y)
     local swing=Rooms.position(s,room)
     local color=room.dark and {1.6*swing,1.3*swing,.91*swing} or {9.2,5.51,2.69}
-    eng.render.set_light(chandelier_light,{pos={x,h,z},range=10,color=color,
+    eng.render.set_light(room_lamps[room.slot],{pos={x,h,z},range=10,color=color,
         dir={room.nx,room.nz,Rooms.light_marker(room,swing)}})
 end
 
@@ -474,8 +496,7 @@ local function floor(s,index)
     for _,line in ipairs(T.partitions(s,index)) do
         plank("radial_wall",stone,line.x,line.z,line.xx,line.zz,y+height*.5,height,.25)
     end
-    local room=Rooms.plan(s,index)
-    if room then room_door(s,room,y,height) end
+    for _,room in ipairs(Rooms.rooms(s,index)) do room_door(s,room,y,height) end
     for _,d in ipairs(T.doors(index)) do threshold(d,y,s) end
     for _,node in ipairs(T.floors[index][4]) do fitting(node[4],node[2],y,node[3],index,s) end
     if index==T.bedroom then bedroom_finish(y)
@@ -768,34 +789,36 @@ function A.sync(s)
         sun=eng.render.add_light({type="dir",pocket=tower_pocket,dir={.14,-.56,-.34},color={.92,.94,1.03},shadow=true})
         lamplight=eng.render.add_light({type="point",pocket=tower_pocket,color={0,0,0},range=11})
         chandelier_light=eng.render.add_light({type="point",pocket=tower_pocket,color={0,0,0},range=37})
+        room_lamps[1]=chandelier_light
         for i=1,2 do
             gallery_lamps[i]=eng.render.add_light({type="point",pocket=tower_pocket,color={0,0,0},range=23})
+            room_lamps[i+1]=gallery_lamps[i]
         end
     end
     if flight then stairs(s,flight) else floor(s,index) end
     local height=flight and (T.base(flight.lower)+T.flight(flight.lower,flight.lane).dy*.5) or T.base(index)
-    local private=not flight and Rooms.plan(s,index)
     eng.render.set_light(sun,{color=flight and {1.5,1.38,1.27} or {1.94,1.88,1.80}})
     eng.render.set_light(lamplight,{pos=flight and {0,height+4,0} or {-3.42,height+1.47,-.73},
         color={3.6,2.53,1.56},range=flight and 25 or 16})
     local hall=not flight and tower.floor==T.hall
     local bedroom=not flight and index==T.bedroom
     local candle=bedroom and {-1.08,height+1.10,-T.inner(T.bedroom)+.25} or {0,height+8,0}
-    if private then light_room(s,private,height)
-    else
-        eng.render.set_light(chandelier_light,{pos=candle,range=bedroom and 8 or 37,dir={0,0,0},
-            color=hall and {23,18,13} or bedroom and {3.6,2.10,1.0} or {0,0,0}})
-    end
+    eng.render.set_light(chandelier_light,{pos=candle,range=bedroom and 8 or 37,dir={0,0,0},
+        color=hall and {23,18,13} or bedroom and {3.6,2.10,1.0} or {0,0,0}})
     for i,id in ipairs(gallery_lamps) do
         if flight then
             local f=T.flight(flight.lower,flight.lane)
             local p=i==1 and .23 or .75
             local x,z=T.point(f,p,-.62)
-            eng.render.set_light(id,{pos={x,T.stair_height(flight.lower,f,p)+1.85,z},range=12,color={4.8,3.1,1.55}})
+            eng.render.set_light(id,{pos={x,T.stair_height(flight.lower,f,p)+1.85,z},range=12,
+                color={4.8,3.1,1.55},dir={0,0,0}})
         else
             eng.render.set_light(id,{pos={i==1 and -7 or 7,height+4.5,i==1 and -8 or 5},
-                range=30,color=hall and {18,12,6.7} or {0,0,0}})
+                range=30,color=hall and {18,12,6.7} or {0,0,0},dir={0,0,0}})
         end
+    end
+    if not flight then
+        for _,room in ipairs(Rooms.rooms(s,index)) do light_room(s,room,height) end
     end
     if lit then
         local y=T.base(lit)

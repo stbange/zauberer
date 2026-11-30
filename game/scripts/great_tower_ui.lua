@@ -40,18 +40,21 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return fmt("tower.stair",level(i),T.floors[i][2]).."\n"..t("tower.walk_stair")
     end,function() return {stair_action("tower_landing",T.landing(ui.run))} end)
 
-    for _,room in pairs(TowerRooms.layouts) do
-        local name=room.name
-        local id=name.."_door"
-        read(id,function()
-            local s=ui.run
-            local _,open=TowerRooms.position(s,TowerRooms.plan(s))
-            return fmt("tower.room_door",t("loc."..name),t(open and "open" or "closed"))
-        end,function()
-            local s=ui.run
-            local _,open=TowerRooms.position(s,TowerRooms.plan(s))
-            return {action("tower_room_door",open and "do.close_room_door" or "do.open_room_door",id)}
-        end)
+    for _,rooms in pairs(TowerRooms.layouts) do
+        for _,room in ipairs(rooms) do
+            local name=room.name
+            local id=name.."_door"
+            local function opened()
+                local s=ui.run
+                local _,open=TowerRooms.position(s,TowerRooms.find(s,id))
+                return open
+            end
+            read(id,function()
+                return fmt("tower.room_door",t("loc."..name),t(opened() and "open" or "closed"))
+            end,function()
+                return {action("tower_room_door",opened() and "do.close_room_door" or "do.open_room_door",id)}
+            end)
+        end
     end
 
     read("tower_index",function()
@@ -396,7 +399,7 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         end
         return title,body,options
     end
-    for _,id in ipairs({"seep","receiving","privy",
+    for _,id in ipairs({"seep","receiving","privy","privy_screen",
             "chalk_store","guest_cell","parlour","guest"}) do
         read(id,description(id))
     end

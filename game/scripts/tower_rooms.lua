@@ -1,25 +1,23 @@
 -- SPDX-License-Identifier: MIT
-TowerRooms={version=3}
+TowerRooms={version=4}
 local R=TowerRooms
 R.layouts={
-    [5]={name="infirmary",bearing=117,half=26,width=1.55},
-    [8]={name="optical_bay",bearing=315,half=28,width=1.44,dark=true},
-    [10]={name="guest_cell",bearing=117,half=23,width=1.38},
-    [14]={name="oratory",bearing=45,half=26,width=1.48},
-    [15]={name="drying",bearing=45,half=29,width=1.52},
-    [17]={name="guest",bearing=117,half=25,width=1.36},
+    [5]={{name="infirmary",bearing=117,half=26,width=1.55},
+         {name="bath_room",bearing=0,half=27,width=1.58},
+         {name="privy",bearing=244,half=25,width=1.42}},
+    [8]={{name="optical_bay",bearing=315,half=28,width=1.44,dark=true}},
+    [10]={{name="guest_cell",bearing=117,half=23,width=1.38}},
+    [14]={{name="oratory",bearing=45,half=26,width=1.48},
+          {name="parlour",bearing=117,half=24,width=1.48}},
+    [15]={{name="drying",bearing=45,half=29,width=1.52}},
+    [17]={{name="guest",bearing=117,half=25,width=1.36}},
 }
 local plans={}
+local empty={}
 local height=2.29
 local thickness=.13
 
-function R.plan(s,index)
-    local floor=index or s.tower.floor
-    local definition=R.layouts[floor]
-    if not definition then return end
-    local variation=s.tower.variants[floor]
-    local key=floor*5+variation
-    if plans[key] then return plans[key] end
+local function build(definition,variation,slot)
     local angle=math.rad(definition.bearing+(variation-3)*2)
     local half=math.rad(definition.half)
     local nx,nz=math.sin(angle),-math.cos(angle)
@@ -32,7 +30,7 @@ function R.plan(s,index)
     local outer=6.7
     local plan={name=definition.name,id=definition.name.."_door",angle=angle,half=half,spread=math.tan(half),
         front=front,outer=outer,x=x,z=z,nx=nx,nz=nz,tx=tx,tz=tz,width=width,height=height,
-        dark=definition.dark,walls={}}
+        dark=definition.dark,slot=slot,walls={}}
     for _,sign in ipairs({-1,1}) do
         local start_x,start_z=x+sign*side*tx,z+sign*side*tz
         plan.walls[#plan.walls+1]={x=start_x,z=start_z,xx=start_x/inner*outer,zz=start_z/inner*outer}
@@ -43,12 +41,31 @@ function R.plan(s,index)
         plan.walls[#plan.walls+1]={x=outer*math.sin(a),z=-outer*math.cos(a),
             xx=outer*math.sin(b),zz=-outer*math.cos(b)}
     end
-    plans[key]=plan
     return plan
 end
 
+function R.rooms(s,index)
+    local floor=index or s.tower.floor
+    local definitions=R.layouts[floor]
+    if not definitions then return empty end
+    local variation=s.tower.variants[floor]
+    local key=floor*5+variation
+    if not plans[key] then
+        local list={}
+        for i,definition in ipairs(definitions) do list[i]=build(definition,variation,i) end
+        plans[key]=list
+    end
+    return plans[key]
+end
+
+function R.find(s,name)
+    for _,room in ipairs(R.rooms(s)) do
+        if room.name==name or room.id==name then return room end
+    end
+end
+
 function R.bearing(room,angle)
-    return room and math.abs((angle-room.angle+math.pi)%(2*math.pi)-math.pi)<=room.half
+    return math.abs((angle-room.angle+math.pi)%(2*math.pi)-math.pi)<=room.half
 end
 
 function R.contains(room,x,z)
@@ -88,7 +105,7 @@ local function touches_leaf(room,fraction,x,z,margin)
 end
 
 function R.blocked(s,room,x,z,margin)
-    return room and touches_leaf(room,R.position(s,room),x,z,margin)
+    return touches_leaf(room,R.position(s,room),x,z,margin)
 end
 
 local function hits_room(s,room,x,z,margin)
@@ -100,22 +117,22 @@ local function hits_room(s,room,x,z,margin)
 end
 
 function R.visible(s,x,z,xx,zz,door)
-    local tower=s.tower
-    if tower.flight then return true end
-    local room=R.plan(s)
-    if not room then return true end
+    if s.tower.flight then return true end
     local dx,dz=xx-x,zz-z
     local d=math.sqrt(dx*dx+dz*dz)
-    local limit=door==room.id and math.max(0,d-.29) or d
-    for distance=.11,limit,.11 do
-        if hits_room(s,room,x+dx*distance/d,z+dz*distance/d,.02) then return false end
+    for _,room in ipairs(R.rooms(s)) do
+        local limit=door==room.id and math.max(0,d-.29) or d
+        for distance=.11,limit,.11 do
+            if hits_room(s,room,x+dx*distance/d,z+dz*distance/d,.02) then return false end
+        end
     end
     return true
 end
 
 function R.toggle(s,id)
-    local room=R.plan(s)
-    if not room or room.id~=id or s.tower.flight or (s.x-room.x)^2+(s.z-room.z)^2>=2.16^2 then
+    local room=R.find(s,id)
+    if not room or room.id~=id or s.tower.flight or (s.x-room.x)^2+(s.z-room.z)^2>=2.16^2
+        or not R.visible(s,s.x,s.z,room.x,room.z,id) then
         return "tower_route_closed",0
     end
     local fraction,open=R.position(s,room)
@@ -130,13 +147,13 @@ end
 
 function R.advance(s,dt)
     local changed=false
-    local room
-    if GreatTower.inside(s) and not s.tower.flight then room=R.plan(s) end
+    local nearby=GreatTower.inside(s) and not s.tower.flight
     for id,door in pairs(s.tower.room_doors or {}) do
         local target=door.open and 1 or 0
         if target~=door.fraction then
             local next_fraction=math.max(0,math.min(1,door.fraction+(door.open and 1 or -1)*dt*2.35))
-            if not room or room.id~=id or not touches_leaf(room,next_fraction,s.x,s.z,.22) then
+            local room=nearby and R.find(s,id)
+            if not room or not touches_leaf(room,next_fraction,s.x,s.z,.22) then
                 door.fraction=next_fraction
                 changed=true
             end
@@ -150,21 +167,22 @@ function R.restore(s)
     if not tower or tower.room_plan==R.version then return end
     tower.room_plan=R.version
     if not GreatTower.inside(s) or tower.flight then return end
-    local room=R.plan(s)
     local margin=.22
-    if not room or not hits_room(s,room,s.x,s.z,margin) then return end
-    if R.blocked(s,room,s.x,s.z,margin) then
-        -- A former open passage can start with its new leaf fully open.
-        tower.room_doors=tower.room_doors or {}
-        tower.room_doors[room.id]={open=true,fraction=1}
-        if not hits_room(s,room,s.x,s.z,margin) then return end
-    end
-    -- Older saves can stand on the footprint of a newly built partition.
-    for i=1,8 do
-        for j=0,15 do
-            local angle=j*math.pi/8
-            local x,z=s.x+math.cos(angle)*i*.1,s.z+math.sin(angle)*i*.1
-            if GreatTower.clear(s,x,z,nil,margin) then s.x,s.z=x,z;return end
+    for _,room in ipairs(R.rooms(s)) do
+        if hits_room(s,room,s.x,s.z,margin) then
+            if R.blocked(s,room,s.x,s.z,margin) then
+                -- Older saves could stand in the new doorway.
+                tower.room_doors=tower.room_doors or {}
+                tower.room_doors[room.id]={open=true,fraction=1}
+            end
+            if not hits_room(s,room,s.x,s.z,margin) then return end
+            for i=1,8 do
+                for j=0,15 do
+                    local angle=j*math.pi/8
+                    local x,z=s.x+math.cos(angle)*i*.1,s.z+math.sin(angle)*i*.1
+                    if GreatTower.clear(s,x,z,nil,margin) then s.x,s.z=x,z;return end
+                end
+            end
         end
     end
 end

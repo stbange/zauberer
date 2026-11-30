@@ -50,11 +50,11 @@ def run(game, web, seed, all_frontiers=False):
     with TemporaryDirectory(prefix="zauberer-infirmary-") as directory:
         profile = Path(directory)
         source = field_fixture("tower_rooms_journey.lua")
-        for leg, frames in (("setup", "8"), ("enter", "2800"), ("recover", "1600")):
+        for leg, frames in (("setup", "8"), ("enter", "2800"), ("recover", "3600"), ("wash", "2600")):
             fixture = profile / f'infirmary_{leg}.lua'
             fixture.write_text(f'room_phase="{leg}"\n' + source, encoding="utf-8")
             run_script(game, web, 493, fixture, profile, frames)
-        print("Walked through the infirmary door and restarted with the mage inside and the door closed.", flush=True)
+        print("Reopened a closed infirmary, restored hot and cold water in the bath and walked through the privy door.", flush=True)
     with TemporaryDirectory(prefix="zauberer-watershed-") as directory:
         profile = Path(directory)
         source = field_fixture("watershed_journey.lua")

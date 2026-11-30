@@ -16,7 +16,7 @@ assert(Proof.act(s,"proof_move",1)=="proof_moved")
 assert(Proof.act(s,"proof_read")=="proof_reading")
 local true_reading=p.last.reading
 assert(true_reading==398 and s.notes[#s.notes].passages[1][2]==0)
-local room=assert(R.plan(s))
+local room=assert(R.find(s,"optical_bay"))
 assert(room.dark and R.contains(room,-4,-4))
 s.x,s.z=room.x+room.nx*.81+room.tx*1.1,room.z+room.nz*.81+room.tz*1.1
 assert(R.toggle(s,room.id)=="room_door_opening" and R.advance(s,1))
