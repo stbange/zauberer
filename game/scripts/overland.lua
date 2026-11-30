@@ -904,6 +904,11 @@ function L.landmarks(s)
         end
     end
     local home=w.landscape.places[1]
+    if Millrace.enabled(w) and math.abs(home.x-cx)<380 and math.abs(home.z-cz)<230 then
+        for _,mark in ipairs(Millrace.points(w)) do
+            list[#list+1]={mark[1],mark[2]-cx,mark[3]-cz}
+        end
+    end
     if math.abs(home.x-cx)<200 and math.abs(home.z-cz)<200 then
         for _,id in ipairs({"custodian","priority_board","specimen","scriptorium","field_chapel","bridge","moon_staff"}) do
             local p=L.poi(s,id)

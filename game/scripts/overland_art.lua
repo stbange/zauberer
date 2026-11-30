@@ -184,6 +184,33 @@ local function outer_ground(w,x,z)
     return L.ground(w,x,z)-1.5
 end
 
+local function millrace(s,x,z,ox,oz)
+    local w=s.world
+    if not Millrace.enabled(w) then return end
+    local upstream,meadow=Millrace.read(s)
+    local wood={color={.35,.23,.14,1},roughness=.91,cast_shadow=true}
+    local brass={color={.61,.43,.17,1},roughness=.63,metallic=.31,cast_shadow=true}
+    for i,mark in ipairs(Millrace.points(w)) do
+        local wx,wz=mark[2],mark[3]
+        if (x-wx)^2+(z-wz)^2<78^2 then
+            local y=L.ground(w,wx,wz)
+            local px,pz=wx-ox,wz-oz
+            put(mark[1],cube,i==1 and brass or wood,px,y+.61,pz,.15,1.22,.15)
+            for j=1,4 do put("water_gauge_rule",cube,brass,px,y+.18+.17*j,pz,.26,.026,.17) end
+            if i==2 then
+                for _,side in ipairs({-1,1}) do
+                    put("mill_box_bank",cube,wood,px+side*1.57,y+.35,pz,.13,.70,3.24)
+                    put("mill_box_end",cube,wood,px,y+.35,pz+side*1.57,3,.70,.13)
+                end
+                if upstream>0 then put("mill_box_water",cube,water,px,y+upstream/9000,pz,3,.012,3) end
+            elseif i==3 and meadow>0 then
+                local span=math.sqrt(meadow/150)
+                put("meadow_water",cube,water,px,y+.074,pz,span,.11,span)
+            end
+        end
+    end
+end
+
 local function finish_ground(s,cellx,cellz)
     local w=s.world
     local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
@@ -202,6 +229,7 @@ local function finish_ground(s,cellx,cellz)
     end end
     if math.abs(x)<170 and math.abs(z)<170 then tower(ox,oz) end
     sites(s,x,z)
+    millrace(s,x,z,ox,oz)
     local fx,fz=Ford.site(w)
     if math.abs(fx-x)<80 and math.abs(fz-z)<80 then
         local wood={color={.29,.16,.09,1},roughness=.88,cast_shadow=true}
@@ -448,6 +476,11 @@ function A.sync(s)
     local separate_room=s.land.room and not s.land.physical
     local place=separate_room and (s.land.ward or s.land.room) or (cx.."/"..cz)
     local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel).."/"..tostring(day)
+    local parish=L.site(s.world,"parish")
+    if Millrace.enabled(s.world) and math.abs(x-parish.x)<350 and math.abs(z-parish.z)<130 then
+        local _,kg=Millrace.read(s)
+        wanted=wanted.."/"..math.floor(kg/100)
+    end
     local clerk=Civilization.clerk(s)
     if clerk then wanted=wanted.."/"..tostring(FieldMagic.person(s,clerk.id).health==0) end
     local ice=Ford.ice(s)

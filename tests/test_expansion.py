@@ -150,6 +150,16 @@ def play(game, web, out):
         key = saved_record(pact / "saves", "bailiff_witness")
         assert key["blocked"] and key["door"] == "tower_stair_1_down"
         records[493]["bailiff"] = key
+        mill = root / "millrace"
+        mill.mkdir()
+        path = mill / "diversion.lua"
+        fixture = field_fixture("millrace_journey.lua")
+        for phase, frames in (("setup", "8"), ("first", "4500"), ("second", "4500")):
+            path.write_text(f'flow_phase="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, mill, frames)
+        water = saved_record(mill / "saves", "millrace_witness")
+        assert water == {"upstream": 4000, "meadow": 2000, "diverted": 2000}
+        records[493]["millrace"] = water
         mortality = root / "mortality"
         mortality.mkdir()
         path = mortality / "mortality.lua"

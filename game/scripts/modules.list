@@ -4,6 +4,7 @@ scripts/parish.lua
 scripts/district_road.lua
 scripts/watershed.lua
 scripts/overland.lua
+scripts/millrace.lua
 scripts/wards.lua
 scripts/history_records.lua
 scripts/polities.lua

@@ -10,35 +10,6 @@ local function orders()
     choose(-3);label("loc.field_journal");label("loc.field_orders")
 end
 
-local function invoke_bailiff(s)
-    choose(-3);label("loc.field_journal");label("field.school.demons")
-    label("do.nextpage");label("do.nextpage");label("field.effect.bailiff_of_borrowed_keys")
-    local law=M.law(s,"bailiff_of_borrowed_keys")
-    label("loc.field_ring")
-    local p=M.state(s)
-    for i,glyph in ipairs(law.sockets) do
-        for _=1,3 do
-            if p.ring and p.ring.sockets[i]==glyph then break end
-            choose(i)
-        end
-        assert(p.ring.sockets[i]==glyph)
-    end
-    for _=1,3 do
-        if p.ring.facing==law.facing then break end
-        choose(4)
-    end
-    assert(p.ring.facing==law.facing)
-    choose(-2);label("loc.spell")
-    for _,kind in ipairs(law.order) do label("class."..kind);label("part."..law[kind]) end
-    label("do.cast")
-    assert(p.last and p.last.id==law.id and p.last.value==1,ui.notice)
-    for _=1,6 do
-        if ui.mode=="walk" then break end
-        choose(-2)
-    end
-    assert(ui.mode=="walk")
-end
-
 local function exercise()
     if key_phase=="setup" then
         local s=Campaign.birth(493,"research","comfort",eng.save,T.version)
@@ -55,7 +26,7 @@ local function exercise()
         inspect(near.x,near.z,near.id);label("do.bar_stair_door")
         while T.door_fraction(s,near)>0 do tick() end
         choose(-2)
-        invoke_bailiff(s)
+        assert(perform_field_working("bailiff_of_borrowed_keys").value==1)
         assert(B.holds(s,near) and not T.door_barred(s,near) and not T.door_barred(s,far))
         while T.door_fraction(s,near)<.95 do tick() end
         step_away(.20)

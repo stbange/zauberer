@@ -38,3 +38,9 @@ New and revised effects SHALL record a limited, observable outcome in the approp
 - **WHEN** the mage completes the pact beside a barred stair on the summoning floor
 - **THEN** the bailiff keeps the key beside that stair. Its leaf opens and the opposite landing keeps its own latch. A manual return or expiry returns the key and bars the same leaf once.
 - **AND** occupancy delays the return. Reloading preserves the occupied sill, the bailiff's custody and the pending return until the mage steps clear.
+
+#### Scenario: Divert water into the parish meadow
+
+- **WHEN** the mage performs Mercy of the Millrace at the bank mark beside an available supply
+- **THEN** the holding box loses the same mass of water the meadow gains, up to two tonnes over ten committed minutes and within the capacity of both stores.
+- **AND** the two physical gauges show the transfer. A restart partway through preserves the mass and time remaining. Completion writes one receipt.

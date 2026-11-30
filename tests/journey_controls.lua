@@ -11,6 +11,47 @@ local function label(key)
     for i,v in ipairs(ui.view().options) do if v==wanted then choose(i);return end end
     error("Missing "..key.." in "..ui.mode)
 end
+
+local function perform_field_working(id)
+    local s=assert(ui.run)
+    local law=assert(FieldMagic.law(s,id))
+    local p=FieldMagic.state(s)
+    choose(-3);label("loc.field_journal");label("field.school."..law.school)
+    for _=1,5 do
+        for i,text in ipairs(ui.view().options) do
+            if text==Words["field.effect."..id] then choose(i);break end
+        end
+        if ui.mode=="field_detail" then break end
+        label("do.nextpage")
+    end
+    assert(ui.mode=="field_detail")
+    if law.sockets then
+        label("loc.field_ring")
+        for i,glyph in ipairs(law.sockets) do
+            for _=1,3 do
+                if p.ring and p.ring.sockets[i]==glyph then break end
+                choose(i)
+            end
+            assert(p.ring.sockets[i]==glyph)
+        end
+        for _=1,3 do
+            if p.ring.facing==law.facing then break end
+            choose(4)
+        end
+        assert(p.ring.facing==law.facing)
+        choose(-2)
+    end
+    label("loc.spell")
+    for _,kind in ipairs(law.order) do label("class."..kind);label("part."..law[kind]) end
+    label("do.cast")
+    assert(p.last and p.last.id==law.id,ui.notice)
+    for _=1,6 do
+        if ui.mode=="walk" then break end
+        choose(-2)
+    end
+    assert(ui.mode=="walk")
+    return p.last
+end
 local function face(x,z) ui.look(ui.yaw-math.deg(math.atan2(ui.x-x,ui.z-z)),0) end
 local function walk(x,z)
     local start=frame

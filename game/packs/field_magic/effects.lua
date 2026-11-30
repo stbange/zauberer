@@ -691,6 +691,11 @@ function magic.before(s)
         local dt=key.expires-s.life.seconds
         if dt>1e-5 then soonest=math.min(dt,soonest or dt) end
     end
+    local diversion=Millrace.deadline(s)
+    if diversion and diversion>s.life.seconds then
+        local dt=diversion-s.life.seconds
+        soonest=math.min(soonest or dt,dt)
+    end
     return soonest
 end
 

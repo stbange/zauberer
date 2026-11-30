@@ -88,6 +88,8 @@ function E.available(s,law)
         if not Bailiff.target(s) then return "field_key_need_door" end
     elseif Bailiff.loan(s) and (law.op=="call" or law.id=="spirit_of_the_old_watercourse") then
         return "field_key_busy"
+    elseif law.id=="mercy_of_the_millrace" and Millrace.enabled(s.world) then
+        return Millrace.check(s)
     end
     if not law.station then return end
     if law.station==0 then
@@ -248,6 +250,7 @@ function experiments.belfry_dew(s,law,m)
 end
 
 function experiments.mercy_of_the_millrace(s,law,m)
+    if Millrace.enabled(s.world) then return Millrace.start(s,law,m),"kg" end
     local flow=m.flow or {upstream=6000,meadow=0}
     local kg=math.min(flow.upstream,law.magnitude)
     flow.upstream=flow.upstream-kg
@@ -326,6 +329,7 @@ function E.advance(s)
     local m=s.tower and s.tower.experiments
     if not m then return end
     local seconds=s.life.seconds
+    if m.millrace then Millrace.advance(s,m.millrace) end
     if m.ford_ice and m.ford_ice.solid>0 then Ford.advance(s,m.ford_ice) end
     local meniscus=m.meniscus
     if meniscus and seconds<=meniscus.expires then

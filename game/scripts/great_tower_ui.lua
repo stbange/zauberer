@@ -156,6 +156,23 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     read("land_parcel",description("land_parcel"),function()
         return {action("land_parcel","do.land_pickup",false)}
     end)
+    read("millrace_mark",function()
+        local _,_,remaining=Millrace.read(ui.run)
+        if remaining>0 then return fmt("millrace.active",math.ceil(remaining)) end
+        return t("millrace.mark")
+    end,function()
+        local options={link("field_journal")}
+        if Millrace.deadline(ui.run) then options[#options+1]=action("wait") end
+        return options
+    end)
+    read("millrace_intake",function()
+        local water=Millrace.read(ui.run)
+        return fmt("millrace.intake",water/1000)
+    end)
+    read("millrace_meadow",function()
+        local _,water,_,total=Millrace.read(ui.run)
+        return fmt("millrace.meadow",water/1000,total/1000)
+    end)
     read("land_rival",description("land_rival"),function() return {action("history_rival")} end)
     for _,id in ipairs({"parish","market","capital","port","province"}) do
         local site=id

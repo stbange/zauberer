@@ -685,6 +685,10 @@ for _,entry in ipairs(all) do
         sample.x,sample.z=door.x-door.nx,door.z-door.nz
         T.set_bar(sample,door,true)
     end
+    if law.id=="mercy_of_the_millrace" then
+        local point=Millrace.points(sample.world)[1]
+        L.place(sample,point[2],point[3])
+    end
     sample.civil.proof={silt={year=950},beam={year=951},seal={year=951},copy={year=942}}
     sample.civil.reproduced=true
     sample.batch.collected[1]=.03
@@ -717,7 +721,9 @@ for _,entry in ipairs(all) do
         sample.batch.collected[1]=0
         Campaign.spend(sample,1);eq(history.ml,50)
     elseif law.id=="mercy_of_the_millrace" then
-        local flow=sample.tower.experiments.flow
+        local flow=sample.tower.experiments.millrace
+        eq(flow.upstream,6000);eq(flow.meadow,0)
+        Campaign.spend(sample,600)
         eq(flow.upstream,4000);eq(flow.meadow,2000)
     elseif law.id=="two_handed_oath" then
         local oath=sample.tower.experiments.oath

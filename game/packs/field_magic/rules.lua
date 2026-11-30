@@ -313,6 +313,9 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
             if law.id=="two_handed_oath" then
                 if FieldMagicExpansion.revised_country(s) then station=t("loc.history_joint_oath")
                 else outcome="two_handed_oath_first" end
+            elseif law.id=="mercy_of_the_millrace" and Millrace.enabled(s.world) then
+                station=t("loc.millrace_mark")
+                outcome="mercy_of_the_millrace_surveyed"
             end
             body=body.."\n"..fmt("field.station",station).."\n"..t("field.outcome."..outcome)
         elseif law.channel=="ford_ice" then
