@@ -20,6 +20,12 @@ The generator SHALL support kingdoms, multi-province empires, other forms of aut
 - **THEN** the town can bargain or refuse based on its stocks, rights and support. An agreed shipment changes the origin and destination accounts and takes time to arrive.
 - **AND** learning about the event requires a local witness, a travelling report or an established magical link.
 
+#### Scenario: Compare a shipment on credit in both accounts
+
+- **WHEN** a royal clerk contracts a provincial shipment on credit and the mage inspects the wagon and the two grain ledgers
+- **THEN** the wagon moves along the surveyed route. Its tally and both accounts agree on the parcel and its mass. Both accounts show the same obligation.
+- **AND** restarting while the wagon travels preserves its place and due time. Delivery adds the grain once, and settlement debits the crown and credits the creditor once. Both offices show the resulting balance.
+
 #### Scenario: The court changes hands
 
 - **WHEN** succession is disputed across a kingdom and an imperial province

@@ -895,6 +895,8 @@ function L.landmarks(s)
     if parcel then list[#list+1]={"land_parcel",parcel.x-cx,parcel.z-cz} end
     local rx,rz=Civilization.rival_pose(s)
     if rx then list[#list+1]={"land_rival",rx,rz} end
+    local wx,wz=Civilization.wagon_pose(s)
+    if wx and (wx-cx-s.x)^2+(wz-cz-s.z)^2<80^2 then list[#list+1]={"land_wagon",wx-cx,wz-cz} end
     local station=Trail.near(s,"station",165)
     if station then list[#list+1]={"frontier_cairn",station.station[1]-cx,station.station[2]-cz} end
     if s.field.kind=="frontier" and s.field.walkable then
@@ -997,6 +999,12 @@ local function node_path(w,survey,from,to)
         end
     end
     return path
+end
+
+function L.road_path(w,from,to)
+    local survey=network(w)
+    local row=survey.distances[from]
+    if row and row[to] then return node_path(w,survey,from,to),row[to] end
 end
 
 local function named_access(w,id)

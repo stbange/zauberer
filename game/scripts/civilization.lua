@@ -159,7 +159,8 @@ function C.advance(s)
         local stock=state.supply[cargo.to]
         stock.food=stock.food+cargo.kg
         stock.imports=stock.imports+cargo.kg
-        state.receipts[#state.receipts+1]={id=cargo.id,to=cargo.to,kg=cargo.kg,day=day,from=cargo.from,paid=cargo.paid}
+        state.receipts[#state.receipts+1]={id=cargo.id,to=cargo.to,kg=cargo.kg,day=day,from=cargo.from,paid=cargo.paid,
+            loaded=cargo.loaded,arrived=cargo.eta,price=cargo.price,paid_at=cargo.paid_at}
         if cargo.relief then
             local claim=state.relief[cargo.to]
             claim.status,claim.received="received",cargo.eta
@@ -196,6 +197,32 @@ function C.rival_pose(s)
     return quarry.x+(start.x-quarry.x)*q,quarry.z+(start.z-quarry.z)*q,true
 end
 
+local wagon_world,wagon_record,wagon_path,wagon_length
+
+function C.wagon_pose(s)
+    if not L.active(s) then return end
+    local cargo=s.civil and s.civil.cargo
+    if not cargo then return end
+    if wagon_world~=s.world or wagon_record~=cargo then
+        wagon_path,wagon_length=L.road_path(s.world,cargo.from,cargo.to)
+        wagon_world,wagon_record=s.world,cargo
+    end
+    if not wagon_path then return end
+    local loaded=cargo.loaded or cargo.eta-math.ceil(wagon_length/.83)
+    local time=math.max(0,math.min(1,(s.life.seconds-loaded)/(cargo.eta-loaded)))
+    local distance=wagon_length*time
+    for i=2,#wagon_path do
+        local a,b=wagon_path[i-1],wagon_path[i]
+        local dx,dz=b[1]-a[1],b[2]-a[2]
+        local metres=math.sqrt(dx*dx+dz*dz)
+        if distance<=metres or i==#wagon_path then
+            local share=math.min(1,distance/metres)
+            return a[1]+share*dx,a[2]+share*dz,math.deg(math.atan2(dx,dz))
+        end
+        distance=distance-metres
+    end
+end
+
 local function near_site(s,id)
     if not L.active(s) then return false end
     local site=L.site(s.world,id)
@@ -209,6 +236,34 @@ local function ward_office(s,kind)
     local x,z=L.position(s)
     local ix,iz=L.room_point(s,0,-3)
     if (x-ix)^2+(z-iz)^2<2.8^2 then return s.land.room,ward end
+end
+
+function C.grain_desk(s)
+    if not L.active(s) or not s.land.physical or s.land.ward=="chapel" then return end
+    local site=s.land.room
+    if not site or not s.civil.supply[site] then return end
+    local x,z=L.position(s)
+    local dx,dz=L.room_point(s,0,-3)
+    if (x-dx)^2+(z-dz)^2<2.16^2 then return site end
+end
+
+local function treasury(s)
+    return near_site(s,"capital") or C.grain_desk(s)=="capital" and s.land.ward=="court"
+end
+
+function C.grain_book(s,site)
+    local state=s.civil
+    local due=state.payables and state.payables[site] or 0
+    local debt=site=="capital" and state.debts or 0
+    local stock=state.supply[site]
+    local records={}
+    local cargo=state.cargo
+    if cargo and (cargo.from==site or cargo.to==site) then records[1]=cargo end
+    for i=#state.receipts,1,-1 do
+        local receipt=state.receipts[i]
+        if receipt.from==site or receipt.to==site then records[#records+1]=receipt end
+    end
+    return debt,due,stock.exports,stock.imports,records
 end
 
 function C.clerk(s)
@@ -295,7 +350,8 @@ local function dispatch(s,from,to,buy)
     end
     local elapsed=math.ceil(assert(L.road_distance(s.world,from,to))/.83)
     c.serial=c.serial+1
-    c.cargo={id=c.serial,from=from,to=to,kg=load,eta=s.life.seconds+elapsed,paid=buy,price=price}
+    c.cargo={id=c.serial,from=from,to=to,kg=load,eta=s.life.seconds+elapsed,paid=buy,price=price,
+        loaded=s.life.seconds,paid_at=buy and s.life.seconds or nil}
     a.food=a.food-load;a.exports=a.exports+load
     return "history_dispatched",90
 end
@@ -500,17 +556,22 @@ function C.act(s,id,value)
         return "history_rival",5
     end
     if id=="history_dispatch" and type(value)=="table" then
-        if not near_site(s,"capital") then return "history_out_of_reach",0 end
+        if not treasury(s) then return "history_out_of_reach",0 end
         return dispatch(s,value.from,"capital",value.paid)
     end
     if id=="history_courier" then return send_courier(s,value) end
     if id=="history_settle" then
-        if not near_site(s,"capital") or c.debts==0 then return "history_out_of_reach",0 end
+        if not treasury(s) or c.debts==0 then return "history_out_of_reach",0 end
         local b=c.supply.capital
         if b.credit<c.debts then return "history_no_credit",0 end
         local amount=c.debts
         b.credit=b.credit-amount
         for source,debt in pairs(c.payables or {}) do c.supply[source].credit=c.supply[source].credit+debt end
+        for _,receipt in ipairs(c.receipts) do
+            if receipt.to=="capital" and receipt.loaded and not receipt.paid_at then receipt.paid_at=s.life.seconds end
+        end
+        local cargo=c.cargo
+        if cargo and cargo.to=="capital" and not cargo.paid and not cargo.paid_at then cargo.paid_at=s.life.seconds end
         c.debts,c.payables=0,nil
         return "history_settled",90
     end

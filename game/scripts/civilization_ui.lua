@@ -97,6 +97,7 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             options[#options+1]=link("history_beliefs")
             options[#options+1]=link("history_census")
             options[#options+1]=link("satchel")
+            if C.grain_desk(s)==site then options[#options+1]=link("history_grain_book") end
             if site=="market" then options[#options+1]=action("history_evidence","do.history_beam","beam") end
             if site=="market" or site=="parish" then
                 options[#options+1]=action("history_courier",nil,site)
@@ -196,6 +197,7 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             local body=fmt("history.ward",C.site_name(s.world,site,t),ward.lots,C.person_name(ward.keeper,t))
             local options={}
             if not inside then return title,body,{} end
+            if C.grain_desk(s)==site.id then options[#options+1]=link("history_grain_book") end
             local stock=c.supply[site.id]
             body=body.."\n"..fmt("history.stocks",stock.people,math.floor(stock.food),stock.use,stock.yield,stock.credit)
             local roll=append_roll(s,options)
@@ -274,6 +276,45 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         return t("loc.history_polities"),table.concat(lines,"\n\n"),{link("history_chronicle")}
     end
     function m.history_assembly() return t("loc.history_assembly"),council_body(ui.run),{} end
+    function m.history_grain_book()
+        local s=ui.run
+        local title=t("loc.history_grain_book")
+        local site=C.grain_desk(s)
+        if not site then return title,t("msg.history_out_of_reach"),{} end
+        local debt,due,exports,imports,records=C.grain_book(s,site)
+        local text={C.site_name(s.world,L.site(s.world,site),t),fmt("history.grain_flows",exports,imports)}
+        if site=="capital" then text[#text+1]=fmt("history.grain_debit",debt)
+        else text[#text+1]=fmt("history.grain_credit",due) end
+        for _,record in ipairs(records) do
+            local other=L.site(s.world,record.from==site and record.to or record.from)
+            local direction=record.from==site and "history.grain_to" or "history.grain_from"
+            local line=fmt(direction,record.id,record.kg,t("history.place."..other.name))
+            if record.day then line=line.." "..fmt("history.grain_received",record.day+1)
+            else line=line.." "..fmt("history.grain_road",math.max(0,math.ceil((record.eta-s.life.seconds)/60))) end
+            if record.price then
+                local payment=(record.paid or record.paid_at) and "history.grain_paid" or "history.grain_unpaid"
+                line=line.." "..fmt(payment,record.price)
+            end
+            text[#text+1]=line
+        end
+        local options={}
+        if site=="capital" and (not s.land.ward or s.land.ward=="court") then
+            options[#options+1]=action("history_dispatch","do.history_credit",{from="province",paid=false})
+            options[#options+1]=action("history_dispatch","do.history_buy",{from="parish",paid=true})
+            if debt>0 then options[#options+1]=action("history_settle") end
+        end
+        if records[1] and records[1].eta then options[#options+1]=action("wait") end
+        return title,table.concat(text,"\n"),options
+    end
+    function m.land_wagon()
+        local s=ui.run
+        local cargo=s.civil.cargo
+        local title=t("loc.land_wagon")
+        if not cargo then return title,t("history.wagon_gone"),{} end
+        local from,to=L.site(s.world,cargo.from),L.site(s.world,cargo.to)
+        return title,fmt("history.wagon_board",cargo.id,cargo.kg,t("history.place."..from.name),
+            t("history.place."..to.name)),{}
+    end
     function m.history_beliefs()
         local s=ui.run
         local w=s.world.civilization

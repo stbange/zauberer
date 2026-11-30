@@ -349,14 +349,27 @@ eq(Campaign.act(s,"history_dispatch",{from="parish",paid=true}),"history_wagon_b
 local cargo=s.civil.cargo
 assert(cargo.kg>0 and s.civil.debts==cargo.price)
 eq(s.civil.supply.province.exports,exports+cargo.kg)
+local owed,receivable,shipped,arrived,invoices=C.grain_book(s,"province")
+eq(owed,0);eq(receivable,cargo.price);eq(shipped,exports+cargo.kg);eq(arrived,0);eq(invoices[1],cargo)
+local path,metres=L.road_path(s.world,"province","capital")
+eq(metres,L.road_distance(s.world,"province","capital"))
+assert(path[1][1]==L.site(s.world,"province").x and path[#path][1]==L.site(s.world,"capital").x)
+assert(not L.road_path(s.world,"province","fictional"))
+local wx,wz=C.wagon_pose(s)
+assert(L.on_road(s.world,wx,wz))
 assert(Campaign.persist(s,save));s=Campaign.resume(save)
 eq(s.civil.cargo.id,cargo.id)
+local persisted_x,persisted_z=C.wagon_pose(s)
+near(wx,persisted_x);near(wz,persisted_z)
 s.life.seconds=cargo.eta
 C.advance(s);C.advance(s)
 eq(s.civil.supply.capital.imports,cargo.kg)
 eq(#s.civil.receipts,1)
+eq(s.civil.receipts[1].arrived,cargo.eta)
 eq(Campaign.act(s,"history_settle"),"history_settled")
 eq(s.civil.debts,0)
+assert(s.civil.receipts[1].paid_at>=cargo.eta)
+eq(select(2,C.grain_book(s,"province")),0)
 s.civil.supply.parish.food=0
 eq(Campaign.act(s,"history_dispatch",{from="parish",paid=true}),"history_refused")
 s.civil.supply.parish.food=s.civil.supply.parish.use*5
@@ -976,6 +989,25 @@ inside(s,17)
 s.tower.breakfast={id=8,kg=.12}
 FieldMagicExpansion.delivered(s,s.tower.breakfast)
 assert(inspect_menu("breakfast_shelf").body:find("120",1,true))
+inspect_menu("history_grain_book")
+inspect_menu("land_wagon")
+outside(s,"capital")
+s.civil.supply.province.food=s.civil.supply.province.use*3+300
+local site=L.site(s.world,"capital")
+local house=L.building(site,Wards.at(site,"court"))
+L.place(s,L.building_point(house,0,-1.62));s.land.room,s.land.ward,s.land.physical="capital","court",true
+assert(C.grain_desk(s)=="capital")
+inspect_menu("land_ward_court")
+eq(Campaign.act(s,"history_dispatch",{from="province",paid=false}),"history_dispatched")
+assert(inspect_menu("history_grain_book").body:find(string.format(Words["history.grain_unpaid"],s.civil.cargo.price),1,true))
+local near_x,near_z=C.wagon_pose(s)
+L.place(s,near_x+1.2,near_z)
+inspect_menu("land_wagon");L.landmarks(s)
+OverlandArt.sync(s)
+local drew_wagon
+for _,name in pairs(scene) do if name=="grain_cart_bed" then drew_wagon=true end end
+assert(drew_wagon)
+OverlandArt.sync(nil)
 s=workshop_mage
 
 inside(s,T.hall)

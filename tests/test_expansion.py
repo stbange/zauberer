@@ -140,6 +140,18 @@ def play(game, web, out):
         rolls = saved_record(polities / "saves", "polity_witness")
         assert rolls["source"] == "compact" and rolls["founding"] < rolls["compact"]
         records[493]["polities"] = rolls
+        supply = root / "grain"
+        supply.mkdir()
+        path = supply / "grain.lua"
+        fixture = field_fixture("grain_wagon_journey.lua")
+        for phase in ("setup", "dispatch", "approach_wagon", "wagon", "approach_seller", "seller",
+                      "approach_receiver", "receive", "approach_receipt", "receipt"):
+            path.write_text(f'harvest_phase="{phase}"\n' + fixture, encoding="utf-8")
+            frames = "8" if phase == "setup" or phase.startswith("approach_") else "6500"
+            run_script(game, web, 493, path, supply, frames)
+        grain = saved_record(supply / "saves", "grain_witness")
+        assert grain["mass"] == 240 and grain["price"] == 87 and grain["owed"] == 0 and grain["paid"] >= grain["arrival"]
+        records[493]["grain"] = grain
         faith = root / "traditions"
         faith.mkdir()
         path = faith / "accounts.lua"

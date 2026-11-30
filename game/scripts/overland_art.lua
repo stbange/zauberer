@@ -2,6 +2,7 @@
 OverlandArt={}
 local A,L,T=OverlandArt,Overland,GreatTower
 local pocket,cube,disc,atlas,masonry,sun,lantern,key,rival,loading,fir,yard
+local wagon
 local plume
 local woods={}
 local meshes,pieces={},{}
@@ -465,6 +466,58 @@ local function travellers(s)
     end
 end
 
+local function clear_wagon()
+    if not wagon then return end
+    for _,part in ipairs(wagon) do eng.scene.despawn(part.entity) end
+    wagon=nil
+end
+
+local function draw_wagon(s)
+    local x,z,yaw=Civilization.wagon_pose(s)
+    if not x or (x-s.land.cx*L.chunk-s.x)^2+(z-s.land.cz*L.chunk-s.z)^2>=72^2 then
+        clear_wagon();return
+    end
+    if not wagon then
+        wagon={}
+        local timber={color={.37,.24,.15,1},roughness=.91,cast_shadow=true}
+        local iron={color={.25,.27,.25,1},roughness=.69,cast_shadow=true}
+        local sack={color={.75,.61,.43,1},roughness=.99,cast_shadow=true}
+        local horse={color={.38,.23,.15,1},roughness=.86,cast_shadow=true}
+        local function piece(id,model,mat,px,py,pz,sx,sy,sz,roll)
+            local entity=spawn(id,model,mat,0,-1200,0,sx,sy,sz)
+            wagon[#wagon+1]={entity=entity,x=px,y=py,z=pz,roll=roll or 0}
+        end
+        piece("grain_cart_bed",cube,timber,0,.89,0,1.63,.21,2.14)
+        piece("grain_cart_axle",cube,iron,0,.57,0,2.05,.11,.12)
+        for _,side in ipairs({-1,1}) do
+            piece("grain_cart_wheel",disc,timber,side*.98,.58,0,.58,.12,.58,90)
+            piece("grain_cart_hub",disc,iron,side*1.06,.58,0,.16,.10,.16,90)
+            piece("grain_cart_rail",cube,timber,side*.74,1.11,0,.11,.37,2.16)
+            piece("grain_cart_shaft",cube,timber,side*.49,.84,1.55,.105,.10,1.92)
+            for _,row in ipairs({-.64,0,.64}) do
+                piece("grain_sack",cube,sack,side*.34,1.12,row,.56,.35,.53)
+            end
+            for _,row in ipairs({1.72,2.64}) do
+                piece("draught_horse_leg",cube,horse,side*.23,.51,row,.17,1.02,.19)
+            end
+        end
+        piece("draught_horse_body",cube,horse,0,1.15,2.15,.61,.60,1.47)
+        piece("draught_horse_neck",cube,horse,0,1.38,2.76,.31,.69,.46)
+        piece("draught_horse_head",cube,horse,0,1.66,3.03,.32,.29,.52)
+        piece("draught_horse_tack",cube,iron,0,1.24,2.72,.36,.10,.49)
+        piece("grain_carrier",mesh("rival-scholar"),material,-1.18,0,1.10,.89,.89,.89)
+    end
+    local angle=math.rad(yaw)
+    local cs,sn=math.cos(angle),math.sin(angle)
+    local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
+    local ground=L.building_ground(s.world,x,z)
+    for _,part in ipairs(wagon) do
+        local px,pz=x+cs*part.x+sn*part.z,z-sn*part.x+cs*part.z
+        eng.scene.set_pos(part.entity,px-ox,ground+part.y,pz-oz)
+        eng.scene.set_rot_deg(part.entity,0,yaw,part.roll)
+    end
+end
+
 function A.sync(s)
     if T.inside(s) and L.gate_near(s,14) then
         gate_preview.id,gate_preview.x,gate_preview.z=s.id,s.x,s.z
@@ -476,6 +529,7 @@ function A.sync(s)
     if not L.active(s) or s.life.dead then
         if key then clear();clear_tiles() end
         if rival then eng.scene.despawn(rival);rival=nil end
+        clear_wagon()
         return
     end
     local x,z=L.position(s)
@@ -503,6 +557,7 @@ function A.sync(s)
         lantern=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=11})
     end
     travellers(s)
+    draw_wagon(s)
     if key==wanted then
         if loading then stream_ground(s) end
         for _,door in pairs(door_entities) do door_art(s,door) end
