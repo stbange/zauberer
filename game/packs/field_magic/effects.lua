@@ -498,6 +498,7 @@ end
 
 magic.profiles={
     demon={orders={"guard","strike","heat","carry"},medium="heat"},
+    keykeeper={orders={"return"},medium="heat"},
     guard={orders={"guard","strike"},medium="force"},
     hound={orders={"guard","strike","scout"},medium="frost"},
     fox={orders={"guard","scout","carry"},medium="force"},
@@ -663,6 +664,10 @@ end
 function magic.order(s,order)
     local p=magic.state(s);local servant=p.servant
     if not servant then return "field_no_servant",0 end
+    if servant.profile=="keykeeper" then
+        if order=="return" or order=="dismiss" then return Bailiff.request(s) end
+        return "field_order_refused",0
+    end
     if servant.place~=magic.place(s) and order~="follow" then return "field_no_servant",0 end
     return servant_order(s,servant,order)
 end
@@ -679,6 +684,11 @@ function magic.before(s)
     end
     if p.pending then
         local dt=p.pending.ends-s.life.seconds
+        if dt>1e-5 then soonest=math.min(dt,soonest or dt) end
+    end
+    local key=Bailiff.loan(s)
+    if key and not key.returning then
+        local dt=key.expires-s.life.seconds
         if dt>1e-5 then soonest=math.min(dt,soonest or dt) end
     end
     return soonest
@@ -702,7 +712,7 @@ function magic.elapse(s,p,dt)
     end
     if p.motion and p.motion.target>0 and not magic.flying(s) then magic.land(s,true) end
     local t=p.servant
-    if t then
+    if t and t.profile~="keykeeper" then
         t.fuel=math.max(0,t.fuel-dt*.15)
         if t.fuel==0 or t.until_s<=s.life.seconds then
             s.stock.wood=s.stock.wood+t.logs;p.servant=nil

@@ -265,7 +265,8 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
             local id=group.id
             choices[#choices+1]=button(t("field.school."..id),function() school=id;page=1;menu("field_school") end)
         end
-        if p.servant or p.motion then choices[#choices+1]=link("field_orders") end
+        local events=ui.run.tower and ui.run.tower.experiments
+        if p.servant or p.motion or events and events.key_receipt then choices[#choices+1]=link("field_orders") end
         choices[#choices+1]=link("field_weather")
         local body=t("field.journal")
         if p.last then body=body.."\n\n"..fmt("field.record",t("field.effect."..p.last.id),p.last.value,t("field.unit."..p.last.unit)) end
@@ -354,7 +355,13 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
             choices[#choices+1]=action("field_magic.altitude","field.descend",-1)
             choices[#choices+1]=action("field_magic.altitude","field.touchdown",0)
         end
-        if servant then
+        local key=Bailiff.loan(s)
+        if key then
+            local door=Bailiff.door(key)
+            body=body.."\n"..fmt("field.key_loan",t("loc."..door.id),math.max(0,math.ceil(key.expires-s.life.seconds)))
+            if key.returning then body=body.."\n"..t("msg.field_key_return_blocked") end
+            choices[#choices+1]=action("field_magic.order","field.return_key","return")
+        elseif servant then
             body=body.."\n"..fmt("field.servant",t("field.effect."..servant.id),servant.fuel,servant.logs,
                 math.max(0,servant.until_s-s.life.seconds),t("field.order."..servant.order))
             for _,order in ipairs(magic.profiles[servant.profile].orders) do
@@ -362,6 +369,9 @@ function pack.attach(m,ui,t,fmt,link,action,button,menu,parents)
             end
             choices[#choices+1]=action("field_magic.order","field.order.follow","follow")
             choices[#choices+1]=action("field_magic.order","field.order.dismiss","dismiss")
+        else
+            local m=s.tower and s.tower.experiments
+            if m and m.key_receipt then body=body.."\n"..fmt("field.key_returned",t("loc."..m.key_receipt.door)) end
         end
         return t("loc.field_orders"),body,choices
     end

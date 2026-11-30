@@ -682,7 +682,8 @@ for _,entry in ipairs(all) do
     end
     if law.id=="bailiff_of_borrowed_keys" then
         local door=T.door(10,1,true)
-        sample.tower.doors[T.door_key(door)]=true
+        sample.x,sample.z=door.x-door.nx,door.z-door.nz
+        T.set_bar(sample,door,true)
     end
     sample.civil.proof={silt={year=950},beam={year=951},seal={year=951},copy={year=942}}
     sample.civil.reproduced=true

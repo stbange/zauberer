@@ -71,8 +71,32 @@ local function stone_fox(name)
     return {{id=mesh(name,fox_mesh,basalt),x=0,y=0,z=0}}
 end
 
+local bailiff_mantle
+local function bailiff()
+    bailiff_mantle=bailiff_mantle or eng.asset.cylinder(.20,.37,1.02,7)
+    local wool={color={.22,.15,.13,.94},roughness=.93,emissive={.045,.025,.021}}
+    local shadow={color={.09,.069,.064,1},roughness=.95}
+    local ember={color={.75,.29,.12,1},emissive={2.1,.46,.12},roughness=.68}
+    local brass={color={.71,.51,.20,1},emissive={.15,.079,.012},metallic=.52,roughness=.55}
+    local parts={
+        {id=mesh("bailiffs_mantle",bailiff_mantle,wool),x=0,y=.68,z=0},
+        {id=mesh("bailiffs_hood",ball,wool,{.28,.29,.25}),x=0,y=1.32,z=0},
+        {id=mesh("face_in_shadow",ball,shadow,{.18,.15,.19}),x=-.11,y=1.31,z=-.02},
+    }
+    local fittings=shape("bailiffs_clasps",{{-.22,1.07,0,.046,.095,.081},{-.27,.86,0,.047,.075,.08}},brass)
+    local eyes=shape("bailiffs_embers",{{-.247,1.345,-.075,.025,.024,.035},{-.247,1.345,.043,.025,.024,.035}},ember)
+    local key=shape("borrowed_key",{{-.42,1.02,.16,.049,.32,.058},{-.42,.88,.205,.052,.06,.141},
+        {-.42,1.185,.089,.049,.126,.031},{-.42,1.185,.226,.049,.126,.031},
+        {-.42,1.246,.157,.049,.031,.167}},brass)
+    for _,group in ipairs({fittings,eyes,key}) do
+        for _,part in ipairs(group) do parts[#parts+1]=part end
+    end
+    return parts
+end
+
 local function create_servant(p)
     local school=p.school or magic.entries[p.id].school
+    if p.profile=="keykeeper" then return bailiff() end
     if p.profile=="fox" then return stone_fox("summoned_stone_animal") end
     if p.profile=="hound" then return shape("summoned_stone_animal",hound_shape,stone) end
     if p.profile=="carpet" then return shape("enchanted_carpet",carpet_shape,cloth,seam) end

@@ -32,3 +32,9 @@ New and revised effects SHALL record a limited, observable outcome in the approp
 
 - **WHEN** the player follows a rival from the parish to a quarry and sees a stone fox animated and assigned cargo
 - **THEN** the caster, physical stone body, binding, parcel and route are identifiable. Only committed time advances the job. Unloading the region and resuming retains one fox and one parcel.
+
+#### Scenario: Recover a key from the bailiff
+
+- **WHEN** the mage completes the pact beside a barred stair on the summoning floor
+- **THEN** the bailiff keeps the key beside that stair. Its leaf opens and the opposite landing keeps its own latch. A manual return or expiry returns the key and bars the same leaf once.
+- **AND** occupancy delays the return. Reloading preserves the occupied sill, the bailiff's custody and the pending return until the mage steps clear.

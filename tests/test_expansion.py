@@ -140,6 +140,16 @@ def play(game, web, out):
         rolls = saved_record(polities / "saves", "polity_witness")
         assert rolls["source"] == "compact" and rolls["founding"] < rolls["compact"]
         records[493]["polities"] = rolls
+        pact = root / "bailiff"
+        pact.mkdir()
+        path = pact / "key.lua"
+        fixture = field_fixture("bailiff_journey.lua")
+        for phase, frames in (("setup", "8"), ("hold", "6000"), ("recover", "2400")):
+            path.write_text(f'key_phase="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, pact, frames)
+        key = saved_record(pact / "saves", "bailiff_witness")
+        assert key["blocked"] and key["door"] == "tower_stair_1_down"
+        records[493]["bailiff"] = key
         mortality = root / "mortality"
         mortality.mkdir()
         path = mortality / "mortality.lua"

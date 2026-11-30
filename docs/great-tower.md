@@ -51,6 +51,8 @@ The field arts ledger includes 312 workings for this campaign. Its permanent rec
 
 Use **Flight and servants** in the field arts journal to mount a bound carpet, adjust altitude, or land. Steer during the climb and descent. A checkpoint preserves the mage’s height and the carpet’s load. Hovering in the scene uses charge time, and the clock pauses while the journal is open. Aim for a dry bank if you need to land near water.
 
+Prepare **Bailiff of Borrowed Keys** beside a barred stair on the summoning floor. The bailiff keeps that key at the door. The journal shows which latch it holds and how long the pact has left. Ask for the key back or wait for expiry. The bailiff bars the door once the sill is clear, including after a restart.
+
 In the stillhouse, **The Telltale Joint** stains the first leaking joint during the next ten minutes. Compare a dry run with a loose inlet or outlet at the thermal bench. The two joints put losses in different places and need to be tightened by hand. **Prime the Pump** transfers a measured priming charge beside the cistern windlass. The next pump stroke is faster when the kitchen tank can supply the rest of the measure.
 
 ## Screens from the preview
@@ -67,6 +69,7 @@ These frames show campaigns played in the browser and native builds. The native 
 | [![The cooling header and wash bench in the stillhouse](screenshots/stillhouse-header.jpg)](screenshots/stillhouse-header.jpg)<br>The stillhouse cooling header and its stopcock. | [![Smoke rising from the tower’s three chimneys into a snowy sky](screenshots/tower-flues.jpg)](screenshots/tower-flues.jpg)<br>Separate chimney outlets on the observing crown. |
 | [![The forge repair record after the millwright refitted the drive](screenshots/forge-repair.jpg)](screenshots/forge-repair.jpg)<br>The millwright’s signed repair for the bellows drive. | [![An open oak door with the infirmary bed and lamp beyond](screenshots/infirmary.png)](screenshots/infirmary.png)<br>The infirmary seen through its open oak door. |
 | [![The two leaves of the open great gate from the winter road](screenshots/great-gate.png)](screenshots/great-gate.png)<br>The open great gate from the winter road. | [![The stair between Hell's upper circles under an orange sky](screenshots/hell-physical-stair.png)](screenshots/hell-physical-stair.png)<br>The open stair between Hell's upper circles. |
+| [![The summoned bailiff holds a brass key beside a stair door](screenshots/bailiff-key.png)](screenshots/bailiff-key.png)<br>The bailiff beside the stair whose key it holds. | |
 
 The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-ART.md).
 
@@ -91,6 +94,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Radial rooms | Door geometry and sight tests cover five layouts for each new room. The infirmary journey checks the closed leaf, dresses an injury at the bed and resumes inside with the door shut. A matched native render verified that the closed leaf blocks the lamp's light at the sill. |
 | Crowns and charters | Native and packaged WASM copied the quay counterpart and later the imperial succession roll at their desks. Both recorded the same compact, dates and imperial seat. Units check document origins and succession dates across 64 seeds. |
 | Seasonal water | Units compare daily storage, losses and flow across adjacent basins. Native and packaged WASM crossed the date boundary on a low bank, restarted in the water at the same position and swam ashore. |
+| Bailiff's pact | Both hosts drew the same seeded ring and invoked the bailiff at a barred stair. The return stayed pending across a restart on the sill and closed the same latch when the mage stepped clear. Units also check an automatic return at expiry. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

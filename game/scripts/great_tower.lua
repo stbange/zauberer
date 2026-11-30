@@ -382,6 +382,23 @@ function T.lane_barred(s,lower,lane)
     return T.door_barred(s,T.door(lower,lane,true)) or T.door_barred(s,T.door(lower+1,lane,false))
 end
 
+function T.doorway_occupied(s,door)
+    if not T.inside(s) then return false end
+    local flight=s.tower.flight
+    local beside=flight and flight.lower==door.lower and flight.lane==door.lane
+        or not flight and s.tower.floor==door.lower+door.t
+    if not beside then return false end
+    local dx,dz=s.x-door.x,s.z-door.z
+    return math.abs(dx*door.nx+dz*door.nz)<.55 and math.abs(dx*door.nz-dz*door.nx)<1, true
+end
+
+function T.set_bar(s,door,barred)
+    local tower=s.tower
+    local fraction=T.door_fraction(s,door)
+    tower.latches=tower.latches or {}
+    tower.latches[latch_key(door)]={barred=barred,fraction=fraction}
+end
+
 function T.bar(s,id)
     local door
     if s.tower.flight then
@@ -392,13 +409,10 @@ function T.bar(s,id)
         end
     end
     if not door or distance2(s.x,s.z,door.x,door.z)>2.16^2 then return "tower_route_closed",0 end
+    if Bailiff.holds(s,door) then return "field_key_borrowed",0 end
     local closing=not T.door_barred(s,door)
-    local gap=math.abs((s.x-door.x)*door.nx+(s.z-door.z)*door.nz)
-    if closing and gap<.55 then return "hall_occupied",0 end
-    local tower=s.tower
-    local fraction=T.door_fraction(s,door)
-    tower.latches=tower.latches or {}
-    tower.latches[latch_key(door)]={barred=closing,fraction=fraction}
+    if closing and T.doorway_occupied(s,door) then return "hall_occupied",0 end
+    T.set_bar(s,door,closing)
     return closing and "tower_barred" or "tower_unbarred",4
 end
 

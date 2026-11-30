@@ -17,6 +17,7 @@ scripts/circle_geometry.lua
 scripts/craft_catalog.lua
 scripts/great_tower.lua
 scripts/tower_rooms.lua
+scripts/bailiff.lua
 scripts/stair.lua
 scripts/stride.lua
 scripts/waypact.lua

@@ -82,6 +82,12 @@ function E.available(s,law)
         if not E.prime_station(s) then return "field_need_station" end
     elseif law.id=="telltale_joint" and E.revised_country(s) and not s.tools.condenser then
         return "missing_tool"
+    elseif law.id=="bailiff_of_borrowed_keys" then
+        local m=s.tower.experiments
+        if m and m.key then return "field_key_busy" end
+        if not Bailiff.target(s) then return "field_key_need_door" end
+    elseif Bailiff.loan(s) and (law.op=="call" or law.id=="spirit_of_the_old_watercourse") then
+        return "field_key_busy"
     end
     if not law.station then return end
     if law.station==0 then
@@ -134,18 +140,7 @@ function experiments.guest_right_chime(s,law,m)
 end
 
 function experiments.bailiff_of_borrowed_keys(s,law,m)
-    for _,d in ipairs(GreatTower.doors(s.tower.floor)) do
-        local key=GreatTower.door_key(d)
-        if s.tower.doors[key] then
-            if m.key then return 0,"keys" end
-            m.key={id=key,expires=until_time(s,law)}
-            s.tower.doors[key]=nil
-            s.tower.door_revision=(s.tower.door_revision or 0)+1
-            FieldMagic.bind(s,law,"demon",5)
-            return 1,"keys"
-        end
-    end
-    return 0,"keys"
+    return Bailiff.borrow(s,law,m),"keys"
 end
 
 function experiments.echo_of_the_lost_arch(s)
@@ -354,7 +349,9 @@ function E.advance(s)
         end
         meridian.previous=hour
     end
-    if m.key and seconds>=m.key.expires then
+    local loan=Bailiff.loan(s)
+    if loan then Bailiff.advance(s,loan)
+    elseif m.key and seconds>=m.key.expires then
         s.tower.doors[m.key.id]=true
         s.tower.door_revision=(s.tower.door_revision or 0)+1
         m.key=nil
