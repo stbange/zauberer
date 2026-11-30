@@ -29,6 +29,12 @@ local function text(key,...)
     assert(ui.view().body:find(line,1,true),line)
 end
 
+local function receipts(s)
+    local count=0
+    for _,note in ipairs(s.notes) do if note.kind=="history_courier_arrived" then count=count+1 end end
+    return count
+end
+
 local function exercise()
     if courier_phase=="setup" then
         local s=Campaign.birth(493,"rule","comfort",eng.save,GreatTower.version)
@@ -39,7 +45,26 @@ local function exercise()
     end
     local s=assert(ui.run)
     local courier=s.civil.courier
-    if courier_phase=="dispatch" then
+    if courier_phase=="legacy" then
+        assert(s.world.seed==493 and s.world.vow=="rule" and courier.source=="beam")
+        assert(courier.from=="market" and courier.to=="capital" and not courier.court_door)
+        assert(math.abs(courier.dispatch-13596.537157799)<1e-7 and math.abs(courier.eta-33787.537157799)<1e-7)
+        assert(courier.messenger==15 and courier.recipient==12 and receipts(s)==0)
+    elseif courier_phase=="legacy_receipt" then
+        assert(not courier and s.civil.testimony.source=="beam" and receipts(s)==1)
+        assert(math.abs(s.civil.testimony.arrived-33787.537157799)<1e-7)
+        Civilization.advance(s)
+        assert(receipts(s)==1)
+    elseif courier_phase=="legacy_rollback" then
+        local market=L.site(s.world,"market")
+        local credit=s.civil.supply.market.credit
+        assert(not courier and not s.civil.testimony and credit==market.households*3)
+        assert(s.land.room=="market" and s.civil.proof.beam)
+        local x,z=L.room_point(s,0,-3)
+        inspect(x-s.land.cx*L.chunk,z-s.land.cz*L.chunk,"land_market")
+        label("do.history_courier")
+        assert(s.civil.courier.court_door and s.civil.supply.market.credit==credit-18 and receipts(s)==0)
+    elseif courier_phase=="dispatch" then
         desk(s,"market")
         label("do.history_beam")
         local credit=s.civil.supply.market.credit
@@ -77,8 +102,7 @@ local function exercise()
         local receipt=assert(s.civil.testimony)
         assert(receipt.arrived==courier.eta and receipt.recipient==Wards.at(L.site(s.world,"capital"),"court").keeper)
         text("history.courier_receipt",receipt.year,Words["history.source.beam"])
-        local found=0
-        for _,note in ipairs(s.notes) do if note.kind=="history_courier_arrived" then found=found+1 end end
+        local found=receipts(s)
         assert(found==1 and not s.civil.courier)
         assert(eng.save.write("courier_witness",Codec.json({count=found,year=receipt.year,
             elapsed=receipt.arrived-receipt.dispatch,messenger=receipt.messenger,recipient=receipt.recipient})))

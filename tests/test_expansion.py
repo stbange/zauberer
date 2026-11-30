@@ -4,6 +4,7 @@
 import argparse
 import json
 from pathlib import Path
+from shutil import copyfile
 import sys
 from tempfile import TemporaryDirectory
 
@@ -163,6 +164,29 @@ def play(game, web, out):
         report = saved_record(courier / "saves", "courier_witness")
         assert report["count"] == 1 and report["elapsed"] > 1800
         records[493]["court_courier"] = report
+        legacy = root / "legacy-dispatch"
+        legacy.mkdir()
+        saves = legacy / "saves"
+        saves.mkdir()
+        for slot in ("living_a.engb", "living_b.engb"):
+            copyfile(ROOT / "tests/fixtures/tower-dispatch" / slot, saves / slot)
+        path = legacy / "dispatch.lua"
+        for phase in ("legacy", "approach_court", "receive", "legacy_receipt"):
+            path.write_text(f'courier_phase="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, legacy, "6500" if phase == "receive" else "8")
+        old_report = saved_record(saves, "courier_witness")
+        assert old_report["count"] == 1 and old_report["elapsed"] == 20191
+        records[493]["legacy_courier"] = old_report
+        damaged = root / "interrupted-dispatch"
+        damaged.mkdir()
+        saves = damaged / "saves"
+        saves.mkdir()
+        frozen = ROOT / "tests/fixtures/tower-dispatch"
+        copyfile(frozen / "living_a.engb", saves / "living_a.engb")
+        (saves / "living_b.engb").write_bytes((frozen / "living_b.engb").read_bytes()[:-27])
+        path = damaged / "dispatch.lua"
+        path.write_text('courier_phase="legacy_rollback"\n' + fixture, encoding="utf-8")
+        run_script(game, web, 493, path, damaged, "2500")
         faith = root / "traditions"
         faith.mkdir()
         path = faith / "accounts.lua"

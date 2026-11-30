@@ -71,6 +71,7 @@ M1–M3 form the tower track. M4 can start after M0 and supplies the geographica
 
 After design review, capture a repeatable baseline for upgrades.
 
+- [x] Archive the original winter campaign and a Great Tower dispatch in transit from published builds. Reopen the old dispatch in both hosts and verify it reaches the court once. [Winter campaign](../../../tests/fixtures/winter-v1/README.md) · [Great Tower dispatch](../../../tests/fixtures/tower-dispatch/README.md)
 - [ ] Record fresh profiles for each vow, a first-release save, a learned original law, an active field servant, a partially drawn circle, a loan, a mid-stair hoist and a dead campaign. Retain the original generator/content identity and the current walk and frame measurements.
 - [ ] Agree the room schedule and dimensions with a paper walk. Record the current bedroom, 8 m windlass, parish distance and 17 + 300 registry. Give each existing fixture a future physical destination.
 - [ ] Define versioned size, time, energy, mass, altitude, bearing and effect signatures. Assign independent deterministic streams for relief, settlement, dynasty, belief, artefacts and recipes. Object placement or added translations must never consume a law's stream.
