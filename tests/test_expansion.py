@@ -84,7 +84,7 @@ def play(game, web, out):
             path.write_text(f'freight_phase="{phase}"\n' + fixture, encoding="utf-8")
             run_script(game, web, 493, path, freight, "12000")
         result = saved_record(freight / "saves", "tower_freight")
-        assert result["id"] == result["trips"] == 1 and result["height"] == 96 and result["worked"] > 5000
+        assert result["id"] == result["trips"] == result["bell"] == 1 and result["height"] == 96 and result["worked"] > 5000
         records[493]["freight"] = result
         household = root / "household"
         household.mkdir()

@@ -151,6 +151,7 @@ With M2, M3, M5 and M6 in place, deliver the reviewed field ledger in a new camp
 
 - [x] Bind the Bailiff of Borrowed Keys to a real stair latch and one physical key. Exercise the pact, occupied return, restart and receipt with ordinary controls. [Bailiff journey](../../../tests/bailiff_journey.lua)
 - [x] Apply Mercy of the Millrace at the surveyed bank mark. Transfer a measured quantity from the holding box into the meadow and check the gauges and receipt across a restart. [Millrace journey](../../../tests/millrace_journey.lua)
+- [x] Pair the Porter's Return Bell with one tray at the physical transfer bench. Preserve the binding on restart and record that tray's arrival at the solar shelf. [Freight journey](../../../tests/tower_freight_journey.lua)
 - [ ] Apply the [catalogue decisions](magic.md) at the campaign-version boundary. Preserve retired IDs and slots for legacy reads. Add 24 permanent definitions, alter 15 explicitly and exclude the 12 retirements from new draws and clues.
 - [ ] Bind target selection, light, cover, hearing, footprints, routes, named water stores and catchments to actual world objects. Retain the void, impact, expiry, source, recipient and custodian in the resulting record where applicable.
 - [ ] Install each procedure through the generator's exact physical signature and its feasible arts. Validate clue and ingredient reachability. Give a portable, short, visible working and a long anchored operation different parameters. Generate descriptions from the registered outcome and localized words.

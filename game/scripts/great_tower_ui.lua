@@ -226,13 +226,18 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
             reading=reading.."\n"..fmt("tower.parcel_reading",d.id,d.kg,t("tower."..d.shelf))
             if d.stop then reading=reading.." "..t("tower.cargo_stop."..d.stop) end
         end
+        local experiments=s.tower.experiments
+        local bell=experiments and experiments.return_bell
+        if bell and bell.tied and bell.expires>=s.life.seconds then
+            reading=reading.."\n"..fmt("tower.bell_tied",bell.parcel,math.ceil((bell.expires-s.life.seconds)/60))
+        end
         return reading
     end
     read("kitchen_cage",function() return freight_read("transfer") end,function()
         return {action("tower_load_tray"),action("tower_freight_wind")}
     end)
     local function transfer_actions()
-        return {action("tower_freight"),action("tower_freight_wind"),action("tower_freight_resume"),action("wait")}
+        return {action("tower_freight"),action("tower_freight_wind"),action("tower_freight_resume"),action("wait"),link("field_journal")}
     end
     read("freight",function() return freight_read("transfer") end,transfer_actions)
     read("upper_cage",function() return freight_read("solar") end,transfer_actions)
@@ -242,7 +247,11 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         if not tray then return t("tower.breakfast_shelf") end
         local status=fmt("tower.parcel_reading",tray.id,tray.kg,t("tower.solar"))
         local e=ui.run.tower.experiments
-        if e and e.bell_rung==tray.id then status=status.."\n"..t("tower.return_bell") end
+        if e and e.bell_rung==tray.id then
+            local receipt=e.bell_receipt
+            status=status.."\n"..(receipt and fmt("tower.bell_receipt",receipt.parcel,receipt.grams,
+                (receipt.delivered-receipt.tied)/60) or t("tower.return_bell"))
+        end
         return status
     end,function() return {action("tower_eat_tray"),action("wait")} end)
     read("floor_circle",function()

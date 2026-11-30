@@ -53,23 +53,31 @@ local function exercise()
         local tray=ui.run.tower.delivery
         assert(tray and tray.id==1 and tray.shelf=="solar" and tray.blocked and tray.stop=="bar",ui.notice)
         assert(TowerHouse.cage_height(ui.run,"solar")==T.base(10))
+        assert(perform_field_working("porters_return_bell").value==tray.id)
+        assert(ui.run.tower.experiments.return_bell.parcel==tray.id)
     else
         local s=assert(ui.run)
         local tray=assert(s.tower.delivery)
+        local spell=s.tower.experiments
         assert(tray.blocked and tray.stop=="bar" and tray.id==1 and not s.tower.breakfast)
+        assert(spell.return_bell.parcel==tray.id and not spell.bell_receipt)
         inspect(8.56,-2.78,"freight");label("do.tower_freight")
         assert(not tray.blocked and tray.paid=="solar")
         label("do.wait")
         local midway=TowerHouse.cage_height(s,"solar")
         assert(midway>T.base(10) and midway<T.base(17))
+        assert(not spell.bell_receipt)
         choose(-2);floor(17)
         walk(0,-2.8);walk(3.2,-2.8);inspect(4,-4,"breakfast_shelf")
         if not s.tower.breakfast then label("do.wait") end
         assert(s.tower.breakfast.id==tray.id and not s.tower.delivery)
+        local tag=spell.bell_receipt
+        assert(tag.parcel==tray.id and tag.grams==120 and not spell.return_bell and spell.bell_rung==tray.id)
+        assert(ui.view().body:find(string.format(Words["tower.bell_receipt"],tray.id,120,(tag.delivered-tag.tied)/60),1,true))
         label("do.tower_eat_tray");assert(not s.tower.breakfast and s.life.meal)
         label("do.tower_eat_tray");assert(ui.notice==Words["msg.tower_tray_empty"])
         local rig=s.tower.freight
-        local result={id=tray.id,trips=rig.trips,worked=math.floor(rig.worked_j+.5),height=T.base(17)+104}
+        local result={id=tray.id,trips=rig.trips,worked=math.floor(rig.worked_j+.5),height=T.base(17)+104,bell=tag.parcel}
         assert(eng.save.write("tower_freight",Codec.json(result)))
     end
     assert(ui.flush());game.state.playtest_done=true

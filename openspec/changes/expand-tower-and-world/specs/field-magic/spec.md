@@ -44,3 +44,9 @@ New and revised effects SHALL record a limited, observable outcome in the approp
 - **WHEN** the mage performs Mercy of the Millrace at the bank mark beside an available supply
 - **THEN** the holding box loses the same mass of water the meadow gains, up to two tonnes over ten committed minutes and within the capacity of both stores.
 - **AND** the two physical gauges show the transfer. A restart partway through preserves the mass and time remaining. Completion writes one receipt.
+
+#### Scenario: Pair a stopped tray with the return bell
+
+- **WHEN** the mage tags a reachable tray stopped at the transfer bench and then sends the tray up to the solar
+- **THEN** the bell sounds once on delivery to that shelf within four hours. It stays quiet while the tray is in transit and when a different parcel arrives.
+- **AND** a restart preserves the binding. The receipt records the parcel and mass, and remains in the journal after the shelf is cleared.

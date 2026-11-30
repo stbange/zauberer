@@ -66,6 +66,20 @@ function E.prime_station(s)
     return GreatTower.inside(s) and s.tower.floor==2 and not s.tower.flight and s.x^2+(s.z+4)^2<3.2^2
 end
 
+local function bell_check(s)
+    if not GreatTower.at_station(s,"freight") and not GreatTower.at_station(s,"upper_cage") then
+        return "field_need_station"
+    end
+    local experiments=s.tower.experiments
+    local bell=experiments and experiments.return_bell
+    if bell and bell.expires>=s.life.seconds then return "field_bell_busy" end
+    local tray=s.tower.delivery
+    if not tray or not tray.blocked or tray.shelf~="solar"
+        or math.abs(TowerHouse.cage_height(s,"solar")-GreatTower.base(10))>.42 then
+        return "field_bell_need_tray"
+    end
+end
+
 function E.available(s,law)
     if not E.enabled(s) then return end
     if law.channel=="ford_ice" then
@@ -90,6 +104,8 @@ function E.available(s,law)
         return "field_key_busy"
     elseif law.id=="mercy_of_the_millrace" and Millrace.enabled(s.world) then
         return Millrace.check(s)
+    elseif law.id=="porters_return_bell" and s.world.landscape.version>=3 then
+        return bell_check(s)
     end
     if not law.station then return end
     if law.station==0 then
@@ -124,7 +140,12 @@ end
 function experiments.porters_return_bell(s,law,m)
     local d=s.tower.delivery
     if not d then return 0,"records" end
-    m.return_bell={parcel=d.id,expires=until_time(s,law)}
+    local tied
+    if s.world.landscape.version>=3 then
+        if bell_check(s) then return 0,"records" end
+        tied=s.life.seconds
+    end
+    m.return_bell={parcel=d.id,expires=until_time(s,law),tied=tied}
     return d.id,"records"
 end
 
@@ -274,6 +295,12 @@ function E.delivered(s,parcel)
     if bell and parcel and parcel.id==bell.parcel and s.life.seconds<=bell.expires then
         m.bell_rung=parcel.id
         m.return_bell=nil
+        if bell.tied then
+            m.bell_receipt={parcel=parcel.id,tied=bell.tied,delivered=s.life.seconds,grams=parcel.kg*1000}
+            local note=Practice.note(s,"field_bell_arrived",parcel.id)
+            note.tag,note.origin="observation","breakfast_shelf"
+            note.passages={{"tower.bell_receipt",parcel.id,parcel.kg*1000,(s.life.seconds-bell.tied)/60}}
+        end
     end
 end
 
@@ -338,7 +365,10 @@ function E.advance(s)
     if m.collar and not m.collar.instrument and seconds<=m.collar.expires and s.batch.spill>m.collar.baseline then
         m.collar.blue=true
     end
-    if m.return_bell and s.tower.breakfast then E.delivered(s,s.tower.breakfast) end
+    if m.return_bell then
+        if m.return_bell.expires<seconds then m.return_bell=nil
+        elseif not m.return_bell.tied and s.tower.breakfast then E.delivered(s,s.tower.breakfast) end
+    end
     local chime=m.guest_chime
     if chime and seconds<=chime.expires and GreatTower.inside(s) and s.tower.floor==chime.floor
         and FieldMagic.state(s).incidents>chime.incidents then

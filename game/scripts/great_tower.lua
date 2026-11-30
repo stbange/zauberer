@@ -25,7 +25,7 @@ T.floors={
     {"archive",73,15,{{"chronicle",0,-4,"shelf"},{"oratory",4,-4,"pact"},{"parlour",4,2,"table"},{"record_desk",-4,2,"desk"}}},
     {"herbarium",80,14,{{"herbarium",0,-4,"garden"},{"drawers",4,2,"rack"},{"drying",4,-4,"drying_rack"}}},
     {"clockroom",88,14,{{"armillary",0,-4,"sight"},{"star_sight",4,-4,"table"},{"clockwork",4,2,"workbench"}}},
-    {"solar",96,13,{{"day_desk",0,-4,"desk"},{"guest",4,2,"bed"},{"breakfast_shelf",4,-4,"table"},
+    {"solar",96,13,{{"day_desk",0,-4,"desk"},{"guest",4,2,"bed"},{"breakfast_shelf",4,-4,"bell_shelf"},
         {"solar_cage",10.65,-2.78,"upper_cage"}}},
     {"bedroom",104,12,{{"case",0,1,"keepsake"},{"bed",2.45,2.3,"bed"},
         {"hearth",-3.2,-.7,"hearth"},{"window",0,-9.5,"window"},{"ewer",4,2,"table"}}},
@@ -38,7 +38,7 @@ local fittings={hearth={.54,.87},shelf={1.5,.24},rack={1.5,.24},still={.53,1.25}
     sight={.61,.36},windlass={.85,.40},tub={.87,.87},barrel={.57,.57},spring={.57,.57},
     bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.48,.33},screen={.96,.1},
     anvil={.42,.30},wide_table={1.43,.38},table={.74,.38},desk={.74,.38},workbench={.74,.38},
-    pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},drying_rack={.74,.38},
+    pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},drying_rack={.74,.38},bell_shelf={.74,.38},
     lower_cage={.73,.65},upper_cage={.73,.65},flue_bank={1.95,.60}}
 T.ritual_scale=.0238
 

@@ -55,6 +55,8 @@ Use **Flight and servants** in the field arts journal to mount a bound carpet, a
 
 Prepare **Bailiff of Borrowed Keys** beside a barred stair on the summoning floor. The bailiff keeps that key at the door. The journal shows which latch it holds and how long the pact has left. Ask for the key back or wait for expiry. The bailiff bars the door once the sill is clear, including after a restart.
 
+At the +45 m transfer bench, use **Porter's Return Bell** while the covered tray is stopped and within reach. The tag pairs that tray with the solar shelf for four hours. Release the cage to deliver it. The bell records one chime at the shelf and the arrival stays in the journal after the tray is eaten.
+
 Follow the river to the marked millrace below the parish to perform **Mercy of the Millrace**. Read the upstream gauge and the meadow stake before invoking it at the bank mark. The diversion transfers up to two tonnes from the holding box over ten in-world minutes. You can spend that time at the bank mark or leave and return to read the two measures. The journal records the completed transfer.
 
 In the stillhouse, **The Telltale Joint** stains the first leaking joint during the next ten minutes. Compare a dry run with a loose inlet or outlet at the thermal bench. The two joints put losses in different places and need to be tightened by hand. **Prime the Pump** transfers a measured priming charge beside the cistern windlass. The next pump stroke is faster when the kitchen tank can supply the rest of the measure.
@@ -84,7 +86,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.07% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.32% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -102,6 +104,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Creation accounts | Both hosts opened the parish and chapel doors, copied the three human texts and dated the same split at the tower record desk after restarting. The rule journeys also copied the human deposition in Order through its prepared portal. |
 | Seasonal water | Units compare daily storage, losses and flow across adjacent basins. Native and packaged WASM crossed the date boundary on a low bank, restarted in the water at the same position and swam ashore. |
 | Bailiff's pact | Both hosts drew the same seeded ring and invoked the bailiff at a barred stair. The return stayed pending across a restart on the sill and closed the same latch when the mage stepped clear. Units also check an automatic return at expiry. |
+| Porter's Return Bell | Both hosts tagged a real 120 g breakfast tray, restarted at the stopped cage and released it. The chime and receipt appeared when that tray reached the shelf. Units cover expiry, repeat processing and a different parcel. |
 | Millrace diversion | Both hosts walked to the bank mark, performed the working and restarted halfway through it. The upstream gauge went from 6.000 to 4.000 tonnes as the meadow stake rose to 2.000 tonnes. The journal kept one receipt. |
 | Herbarium drying | Both hosts opened the drying room, transferred one specimen, worked the vent, weighed the tray and restarted between readings. The specimen kept 4 g of solid matter and returned to a drawer with about 5.07 g of moisture and its original provenance. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |

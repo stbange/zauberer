@@ -694,6 +694,12 @@ for _,entry in ipairs(all) do
     sample.batch.collected[1]=.03
     sample.lab.measure.at="hand"
     sample.tower.delivery={id=3,kg=.12,shelf="transfer",ends=300,blocked=true}
+    if law.id=="porters_return_bell" then
+        eq(FieldMagicExpansion.available(sample,law),"field_need_station")
+        sample.x,sample.z=7.17,-2.78
+        eq(FieldMagicExpansion.available(sample,law),"field_bell_need_tray")
+        sample.tower.delivery.shelf="solar"
+    end
     sample.tools.anchor=true
     sample.stock.chalk=8
     if law.id=="two_handed_oath" then
@@ -725,6 +731,16 @@ for _,entry in ipairs(all) do
         eq(flow.upstream,6000);eq(flow.meadow,0)
         Campaign.spend(sample,600)
         eq(flow.upstream,4000);eq(flow.meadow,2000)
+    elseif law.id=="porters_return_bell" then
+        local m=sample.tower.experiments
+        local ticket=m.return_bell
+        eq(ticket.parcel,3);assert(ticket.tied)
+        eq(FieldMagicExpansion.available(sample,law),"field_bell_busy")
+        FieldMagicExpansion.delivered(sample,{id=4,kg=.12})
+        assert(m.return_bell==ticket and not m.bell_receipt)
+        sample.life.seconds=ticket.expires+1
+        FieldMagicExpansion.advance(sample)
+        assert(not m.return_bell and not m.bell_receipt)
     elseif law.id=="two_handed_oath" then
         local oath=sample.tower.experiments.oath
         eq(oath.second,sample.world.witness)
@@ -943,6 +959,24 @@ local function inspect_menu(mode)
     assert(panel.title and panel.title~="" and type(panel.options)=="table",mode)
     return panel
 end
+
+local workshop_mage=s
+s=mage()
+inside(s,T.herbarium);s.x,s.z=3.05,-3.18
+inspect_menu("drying")
+local plant=Herbs.store(s,"silverfrond","fine","bank",2)
+assert(inspect_menu("drying").body:find(Words["herb."..plant.species],1,true))
+assert(Herbs.act(s,"drying_load")=="drying_loaded")
+assert(Herbs.act(s,"drying_vent")=="drying_open")
+inspect_menu("drying")
+inside(s,10)
+s.tower.experiments={return_bell={parcel=8,tied=s.life.seconds,expires=s.life.seconds+30}}
+assert(inspect_menu("freight").body:find("8",1,true))
+inside(s,17)
+s.tower.breakfast={id=8,kg=.12}
+FieldMagicExpansion.delivered(s,s.tower.breakfast)
+assert(inspect_menu("breakfast_shelf").body:find("120",1,true))
+s=workshop_mage
 
 inside(s,T.hall)
 for _,mark in ipairs(T.landmarks(s)) do inspect_menu(mark[1]) end

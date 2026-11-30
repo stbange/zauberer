@@ -249,6 +249,22 @@ local function fitting(kind,x,y,z,index,s)
             local leaves=sample.species=="silverfrond" and ink or gold
             for i=1,5 do box("drying_specimen",leaves,x+i*.105-.37,y+1.177,z+.05*(i%3),.13,.04,.24,i*37) end
         end
+    elseif kind=="bell_shelf" then
+        table_at(x,y,z,1.48,.76)
+        local bx,bz=x+.47,z-.18
+        box("bell_bracket",wood,bx,y+1.17,bz,.24,.46,.12)
+        box("bell_pin",iron,bx,y+1.38,bz+.10,.06,.06,.27)
+        object("bell_crown",disc,gold,bx,y+1.29,bz+.18,.092,.09,.092)
+        object("bell_lip",disc,gold,bx,y+1.235,bz+.18,.127,.048,.127)
+        object("bell_clapper",disc,iron,bx,y+1.197,bz+.18,.023,.068,.023)
+        if s.tower.breakfast then
+            box("received_tray",wood,x-.12,y+1.004,z,.52,.05,.36)
+            box("tray_cover",linen,x-.12,y+1.075,z,.44,.10,.30)
+            local receipt=s.tower.experiments and s.tower.experiments.bell_receipt
+            if receipt and receipt.parcel==s.tower.breakfast.id then
+                box("brass_parcel_tag",gold,x+.09,y+1.07,z+.16,.115,.021,.084,-14)
+            end
+        end
     elseif kind and kind~="window" then
         table_at(x,y,z,kind=="wide_table" and 2.86 or 1.48,.76)
         box("working_surface",kind=="garden" and ink or linen,x+.13,y+1.01,z,.82,.07,.52)
@@ -696,6 +712,8 @@ function A.sync(s)
     elseif not flight and tower.floor==T.herbarium then
         local rack=s.works.drying
         wanted=wanted.."/"..tostring(rack and rack.vent).."/"..tostring(rack and rack.sample and rack.sample.species)
+    elseif not flight and tower.floor==17 then
+        wanted=wanted.."/"..tostring(tower.breakfast and tower.breakfast.id)
     elseif not flight and tower.floor==T.bedroom then
         wanted=wanted.."/"..tostring(tower.bedfire.shutters)
     end

@@ -93,6 +93,15 @@ for i,floor in ipairs(T.floors) do
         T.arrive(s,i)
     end
 end
+T.arrive(s,T.herbarium)
+s.works.drying={vent=true,sample={species="silverfrond"}}
+GreatTowerArt.sync(s)
+s.works.drying=nil
+T.arrive(s,17)
+s.tower.breakfast={id=6}
+s.tower.experiments={bell_receipt={parcel=6}}
+GreatTowerArt.sync(s)
+s.tower.breakfast,s.tower.experiments=nil,nil
 GreatTowerArt.reset()
 assert(poses[portals[1]]==-4096 and poses[portals[2]]==-4096)
 for id in pairs(entities) do assert(id==portals[1] or id==portals[2]) end
@@ -140,10 +149,19 @@ assert(Campaign.persist(s,storage))
 s=Campaign.resume(storage)
 assert(s.tower.delivery.id==parcel and s.tower.delivery.blocked)
 assert(Campaign.act(s,"tower_freight")=="tower_unbarred")
-s.tower.experiments={return_bell={parcel=parcel,expires=s.life.seconds+1200}}
+s.tower.experiments={return_bell={parcel=parcel,expires=s.life.seconds+1200,tied=s.life.seconds}}
 Campaign.spend(s,425)
 assert(s.tower.breakfast.id==parcel and not s.tower.delivery)
 assert(s.tower.freight.trips==1 and s.tower.experiments.bell_rung==parcel and not s.tower.experiments.return_bell)
+assert(s.tower.experiments.bell_receipt.parcel==parcel and s.tower.experiments.bell_receipt.grams==120)
+local receipt=s.notes[#s.notes]
+assert(receipt.kind=="field_bell_arrived" and receipt.origin=="breakfast_shelf")
+FieldMagicExpansion.delivered(s,s.tower.breakfast)
+assert(s.notes[#s.notes]==receipt)
+local marks=s.tower.experiments
+marks.return_bell={parcel=parcel,expires=s.life.seconds+1}
+FieldMagicExpansion.advance(s)
+assert(marks.bell_rung==parcel and not marks.return_bell and s.notes[#s.notes]==receipt)
 near(s.tower.freight.reserve_j+s.tower.freight.worked_j,18000)
 T.arrive(s,17)
 assert(Campaign.act(s,"tower_eat_tray")=="eaten")
