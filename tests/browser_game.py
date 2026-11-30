@@ -92,15 +92,11 @@ async def exercise(browser, url, profile, viewport, screenshot_dir):
     if screenshot_dir:
         await page.screenshot(path=str(screenshot_dir / f"{profile}-opening.png"))
     await press(inspect)
-    await page.locator("#choices button").first.wait_for()
-    if mobile:
-        await page.locator("#choices button").first.tap()
-        await page.locator("#choices button").first.tap()
-        await page.locator("#choices button").first.tap()
-    else:
-        await page.locator("#choices button").first.click()
-        await page.locator("#choices button").first.click()
-        await page.locator("#choices button").first.click()
+    first = page.locator("#choices button").first
+    await press(first)
+    await press(first)
+    await expect(first).to_have_text("Accept and enter the great tower")
+    await press(first)
     await page.locator("#map").wait_for()
     for control in await page.locator("header button:visible").all():
         bounds = await control.bounding_box()

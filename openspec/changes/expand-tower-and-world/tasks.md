@@ -1,6 +1,6 @@
 # Implementation plan
 
-**Playable campaign preview.** At the vow screen, **Accept and enter the great tower** opens the new campaign. Both the tower walk and the library, stillhouse and great hall trial run through ordinary player controls and leave resumable campaigns. [Great Tower guide and local verification](../../../docs/great-tower.md)
+**Playable campaign preview.** The first option on the vow screen, **Accept and enter the great tower**, opens the new campaign. Both the tower walk and the library, stillhouse and great hall trial run through ordinary player controls and leave resumable campaigns. [Great Tower guide and local verification](../../../docs/great-tower.md)
 
 | Milestone | Implemented in the preview | Remaining acceptance work |
 | --- | --- | --- |
@@ -34,13 +34,13 @@ Start with the bedchamber, the 104 m descent past the intervening floors, the en
 - [x] Enclose and equip the herbarium drying room. Walk to the tray, move one specimen from its drawer and compare measured moisture after opening the vent and restarting. [Herbarium journey](../../../tests/drying_journey.lua)
 - [x] Enclose the optical dark bay and oratory. Compare the proof fork under two door states and make a measured offering within reach of the altar. [Dark bay and oratory journey](../../../tests/optical_bay_journey.lua)
 
-- [ ] Define one saved player pose across rooms, stairs, and streamed terrain. Derive rendering, thresholds, and collision from shared doorway and landing geometry. Update the OpenSpec parish journey and WebXR movement requirements, then update the player guide when the new controls ship. [Current parish journey](../establish-zauberer-campaign/specs/world-discovery/spec.md#scenario-survey-the-parish-from-the-high-bedchamber-and-walk-there) · [Current WebXR movement](../establish-zauberer-campaign/specs/runtime-delivery/spec.md#scenario-walking-continuously-in-a-headset)
+- [ ] Consolidate the remaining player pose records across rooms, stairs, and streamed terrain. Share doorway geometry between rendering, collision and the saved pose through the remaining room and legacy transitions. [Parish journey](../establish-zauberer-campaign/specs/world-discovery/spec.md#scenario-survey-the-parish-from-the-high-bedchamber-and-walk-there) · [WebXR movement](../establish-zauberer-campaign/specs/runtime-delivery/spec.md#scenario-walking-continuously-in-a-headset)
 - [ ] Define the remaining private room doors and extend the shared door geometry and animation to those rooms.
-- [ ] Build one operable great gate across the hall and exterior masonry. Give it working leaves and a walkable sill, and stream the exterior so it is visible from the hall when the gate opens. Lead the road from the outside of the gate to the visible parish, checking its grade, river crossings, and connection to village streets across generated seeds. Replace the direct parish trip, the original tower's stair shortcuts, and lodge returns with physical routes. Account for load, exposure, fatigue, and rival activity as the clock advances during movement. Retain pauses while reading and choosing.
+- [ ] Replace the original layout's remaining ordinary parish, stair and lodge shortcuts with physical routes. Validate grades, crossings and street access across generated seeds. Verify that load, exposure, fatigue and rival activity follow walked time, and that reading and choices pause the clock.
 - [ ] Qualify longer road journeys across multiple regions and settlement layouts, including relief and seasonal water crossings.
 - [ ] Extend reachable close views to the remaining instruments and portable apparatus. Verify comfort during flight, falls and continuous stick movement on reference headsets.
-- [ ] Save the mage on either side of a door, on a stair tread, and on the road. Migrate original-layout and in-progress shortcut saves using their last recorded pose or the corresponding physical checkpoint. Preserve the vow, discoveries, cargo, and time already spent. Remove the travel commands once the physical routes and save conversion are exercised.
-- [ ] Drive the full trip through ordinary controls on desktop, touch, and WebXR. Open the gate in both directions, enter and leave a parish building, return to the bedchamber, and verify both stair lanes, a barred door, multiple world seeds, and terrain streaming. Reload mid-route and compare position and heading. Check that ordinary movement stays continuous and that deliberate magical transfers still work.
+- [ ] Exercise the remaining original-layout and in-progress shortcut conversions using their last recorded pose or corresponding physical checkpoint. Preserve the vow, discoveries, cargo and time already spent. Retire obsolete commands after covering their saved states.
+- [ ] Complete the bedchamber–parish–home trip on the reference phone and headset. Compare position and heading after restarting, and check both stair lanes, barred doors, streaming and deliberate magical transfers on both devices.
 
 ## Boundaries and dependencies
 
@@ -52,7 +52,7 @@ Start with the bedchamber, the 104 m descent past the intervening floors, the en
 | Campaign state | Manifest and generator version, initial seed and vow, stable IDs, clock, observations, current object custody, lasting edits, archives and pending actions. Frozen legacy definitions must remain loadable. |
 | Verification | Use native CTest, Lua coverage, existing game journeys, browser automation, WebXR simulation and reference-device trials. First-party C and Lua each retain the independent 95% executable-line gate. |
 
-M1–M3 form the tower track. M4 can start after M0 and supplies the geographical substrate for M5–M6. M7 needs physical rooms, social actors and evidence. M8 and M9 qualify the combined campaign. Each review build originates on `main` and can expose the expansion for testing by explicit campaign version before the eventual default change.
+M1–M3 form the tower track. M4 can start after M0 and supplies the geographical substrate for M5–M6. M7 needs physical rooms, social actors and evidence. M8 and M9 qualify the combined campaign. Each review build originates on `main`. Fresh mages are offered the Great Tower first, and both layouts can be exercised during qualification.
 
 ### Records to settle before content multiplies
 
@@ -154,7 +154,7 @@ With M2, M3, M5 and M6 in place, deliver the reviewed field ledger in a new camp
 - [x] Bind the Bailiff of Borrowed Keys to a real stair latch and one physical key. Exercise the pact, occupied return, restart and receipt with ordinary controls. [Bailiff journey](../../../tests/bailiff_journey.lua)
 - [x] Apply Mercy of the Millrace at the surveyed bank mark. Transfer a measured quantity from the holding box into the meadow and check the gauges and receipt across a restart. [Millrace journey](../../../tests/millrace_journey.lua)
 - [x] Pair the Porter's Return Bell with one tray at the physical transfer bench. Preserve the binding on restart and record that tray's arrival at the solar shelf. [Freight journey](../../../tests/tower_freight_journey.lua)
-- [ ] Apply the [catalogue decisions](magic.md) at the campaign-version boundary. Preserve retired IDs and slots for legacy reads. Add 24 permanent definitions, alter 15 explicitly and exclude the 12 retirements from new draws and clues.
+- [x] Apply the [catalogue decisions](magic.md) at the campaign-version boundary. Preserve retired IDs and slots for legacy reads. Register 24 additions and the 15 revised entries, and exclude the 12 retirements from new draws and clues. [Registry and outcome tests](../../../tests/expansion_unit.lua)
 - [ ] Bind target selection, light, cover, hearing, footprints, routes, named water stores and catchments to actual world objects. Retain the void, impact, expiry, source, recipient and custodian in the resulting record where applicable.
 - [ ] Install each procedure through the generator's exact physical signature and its feasible arts. Validate clue and ingredient reachability. Give a portable, short, visible working and a long anchored operation different parameters. Generate descriptions from the registered outcome and localized words.
 - [ ] Enable autonomous rival performances and scoped service jobs for spirits, demons and machines. Test personal flight, carpet freight, goodwill, blessings, harm, weather and historical evidence in ordinary public places.
@@ -165,8 +165,10 @@ With M2, M3, M5 and M6 in place, deliver the reviewed field ledger in a new camp
 
 Exercise M1–M7 together through four personal endings that arise from the generated world.
 
+- [x] Make the walkable Great Tower the first vow choice. Keep explicit first-release selection and test both starts through their normal controls. [Continuous journey](../../../tests/continuous_journey.lua)
 - [ ] For each vow generate a particular person or institution, an earlier event, a current interested party, a material cost and a satisfactory ending. Respect permanent death, the accepted price and the option to stay in the tower after fulfilment.
-- [ ] Use at least 256 seed/vow cases for fast invariants, including shuffled visit order, conflicting archives and adjacent chunk seams. Keep at least two different full journeys per vow in the release corpus, plus fixtures for loss of an informant, failure of a lift, emergency retreat and post-victory play.
+- [x] Exercise 256 seed/vow cases and two control journeys per vow in both native and WASM. [Generator units](../../../tests/expansion_unit.lua) · [Expansion journeys](../../../tests/test_expansion.py)
+- [ ] Extend shuffled visit-order, conflicting archive and chunk seam coverage. Qualify loss of an informant, failure of a lift, emergency retreat and extended post-victory play.
 - [ ] Compare native and WASM generation digests for fixed inputs. Interrupt writes at each transaction boundary. Replay after interruption, long absence, weather debt, remote custody transfer and death. The latest completed action has one charge and one effect.
 - [ ] Exercise the save/load and content-pack contracts with a real older distribution's profiles. Open an old campaign without rerolling geography, changing a recipe, reviving the mage or silently substituting a different effect. Starting a new mage selects the newly accepted version.
 

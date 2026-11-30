@@ -282,7 +282,7 @@ local function journey()
         choice(-1)
         local vow_index=1
         for i,name in ipairs(World.vows) do if name==test_vow then vow_index=i end end
-        choice(vow_index);choice(1);choice(1)
+        choice(vow_index);choice(1);labelled("do.vow")
         s=assert(ui.run);assert(s.world and s.life.room<4 and not s.life.lit)
         if test_morning_leg then
             stage="look out above the new village"

@@ -11,6 +11,11 @@ A fresh mage SHALL receive a fresh campaign identity after the vow is accepted. 
 - **WHEN** the original campaign is resumed
 - **THEN** the original world, witnessed history and discoveries remain in place.
 
+#### Scenario: Accept the first vow option
+
+- **WHEN** a fresh mage confirms the first option after choosing a vow and price
+- **THEN** the Great Tower campaign begins at the same position and heading in the bedchamber. An explicit choice opens the first-release layout, and old campaigns resume in the layout recorded in their checkpoint.
+
 ### Requirement: Human terrain and settlement continue beyond the starting region
 
 The human realm SHALL generate traversable terrain on demand without a gameplay map edge. Shared terrain, drainage, route, settlement and sky boundaries SHALL be deterministic across region order, eviction and native or web execution. Distant settlements SHALL use bounded working memory and persistent identities for discovered people, places and objects.

@@ -9,7 +9,9 @@ local function choose(i)
 end
 local function oath()
     assert(not ui.run and ui.mode=="walk")
-    choose(-1);choose(1);choose(1);choose(1)
+    choose(-1);choose(1);choose(1)
+    assert(ui.view().options[3]==Words["do.vow"])
+    choose(3)
 end
 local function look(x,z)
     local yaw=math.deg(math.atan2(ui.x-x,ui.z-z))

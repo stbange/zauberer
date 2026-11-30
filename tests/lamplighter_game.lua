@@ -33,7 +33,7 @@ local function record(data)
     game.state.playtest_done=true
 end
 local function fresh()
-    choose(-1);choose(1);choose(1);choose(1)
+    choose(-1);choose(1);choose(1);label("do.vow")
     walk(-1.25,2);walk(-1.3,-.1);walk(1.95,-.15);at_bench()
     label("loc.folio");label("loc.lamp_card")
     local slip=ui.view().body

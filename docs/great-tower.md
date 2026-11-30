@@ -1,6 +1,6 @@
 # The Great Tower campaign
 
-Choose a keepsake and a price, then select **Accept and enter the great tower**. You stay in the bedchamber as the campaign begins. Only then does your vow and seed determine the parish and roads, the people who bear witness, the dated events you can investigate and the procedures needed to achieve magical effects.
+Choose a keepsake and a price, then confirm the first option, **Accept and enter the great tower**. You stay in the bedchamber as the campaign begins. Only then does your vow and seed determine the parish and roads, the people who bear witness, the dated events you can investigate and the procedures needed to achieve magical effects.
 
 ## Your first morning
 

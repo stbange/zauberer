@@ -44,7 +44,7 @@ async def photograph(browser, distribution, shadows):
         await page.locator("#field-choices button").click()
         for _ in range(2):
             await page.locator("#choices button").first.click()
-        await page.locator("#choices").get_by_role("button", name="Make this vow", exact=True).click()
+        await page.locator("#choices").get_by_role("button", name="Use the original tower", exact=True).click()
         # Tilt down from the starting position so the floor under the bench is visible.
         await page.evaluate("() => Module._za_look(0, 24)")
         await page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")

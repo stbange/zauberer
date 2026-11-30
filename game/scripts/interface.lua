@@ -224,8 +224,8 @@ function menus.oath()
         notify("vow");commit();menu("walk")
     end
     return t("oath.title"),t("vow."..ui.vow..".promise").."\n"..t("price."..ui.price..".line"),{
-        button(t("do.vow"),function() accept(nil) end),link("case","do.reconsider"),
-        button(t("do.vow_tower"),function() accept(GreatTower.version) end)}
+        button(t("do.vow_tower"),function() accept(GreatTower.version) end),link("case","do.reconsider"),
+        button(t("do.vow"),function() accept(nil) end)}
 end
 
 function menus.window()

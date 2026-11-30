@@ -10,9 +10,9 @@ You wake in the highest room of a cold tower. The hearth is out, the water is co
 
 ## Great Tower preview
 
-At the vow screen, choose **Accept and enter the great tower**. You start 104 m above the entrance, with eighteen interior levels and an open crown. Walk through stair doors and down each flight. Open the great gate in the entrance hall and follow the road to the parish. Press **M** to see the tower floor plan. The kitchen has its own fire. Spell practice takes place in the casting gallery, the stillhouse has the distillation furnace, and the great hall has a measured chalk floor and a raised gallery.
+**Accept and enter the great tower** is the first choice on the vow screen. You start 104 m above the entrance, with eighteen interior levels and an open crown. Walk through stair doors and down each flight. Open the great gate in the entrance hall and follow the road to the parish. Press **M** to see the tower floor plan. The kitchen has its own fire. Spell practice takes place in the casting gallery, the stillhouse has the distillation furnace, and the great hall has a measured chalk floor and a raised gallery.
 
-The new campaign generates the parish, roads, trading towns, historical records and clues to the vow from the world seed. It has 312 field workings plus the 17 original effects. Existing saves and the first-release campaign remain available. [Great Tower guide and test results](docs/great-tower.md) · [Implementation plan and remaining acceptance work](openspec/changes/expand-tower-and-world/tasks.md)
+The new campaign generates the parish, roads, trading towns, historical records and clues to the vow from the world seed. It has 312 field workings plus the 17 original effects. Existing campaigns resume from their saved layout. Choose **Use the original tower** to start a mage in the first-release layout. [Great Tower guide and test results](docs/great-tower.md) · [Implementation plan and remaining acceptance work](openspec/changes/expand-tower-and-world/tasks.md)
 
 ## The first morning
 

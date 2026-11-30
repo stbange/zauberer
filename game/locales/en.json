@@ -50,7 +50,7 @@
 
   "case.body": "Inside the case, four keepsakes lie wrapped in linen. Which one do you reach for?",
   "oath.title": "A vow before dawn",
-  "do.vow": "Make this vow",
+  "do.vow": "Use the original tower",
   "do.reconsider": "Return to the keepsakes",
   "do.observe": "Record the view",
   "hearth.body": "Wood on the grate %.2f kg · Split logs left %d\nThe hearth is %s. The damper is %s.",

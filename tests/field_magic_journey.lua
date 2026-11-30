@@ -128,7 +128,8 @@ local function exercise()
     else
         if field_tower then tower_clue()
         else
-            for _,i in ipairs({-1,1,1,1}) do assert(ui.choose(i));tick() end
+            for _,i in ipairs({-1,1,1}) do assert(ui.choose(i));tick() end
+            label("do.vow")
             walk(.95,0);walk(1.92,-.35);at_bench();label("loc.folio")
         end
         local s=assert(ui.run)
