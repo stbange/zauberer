@@ -52,6 +52,30 @@ local function walk_gate(outward)
     assert(outward and Overland.active(s) or not outward and GreatTower.inside(s))
 end
 
+local function walk_door(building,enter)
+    local L,s=Overland,ui.run
+    local edge=L.hall.half_depth
+    local offset=enter and 1.3 or -1.3
+    if enter then
+        local side,front=L.building_coords(building,L.position(s))
+        if front<edge+offset and math.abs(side)>L.hall.half_width+.25 then
+            walk_overland(L.building_point(building,side,edge+offset))
+        end
+    end
+    walk_overland(L.building_point(building,0,edge+offset))
+    local _,open=L.door_position(s,building)
+    if not open then
+        local x,z=L.building_point(building,0,edge)
+        inspect(x-s.land.cx*L.chunk,z-s.land.cz*L.chunk,L.door_label(building))
+        label(building.ward and "do.open_ward" or "do.open_hall")
+    end
+    while L.door_position(s,building)<.87 do tick() end
+    walk_overland(L.building_point(building,0,edge-offset))
+    if enter then
+        assert(s.land.physical and s.land.room==building.site and s.land.ward==building.ward)
+    else assert(not s.land.room and not s.land.ward and not s.land.physical) end
+end
+
 -- Follow the clear annulus between the inner and outer radial partitions.
 local function walk_floor(x,z)
     local a=math.atan2(ui.x,-ui.z)

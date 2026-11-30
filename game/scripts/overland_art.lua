@@ -5,6 +5,7 @@ local pocket,cube,disc,atlas,masonry,sun,lantern,key,rival,loading,fir,yard
 local plume
 local woods={}
 local meshes,pieces={},{}
+local door_entities={}
 local tiles={}
 local hall
 local tile_world,tile_x,tile_z
@@ -87,8 +88,6 @@ end
 
 local poi_assets={custodian="glassmaker",priority_board="guild-notice",specimen="specimen-shrine",
     scriptorium="copying-house",field_chapel="village-chapel",bridge="footbridge",moon_staff="lunar-staff"}
-local ward_assets={guild="glassmakers-house",granary="watermill",chapel="village-chapel",
-    court="copying-house",quay="parish-road-lodge"}
 
 local function sites(s,x,z)
     local w=s.world
@@ -101,22 +100,10 @@ local function sites(s,x,z)
                     put(p.id,model,material,p.x-ox,L.ground(w,p.x,p.z),p.z-oz,p.scale,p.scale,p.scale,p.angle)
                 end
             end)
-            if site.id=="parish" then
-                hall(s,L.parish_hall(w))
-            else
-                local name=site.id=="capital" and "glassmakers-house" or "watermill"
-                put("settlement_hall",mesh(name),material,site.x-ox+6,L.ground(w,site.x+6,site.z),site.z-oz,1.35,1.35,1.35,0)
-            end
-            for _,ward in ipairs(site.wards or {}) do
-                if (ward.x-x)^2+(ward.z-z)^2<90^2 then
-                    local y=L.ground(w,ward.x,ward.z)
-                    local yaw=math.deg(math.atan2(ward.dx,ward.dz))
-                    put(ward.id,mesh(ward_assets[ward.kind]),material,ward.x-ox+ward.dx*4,y,ward.z-oz+ward.dz*4,
-                        1.28,1.28,1.28,yaw)
-                    put("ward_board",mesh("guild-notice"),material,ward.x-ox,y,ward.z-oz)
-                end
-            end
         end
+    end
+    for _,building in ipairs(L.near_buildings(w,x,z)) do
+        if (building.x-x)^2+(building.z-z)^2<92^2 then hall(s,building) end
     end
     local parcel=s.land_parcel
     if parcel and math.abs(parcel.x-x)<80 and math.abs(parcel.z-z)<80 then
@@ -267,7 +254,7 @@ local function stream_ground(s)
     for i=batch.cursor,last do
         local cell=batch.cells[i]
         local wx,wz=8*cell[1]+4,8*cell[2]+4
-        local h=L.ground(w,wx,wz)
+        local h=L.building_ground(w,wx,wz)
         local biome=L.biome(w,wx,wz)
         local c=soil[biome]
         local hue=.95+(L.hash(w.seed,734,cell[1],cell[2])%13)*.005
@@ -288,6 +275,7 @@ end
 local function clear()
     for _,id in ipairs(pieces) do eng.scene.despawn(id) end
     pieces={}
+    door_entities={}
     woods={}
     key,loading=nil,nil
 end
@@ -300,70 +288,96 @@ function A.draw(s)
     end
 end
 
+local function door_art(s,door)
+    local fraction=L.door_position(s,door.building)
+    if door.fraction==fraction then return end
+    local angle=fraction*math.pi/2
+    local half=L.hall.door_width/2
+    local x,z=L.building_point(door.building,half*(1-math.cos(angle)),L.hall.half_depth-half*math.sin(angle))
+    eng.scene.set_pos(door.entity,x-door.ox,door.y,z-door.oz)
+    eng.scene.set_rot_deg(door.entity,0,door.yaw-math.deg(angle),0)
+    door.fraction=fraction
+end
+
 hall=function(s,building)
+    if building and door_entities[building.id] then return end
     local site=building or L.room_centre(s)
-    local x,z=site.x-s.land.cx*L.chunk,site.z-s.land.cz*L.chunk
-    local y=L.ground(s.world,site.x,site.z+(building and L.hall.half_depth or 0))
+    local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
+    local y=building and L.sill_height(s.world,building) or L.ground(s.world,site.x,site.z)
+    local yaw=building and math.deg(math.atan2(building.nx,building.nz)) or 0
+    local kind=building and building.ward or not building and s.land.ward
+    local width,depth=L.hall.half_width,L.hall.half_depth
+    local function within(name,model,mat,x,height,z,sx,sy,sz,angle)
+        local wx,wz=site.x+x,site.z+z
+        if building then wx,wz=L.building_point(building,x,z) end
+        local entity=spawn(name,model,mat,wx-ox,y+height,wz-oz,sx,sy,sz,yaw+(angle or 0))
+        pieces[#pieces+1]=entity
+        return entity
+    end
     local wood={color={.29,.18,.11,1},roughness=.82,cast_shadow=true}
     local wall={color={.78,.73,.64,1},tex=masonry,roughness=.95,cast_shadow=true}
     local tile={color={.45,.35,.24,1},roughness=.92}
-    put("hall_floor",cube,tile,x,y-.1,z,8.6,.2,10.2)
-    put("hall_ceiling",cube,wood,x,y+3.9,z,8.6,.18,10.2)
+    within("hall_floor",cube,tile,0,-.1,0,width*2+.2,.2,depth*2+.2)
+    within("hall_ceiling",cube,wood,0,3.9,0,width*2+.2,.18,depth*2+.2)
     for _,direction in ipairs({-1,1}) do
-        put("hall_long_wall",cube,wall,x+4.26*direction,y+1.9,z,.14,3.8,10)
+        within("hall_long_wall",cube,wall,(width+.06)*direction,1.9,0,.14,3.8,depth*2)
         if direction==-1 or not building then
-            put("hall_end_wall",cube,wall,x,y+1.9,z+5*direction,8.6,3.8,.14)
+            within("hall_end_wall",cube,wall,0,1.9,depth*direction,width*2+.2,3.8,.14)
         end
     end
-    for i=-2,2 do put("hall_beam",cube,wood,x,y+3.75,z+i*2,8.6,.22,.19) end
-    put("counter",cube,wood,x,y+.87,z-3.55,3.25,.34,.65)
+    for i=-2,2 do within("hall_beam",cube,wood,0,3.75,i*2,width*2+.2,.22,.19) end
+    within("counter",cube,wood,0,.87,-3.55,3.25,.34,.65)
     for _,dx in ipairs({-1.22,1.22}) do
-        put("counter_leg",cube,wood,x+dx,y+.36,z-3.55,.17,.72,.48)
+        within("counter_leg",cube,wood,dx,.36,-3.55,.17,.72,.48)
     end
-    put("roll_of_obligations",mesh("loaned-register"),material,x-.34,y+1.04,z-3.55)
+    within("roll_of_obligations",mesh("loaned-register"),material,-.34,1.04,-3.55)
     if building then
-        local door_z=z+L.hall.half_depth
-        local width,height=L.hall.door_width,L.hall.door_height
-        local jamb=(8.6-width)/2
+        local leaf,height=L.hall.door_width,L.hall.door_height
+        local jamb=(width*2+.2-leaf)/2
         for _,direction in ipairs({-1,1}) do
-            put("hall_front",cube,wall,x+direction*(width+jamb)/2,y+1.9,door_z,jamb,3.8,.14)
-            local roof=spawn("hall_roof",cube,wood,x+direction*2.18,y+4.58,z,4.85,.20,11,0)
-            eng.scene.set_rot_deg(roof,0,0,-direction*21)
-            pieces[#pieces+1]=roof
+            within("hall_front",cube,wall,direction*(leaf+jamb)/2,1.9,depth,jamb,3.8,.14)
+            local roof=within("hall_roof",cube,wood,direction*2.18,4.58,0,4.85,.20,11)
+            eng.scene.set_rot_deg(roof,0,yaw,-direction*21)
         end
-        put("hall_door_head",cube,wall,x,y+(3.8+height)/2,door_z,width,3.8-height,.14)
-        local open=s.parish_door_open
-        put("hall_door",cube,wood,x+(open and width/2-.05 or 0),y+height/2,
-            door_z+(open and -.5*width or 0),width-.035,height-.035,.10,open and 90 or 0)
+        within("hall_door_head",cube,wall,0,(3.8+height)/2,depth,leaf,3.8-height,.14)
+        within("hall_step",cube,wall,0,-.09,depth+.265,2.56,.18,.6)
+        if kind then within("ward_board",mesh("guild-notice"),material,-2.65,0,depth+1.15) end
+        local entity=within("hall_door",cube,wood,0,height/2,depth,leaf-.035,height-.035,.10)
+        local door={building=building,entity=entity,y=y+height/2,yaw=yaw,ox=ox,oz=oz}
+        door_entities[building.id]=door
+        door_art(s,door)
     else
-        put("door_leaf",cube,wood,x,y+1.1,z+4.91,1.5,2.2,.12)
+        within("door_leaf",cube,wood,0,1.1,4.91,1.5,2.2,.12)
     end
-    put("lantern_stem",cube,wood,x-.8,y+2.67,z-.76,.07,1.05,.07)
-    put("lantern_flame",cube,{color={1,.82,.45,1},emissive={2.2,1.0,.22},cast_shadow=false},
-        x-.8,y+2.12,z-.76,.08,.20,.08)
-    eng.render.set_light(lantern,{pos={x-.8,y+2.12,z-.76},color={11.5,8.2,5.3},range=11})
-    if s.land.ward=="granary" or s.land.ward=="quay" then
+    within("lantern_stem",cube,wood,-.8,2.67,-.76,.07,1.05,.07)
+    within("lantern_flame",cube,{color={1,.82,.45,1},emissive={2.2,1.0,.22},cast_shadow=false},
+        -.8,2.12,-.76,.08,.20,.08)
+    if not building or (site.x-ox-s.x)^2+(site.z-oz-s.z)^2<17^2 then
+        local ax,az=site.x-.8,site.z-.76
+        if building then ax,az=L.building_point(building,-.8,-.76) end
+        eng.render.set_light(lantern,{pos={ax-ox,y+2.12,az-oz},color={11.5,8.2,5.3},range=11})
+    end
+    if kind=="granary" or kind=="quay" then
         for i=1,4 do
             local offset=(i-2.5)*1.22
-            put("store_barrel",disc,wood,x-3.25,y+.49,z+offset,.35,.98,.35)
-            put("barrel_hoop",disc,material,x-3.25,y+.66,z+offset,.36,.08,.36)
-            put("accounted_sack",cube,tile,x+3.25,y+.35,z+offset,.67,.69,.84)
+            within("store_barrel",disc,wood,-3.25,.49,offset,.35,.98,.35)
+            within("barrel_hoop",disc,material,-3.25,.66,offset,.36,.08,.36)
+            within("accounted_sack",cube,tile,3.25,.35,offset,.67,.69,.84)
         end
-    elseif s.land.ward=="chapel" then
-        put("shrine",mesh("specimen-shrine"),material,x,y,z-1.9)
-    elseif s.land.ward then
+    elseif kind=="chapel" then
+        within("shrine",mesh("specimen-shrine"),material,0,0,-1.9)
+    elseif kind then
         for i=1,4 do
-            put("bench",cube,wood,x+(i%2==0 and 2.9 or -2.9),y+.52,z+(i>2 and 1.5 or -.2),.62,.19,1.3)
+            within("bench",cube,wood,i%2==0 and 2.9 or -2.9,.52,i>2 and 1.5 or -.2,.62,.19,1.3)
         end
     elseif site.id=="parish" then
         local cloth={color={.78,.70,.60,1},tex=atlas,roughness=.91,cast_shadow=true}
-        put("ferrier_at_the_counter",mesh("rival-scholar"),cloth,x+1.6,y,z-4.15,1,1,1,180)
+        within("ferrier_at_the_counter",mesh("rival-scholar"),cloth,1.6,0,-4.15,1,1,1,180)
     end
-    local clerk=Civilization.clerk(s)
-    if clerk then
+    if kind then
         local cloth={color={.73,.61,.49,1},tex=atlas,roughness=.87,cast_shadow=true}
-        local height=FieldMagic.person(s,clerk.id).health==0 and .37 or 1
-        put("ward_clerk",mesh("rival-scholar"),cloth,clerk.x,y,clerk.z,1,height,1,180)
+        local height=FieldMagic.person(s,site.id).health==0 and .37 or 1
+        within("ward_clerk",mesh("rival-scholar"),cloth,1.6,0,-4.1,1,height,1,180)
     end
 end
 
@@ -400,7 +414,7 @@ function A.sync(s)
     local cx,cz=math.floor(x/8),math.floor(z/8)
     local separate_room=s.land.room and not s.land.physical
     local place=separate_room and (s.land.ward or s.land.room) or (cx.."/"..cz)
-    local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel).."/"..tostring(s.parish_door_open)
+    local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel)
     local clerk=Civilization.clerk(s)
     if clerk then wanted=wanted.."/"..tostring(FieldMagic.person(s,clerk.id).health==0) end
     local ice=Ford.ice(s)
@@ -417,13 +431,16 @@ function A.sync(s)
     travellers(s)
     if key==wanted then
         if loading then stream_ground(s) end
+        for _,door in pairs(door_entities) do door_art(s,door) end
         return
     end
     clear()
     if separate_room then clear_tiles();hall(s)
     else
         eng.render.set_light(lantern,{color={0,0,0}})
-        loading=begin_ground(s,cx,cz);stream_ground(s)
+        -- Show a resumed room immediately. Give the surrounding terrain its own frame budget.
+        if s.land.physical then hall(s,L.indoor_building(s)) end
+        loading=begin_ground(s,cx,cz)
     end
     eng.render.set_light(sun,{color={1.18,1.15,1.11}})
     key=wanted

@@ -79,7 +79,8 @@ function W.landmarks(s,list)
     for _,site in ipairs(s.world.landscape.places) do
         for _,ward in ipairs(site.wards or {}) do
             if math.abs(ward.x-x)<165 and math.abs(ward.z-z)<165 then
-                list[#list+1]={"land_ward_"..ward.kind,ward.x-ox,ward.z-oz}
+                local sx,sz=L.building_point(L.building(site,ward),-2.65,L.hall.half_depth+1.15)
+                list[#list+1]={"land_ward_"..ward.kind,sx-ox,sz-oz}
             end
         end
     end

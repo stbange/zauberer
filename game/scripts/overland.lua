@@ -141,6 +141,8 @@ local function network(w)
             {a.x+.71*dx-dz*lean*.6,a.z+.71*dz+dx*lean*.6},{b.x,b.z}})
     end
     for _,site in ipairs(w.landscape.places) do
+        local approach=site.z+L.hall.half_depth+2
+        paths[#paths+1]={{site.x,site.z},{site.x,approach},{site.x+10,approach},{site.x+10,site.z}}
         for _,ward in ipairs(site.wards or {}) do
             paths[#paths+1]={{site.x,site.z},{ward.x+ward.dx*2,ward.z+ward.dz*2}}
         end
@@ -472,26 +474,25 @@ function L.rebase(s)
     return true
 end
 
-function L.restore_walkable_room(s)
-    if not L.active(s) or s.land.room~="parish" or s.land.ward or s.land.physical then return end
-    local x,z=L.position(s)
-    local parish=L.site(s.world,"parish")
-    local hall=L.parish_hall(s.world)
-    L.place(s,x+hall.x-parish.x,z+hall.z-parish.z)
-    s.land.room,s.land.physical="parish",true
-end
-
 function L.height(s,x,z)
     if s.land.physical then
-        local hall=L.parish_hall(s.world)
-        return L.ground(s.world,hall.x,hall.z+L.hall.half_depth)
+        return L.sill_height(s.world,L.indoor_building(s))
     end
     if s.land.room then
         local room=L.room_centre(s)
         return L.ground(s.world,room.x,room.z)
     end
     local wx,wz=L.position(s,x,z)
-    return L.ground(s.world,wx,wz)-Ford.depth(s,wx,wz)
+    local ground=L.building_ground(s.world,wx,wz)
+    for _,building in ipairs(L.near_buildings(s.world,wx,wz)) do
+        local side,front=L.building_coords(building,wx,wz)
+        local step=front-L.hall.half_depth
+        if math.abs(side)<1.28 and step>=0 and step<1.3 then
+            local slope=ease(clamp((step-.55)/.75,0,1))
+            return lerp(L.sill_height(s.world,building),ground,slope)
+        end
+    end
+    return ground-Ford.depth(s,wx,wz)
 end
 
 function L.enter(s)
@@ -635,46 +636,153 @@ function L.step_gate(s,x,z,xx,zz,margin)
     return true
 end
 
-local hall_world,home_hall
-function L.parish_hall(w)
-    if hall_world~=w then
-        local parish=w.landscape.places[1]
-        hall_world=w
-        home_hall={id=parish.id,x=parish.x+10,z=parish.z}
+function L.building(site,ward)
+    if ward then
+        return {id=ward.id,site=site.id,ward=ward.kind,x=ward.x,z=ward.z,nx=-ward.dx,nz=-ward.dz}
     end
-    return home_hall
+    return {id=site.id,site=site.id,x=site.x+10,z=site.z,nx=0,nz=1}
+end
+
+function L.parish_hall(w) return L.building(w.landscape.places[1]) end
+
+function L.building_point(b,side,front)
+    return b.x+b.nz*side+b.nx*front,b.z-b.nx*side+b.nz*front
+end
+
+function L.building_coords(b,x,z)
+    local dx,dz=x-b.x,z-b.z
+    return dx*b.nz-dz*b.nx,dx*b.nx+dz*b.nz
+end
+
+function L.sill_height(w,building)
+    local x,z=L.building_point(building,0,L.hall.half_depth)
+    return L.ground(w,x,z)
+end
+
+function L.indoor_building(s)
+    local site=L.site(s.world,s.land.room)
+    return L.building(site,Wards.at(site,s.land.ward))
+end
+
+local building_world,building_cache,building_count=nil,{},0
+local no_buildings={}
+function L.near_buildings(w,x,z)
+    if x*x+z*z<2400^2 then return no_buildings end
+    local cx,cz=math.floor(x/L.chunk),math.floor(z/L.chunk)
+    local key=cx.."/"..cz
+    if building_world==w and building_cache[key] then return building_cache[key] end
+    if building_world~=w or building_count==16 then building_world,building_cache,building_count=w,{},0 end
+    local mx,mz=(cx+.5)*L.chunk,(cz+.5)*L.chunk
+    local buildings={}
+    local function add(building)
+        if math.abs(building.x-mx)<180 and math.abs(building.z-mz)<180 then
+            buildings[#buildings+1]=building
+        end
+    end
+    for _,site in ipairs(L.near_sites(w,x,z)) do
+        add(L.building(site))
+        for _,ward in ipairs(site.wards or {}) do add(L.building(site,ward)) end
+    end
+    building_cache[key]=buildings
+    building_count=building_count+1
+    return buildings
+end
+
+function L.building_ground(w,x,z)
+    local natural=L.ground(w,x,z)
+    local cx,cz=math.floor(x/8)*8+4,math.floor(z/8)*8+4
+    for _,building in ipairs(L.near_buildings(w,cx,cz)) do
+        local side,front=L.building_coords(building,cx,cz)
+        if math.abs(side)<9.9 and math.abs(front)<10.7 then return L.sill_height(w,building)-.14 end
+    end
+    return natural
+end
+
+function L.door_position(s,building)
+    local record=s.land_doors and s.land_doors[building.id]
+    return record and record.fraction or 0,record and record.open or false
+end
+
+function L.restore_walkable_room(s)
+    if s.parish_door_open then
+        s.land_doors=s.land_doors or {}
+        s.land_doors.parish={open=true,fraction=1}
+    end
+    s.parish_door_open=nil
+    if not L.active(s) or not s.land.room or s.land.physical then return end
+    local x,z=L.position(s)
+    local site=L.room_centre(s)
+    local room,ward=s.land.room,s.land.ward
+    local building=L.indoor_building(s)
+    L.place(s,L.building_point(building,x-site.x,z-site.z))
+    s.yaw=s.yaw+math.deg(math.atan2(building.nx,building.nz))
+    s.land.room,s.land.ward,s.land.physical=room,ward,true
+end
+
+function L.near_door(s,reach)
+    if not L.active(s) or (s.land.room and not s.land.physical) then return end
+    local x,z=L.position(s)
+    local buildings=s.land.room and {L.indoor_building(s)} or L.near_buildings(s.world,x,z)
+    local nearest,best=nil,reach^2
+    for _,building in ipairs(buildings) do
+        local side,front=L.building_coords(building,x,z)
+        local distance=side^2+(front-L.hall.half_depth)^2
+        if distance<best then nearest,best=building,distance end
+    end
+    return nearest
 end
 
 function L.hall_door(s)
-    if not L.active(s) or (s.land.room and not s.land.physical) then return "route_closed",0 end
-    local x,z=L.position(s)
-    local h=L.parish_hall(s.world)
-    local dx,dz=x-h.x,z-h.z-L.hall.half_depth
-    if dx*dx+dz*dz>2.16^2 then return "route_closed",0 end
-    if s.parish_door_open and math.abs(dz)<.42 then return "gate_occupied",0 end
-    s.parish_door_open=not s.parish_door_open
-    return s.parish_door_open and "hall_opened" or "hall_closed",1
+    local building=L.near_door(s,2.16)
+    if not building then return "route_closed",0 end
+    local _,front=L.building_coords(building,L.position(s))
+    local fraction,open=L.door_position(s,building)
+    if open and math.abs(front-L.hall.half_depth)<.42 then return "hall_occupied",0 end
+    s.land_doors=s.land_doors or {}
+    s.land_doors[building.id]={open=not open,fraction=fraction}
+    return open and "hall_closed" or "hall_opened",1
+end
+
+function L.advance_doors(s,dt)
+    if not s or not s.land_doors then return end
+    local changed=false
+    for id,door in pairs(s.land_doors) do
+        local target=door.open and 1 or 0
+        if target~=door.fraction then
+            door.fraction=clamp(door.fraction+(door.open and 1 or -1)*dt*2.35,0,1)
+            changed=true
+        end
+        if not door.open and door.fraction==0 then s.land_doors[id]=nil end
+    end
+    return changed
 end
 
 function L.step_hall(s,x,z,xx,zz,margin)
-    if not L.active(s) or not s.parish_door_open or (s.land.room and not s.land.physical) then return end
+    local building=L.near_door(s,.95)
+    if not building then return end
     local wx,wz=L.position(s,x,z)
-    local h=L.parish_hall(s.world)
-    local plane=h.z+L.hall.half_depth
-    if math.abs(wx-h.x)>L.hall.door_width or math.abs(wz-plane)>.5 then return end
+    local side,front=L.building_coords(building,wx,wz)
+    local plane=L.hall.half_depth
     local tx,tz=L.position(s,xx,zz)
+    local sx,sz=L.building_coords(building,tx,tz)
     local from_room=s.land.physical
     if from_room then
-        if wz>plane or tz<=plane then return end
-    elseif wz<=plane or tz>plane then return end
-    local at=wx+(tx-wx)*(plane-wz)/(tz-wz)
-    if math.abs(at-h.x)>=L.hall.door_width/2-margin or FieldMagic.height(s)>0 then return false end
+        if front>plane or sz<=plane then return end
+    elseif front<=plane or sz>plane then return end
+    local at=lerp(side,sx,(plane-front)/(sz-front))
+    if math.abs(at)>=L.hall.door_width/2-margin or FieldMagic.height(s)>0
+        or L.door_position(s,building)<.87 then return false end
     if from_room then
-        s.land.room,s.land.physical=nil,nil
+        s.land.room,s.land.ward,s.land.physical=nil,nil,nil
     else
-        s.land.room,s.land.physical=h.id,true
+        s.land.room,s.land.ward,s.land.physical=building.site,building.ward,true
     end
     return true
+end
+
+function L.door_label(building)
+    if building.ward then return "land_ward_door" end
+    return building.site=="parish" and "parish_hall_door" or "land_hall_door"
 end
 
 function L.landmarks(s)
@@ -683,7 +791,12 @@ function L.landmarks(s)
         local room=L.room_centre(s,site)
         local x,z=room.x-s.land.cx*L.chunk,room.z-s.land.cz*L.chunk
         local id=s.land.ward and "land_ward_"..s.land.ward or site.region and "land_remote" or "land_"..site.id
-        return {{id,x,z-3},{s.land.physical and "parish_hall_door" or "land_hall_exit",x,z+(s.land.physical and L.hall.half_depth or 4)}}
+        if not s.land.physical then return {{id,x,z-3},{"land_hall_exit",x,z+4}} end
+        local building=L.indoor_building(s)
+        local ix,iz=L.building_point(building,0,-3)
+        local dx,dz=L.building_point(building,0,L.hall.half_depth)
+        local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
+        return {{id,ix-ox,iz-oz},{L.door_label(building),dx-ox,dz-oz}}
     end
     local w=s.world
     local cx,cz=s.land.cx*L.chunk,s.land.cz*L.chunk
@@ -692,8 +805,10 @@ function L.landmarks(s)
         list[#list+1]={"land_"..site.id,site.x-cx,site.z-cz}
     end
     Wards.landmarks(s,list)
-    local hall=L.parish_hall(w)
-    list[#list+1]={"parish_hall_door",hall.x-cx,hall.z+L.hall.half_depth-cz}
+    for _,building in ipairs(L.near_buildings(w,L.position(s))) do
+        local x,z=L.building_point(building,0,L.hall.half_depth)
+        list[#list+1]={L.door_label(building),x-cx,z-cz}
+    end
     for _,bank in ipairs(Ford.banks(w)) do
         local x,z=bank[1]-cx,bank[2]-cz
         if math.abs(x-s.x)<165 and math.abs(z-s.z)<165 then
@@ -734,9 +849,15 @@ function L.room(s,enter,id)
 end
 
 function L.room_centre(s,site)
-    if s.land.physical then return L.parish_hall(s.world) end
     site=site or L.site(s.world,s.land.room)
-    return s.land.ward and Wards.at(site,s.land.ward) or site
+    if s.land.ward then return Wards.at(site,s.land.ward) end
+    return s.land.physical and L.building(site) or site
+end
+
+function L.room_point(s,side,front)
+    if s.land.physical then return L.building_point(L.indoor_building(s),side,front) end
+    local centre=L.room_centre(s)
+    return centre.x+side,centre.z+front
 end
 
 function L.remote(s)
@@ -769,9 +890,15 @@ function L.clear(s,x,z,margin,airborne)
     local wx,wz=L.position(s,x,z)
     if s.land.room then
         local site=L.room_centre(s)
-        local limit=5-margin
-        if s.land.physical and s.parish_door_open and math.abs(wx-site.x)<L.hall.door_width/2-margin then limit=5 end
-        return math.abs(wx-site.x)<4.2-margin and wz-site.z>-5+margin and wz-site.z<=limit
+        local side,front=wx-site.x,wz-site.z
+        local depth=L.hall.half_depth
+        local limit=depth-margin
+        if s.land.physical then
+            local building=L.indoor_building(s)
+            side,front=L.building_coords(building,wx,wz)
+            if math.abs(side)<L.hall.door_width/2-margin and L.door_position(s,building)>=.87 then limit=depth end
+        end
+        return math.abs(side)<L.hall.half_width-margin and front> -depth+margin and front<=limit
     end
     if wx*wx+wz*wz<(GreatTower.floors[GreatTower.foot][3]+margin)^2 then
         if wz<GreatTower.gate.z or not GreatTower.gate_clear(wx,wz,margin) or not GreatTower.gate_open(s) then
@@ -780,10 +907,12 @@ function L.clear(s,x,z,margin,airborne)
     end
     if not airborne and L.water(s.world,wx,wz) and not FieldMagic.crosses_water(s)
         and not Ford.supports(s,wx,wz,margin) and not Ford.wadable(s,wz) then return false end
-    local parish=L.parish_hall(s.world)
-    if math.abs(wx-parish.x)<L.hall.half_width+margin and math.abs(wz-parish.z)<L.hall.half_depth+margin then
-        if wz<=parish.z+L.hall.half_depth or not s.parish_door_open
-            or math.abs(wx-parish.x)>=L.hall.door_width/2-margin then return false end
+    for _,building in ipairs(L.near_buildings(s.world,wx,wz)) do
+        local side,front=L.building_coords(building,wx,wz)
+        if math.abs(side)<L.hall.half_width+margin and math.abs(front)<L.hall.half_depth+margin then
+            if front<=L.hall.half_depth or L.door_position(s,building)<.87
+                or math.abs(side)>=L.hall.door_width/2-margin then return false end
+        end
     end
     for _,site in ipairs(L.near_sites(s.world,wx,wz)) do
         local width=site.wards and 185 or 110

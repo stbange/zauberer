@@ -20,33 +20,20 @@ end
 local function office(place,kind,enter)
     local site=L.site(ui.run.world,place)
     local ward=Wards.at(site,kind)
+    local building=L.building(site,ward)
     local mode="land_ward_"..kind
     if enter then
-        local dx,dz=ward.x-site.x,ward.z-site.z
-        local d=math.sqrt(dx*dx+dz*dz)
-        local gx,gz=ward.x-dx/d,ward.z-dz/d
-        local start=frame
-        while true do
-            local x,z=local_point(gx,gz)
-            if (ui.x-x)^2+(ui.z-z)^2<.075^2 then break end
-            assert(frame-start<4500,"The approach to "..place.." "..kind.." is blocked")
-            face(x,z);eng.input.inject("up",true);tick()
-        end
-        eng.input.inject("up",false)
-        local wx,wz=local_point(ward.x,ward.z)
-        inspect(wx,wz,mode);label("do.land_ward")
-        local ax,az=local_point(ward.x,ward.z-1.75)
-        walk(ax,az)
+        walk_door(building,true)
+        walk_overland(L.room_point(ui.run,0,-1.75))
     end
-    local tx,tz=local_point(ward.x,ward.z-3)
+    local tx,tz=local_point(L.room_point(ui.run,0,-3))
     inspect(tx,tz,mode)
-    return ward
+    return building
 end
 
-local function leave(ward)
+local function leave(building)
     choose(-2)
-    local x,z=local_point(ward.x,ward.z+3.15)
-    walk(x,z);inspect(x,z+.85,"land_hall_exit");label("do.land_hall_exit")
+    walk_door(building,false)
 end
 
 local function exercise()

@@ -767,10 +767,14 @@ function ui.update(dt)
     ui.elapsed=ui.elapsed+dt
     local s=ui.run
     Overland.advance_gate(s,dt)
+    if Overland.advance_doors(s,dt) then ui.dirty=true end
     if s and s.pending then
         local p=s.pending
         if p.message=="tower_travel" and eng.input.pressed("back") then ui.choose(-2);return end
-        Campaign.continue(s,p.message=="tower_travel" and math.max(1,dt*360) or 900);ui.dirty=true
+        local slice=900
+        if p.message=="tower_travel" then slice=math.max(1,dt*360)
+        elseif p.message=="land_travel" then slice=300 end
+        Campaign.continue(s,slice);ui.dirty=true
         if not s.pending then
             if p.message=="parish_travel" or p.message=="field_cast" or p.message=="tower_travel"
                 or p.message=="land_travel" then read_pose(s) end

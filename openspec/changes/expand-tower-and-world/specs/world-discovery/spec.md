@@ -32,6 +32,12 @@ The human realm SHALL generate traversable terrain on demand without a gameplay 
 - **THEN** each stair landing, gate and hall doorway preserves the player's position and heading across the threshold. A closed or barred door blocks passage. Choosing a floor on the map gives directions and spends no campaign time.
 - **AND** the mage can save in the parish hall, resume in place, and walk the same road back to the tower. A deliberate realm portal or teleportation working can relocate the mage.
 
+#### Scenario: Walk into an occupied ward house
+
+- **WHEN** the mage approaches a ward house from its street, opens its door and walks to its counter
+- **THEN** the visible sill, the collision opening, and the official's desk share the same layout. A checkpoint preserves the position, heading, door state and ward identity.
+- **AND** the mage can reopen the checkpoint and step back into the street. Existing checkpoints in the former interior keep their relative location and facing within the corresponding building.
+
 ### Requirement: Travel connects distinct biomes, settlements and six realms
 
 The geography SHALL support multiple climates, ecotones, settlement forms and visitable cities dependent on a viable hinterland or trade route. Distance from the starting tower SHALL raise baseline danger. Local institutions, ecology and each of the three independent realm axes SHALL modify local conditions.

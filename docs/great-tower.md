@@ -25,6 +25,8 @@ The stillhouse wash bench has its own cooling branch. Its piston lifts water fro
 
 Open **Surveyed roads** in the survey map and select a destination for directions and remaining distance. The parish, market, capital, port and province are linked by generated roads. The same road lengths determine travel for you, grain wagons and court couriers. Follow a settlement's ward roads to its granary, quayside, court, guild or chapel. You can petition for grain at the granary when the town has fewer than two days' supply. The next morning its clerk tallies stock and silver before sending a wagon. Local time, season and elevation affect conditions away from the home basin. Farther from home, the map shows a regional water survey. The survey and the journal retain the world coordinates of parcels and witnesses as you travel.
 
+Find the public hall east of the square or follow a ward road to the house that faces the square. Inspect the door, open it and walk to the counter. You can step outside while the door is still open or close it after clearing the sill. A checkpoint keeps both your position and the state of the door.
+
 Inspect the foundations to find one trace of the upheaval. The market beam and the seal in Order give independent evidence. The tide cuts at the port and a dated stone in the provincial court give you a separate path to the same event. The chronicle records competing creation accounts, dated realm contacts, and present disputes over the rights that survived the upheaval. Ferries, roadside strips and upland farms support different household trades and grain balances. A clerk can carry your reading to the royal city. Keep watch at the quarry to see the rival arrive and bind a stone fox to carry a sample back.
 
 The evidence journal shows the calendar, original record and date of the surviving copy. Two copies of the same record count as one observation. The port and provincial witnesses report the upheaval in different calendars. Comparing their dates at the tower establishes the common year. The chronicle follows the displaced households, grain covenants and boundary surveys into the winter assize.
@@ -50,6 +52,7 @@ These frames show campaigns played in the browser and native builds. The native 
 | [![Snowy valley after sunrise from the highest bedroom](screenshots/great-tower-winter-view.jpg)](screenshots/great-tower-winter-view.jpg)<br>The winter valley from the highest bedroom after sunrise. | [![A sheet of ice between two gauge posts at the ford](screenshots/ford-ice.jpg)](screenshots/ford-ice.jpg)<br>A freshly bound crossing at the marked ford. |
 | [![The cooling header and wash bench in the stillhouse](screenshots/stillhouse-header.jpg)](screenshots/stillhouse-header.jpg)<br>The stillhouse cooling header and its stopcock. | [![Smoke rising from the tower’s three chimneys into a snowy sky](screenshots/tower-flues.jpg)](screenshots/tower-flues.jpg)<br>Separate chimney outlets on the observing crown. |
 | [![The forge repair record after the millwright refitted the drive](screenshots/forge-repair.jpg)](screenshots/forge-repair.jpg)<br>The millwright’s signed repair for the bellows drive. | |
+| [![The two leaves of the open great gate from the winter road](screenshots/great-gate.png)](screenshots/great-gate.png)<br>The open great gate from the winter road. | |
 
 The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-ART.md).
 
@@ -58,7 +61,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.57% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.52% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -66,6 +69,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Permanent death | Native and WASM both reopened a dead Great Tower campaign on the ending screen. Swearing a new vow created another world and preserved the old death record. |
 | Extended walk and recovery | Both hosts completed a 37-flight circuit through both stairs and all 19 levels. Both recovered the same stopped tray after a truncated checkpoint and retrieved the same parcel after a round trip across a region boundary at −65,536 m. A separate native expedition travelled more than 31 km by surveyed roads and reached a further generated district. |
 | Flight and landing | Native and packaged WASM crossed the ford on a loaded carpet, restarted in flight, landed and retrieved the load. A second landing in the ford left the mage swimming at the point of contact, with a continuous route to shore. |
+| Settlement doors | The market expedition enters the granary and public hall on foot. The assize journey opens the capital court and market guild doors and resumes inside the guild with a vote still in transit. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

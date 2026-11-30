@@ -29,9 +29,7 @@ local function exercise()
         local s=assert(ui.run)
         assert(s.civil.proof.silt and s.civil.proof.beam and s.land_parcel)
         assert(s.land.room=="market" and ui.mode=="walk")
-        local point=L.site(s.world,"market")
-        local x,z=point.x-s.land.cx*L.chunk,point.z-s.land.cz*L.chunk
-        walk(x,z+3.3);inspect(x,z+4,"land_hall_exit");label("do.land_hall_exit")
+        walk_door(L.indoor_building(s),false)
         road("gate")
         assert(s.land_receipt.surveyed and s.land_receipt.metres>=s.world.distance.sight)
         local receipt=s.land_receipt
@@ -65,20 +63,17 @@ local function exercise()
         choose(-2)
         local site=L.site(s.world,"market")
         local ward=Wards.at(site,"granary")
-        local dx,dz=ward.x-site.x,ward.z-site.z
-        local distance=math.sqrt(dx*dx+dz*dz)
-        walk_world(ward.x-dx/distance,ward.z-dz/distance)
-        inspect(ward.x-s.land.cx*L.chunk,ward.z-s.land.cz*L.chunk,"land_ward_granary")
-        label("do.land_ward")
+        local granary=L.building(site,ward)
+        walk_door(granary,true)
         assert(s.land.ward=="granary")
-        local wx,wz=ward.x-s.land.cx*L.chunk,ward.z-s.land.cz*L.chunk
-        walk(wx,wz-1.7);inspect(wx,wz-3,"land_ward_granary")
+        walk_overland(L.room_point(s,0,-1.7))
+        local wx,wz=L.room_point(s,0,-3)
+        inspect(wx-s.land.cx*L.chunk,wz-s.land.cz*L.chunk,"land_ward_granary")
         label("do.history_grain_petition")
         assert(ui.view().notice==Words["msg.history_grain_enough"])
-        choose(-2);walk(wx,wz+3.1);inspect(wx,wz+4,"land_hall_exit");label("do.land_hall_exit")
+        choose(-2);walk_door(granary,false)
         walk_world(site.x,site.z+1)
-        inspect(site.x-s.land.cx*L.chunk,site.z-s.land.cz*L.chunk,"land_market")
-        label("do.land_hall");assert(s.land.room=="market")
+        walk_door(L.building(site),true)
     end
     assert(ui.flush());game.state.playtest_done=true
 end

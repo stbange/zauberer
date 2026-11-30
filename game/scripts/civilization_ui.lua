@@ -167,13 +167,13 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             if inside then
                 site=assert(L.site(s.world,s.land.room))
                 ward=L.room_centre(s,site)
-            else site,ward=Wards.near(s,kind,2.2) end
+            else site,ward=Wards.near(s,kind,10) end
             if not ward then return t("loc."..id),"",{} end
             local c=s.civil
             local title=t("loc."..id)
             local body=fmt("history.ward",C.site_name(s.world,site,t),ward.lots,C.person_name(ward.keeper,t))
             local options={}
-            if not inside then return title,body,{action("land_ward","do.land_ward",kind)} end
+            if not inside then return title,body,{} end
             local stock=c.supply[site.id]
             body=body.."\n"..fmt("history.stocks",stock.people,math.floor(stock.food),stock.use,stock.yield,stock.credit)
             if kind=="granary" then

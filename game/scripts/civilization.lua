@@ -203,16 +203,17 @@ local function ward_office(s,kind)
     if not L.active(s) or s.land.ward~=kind then return end
     local ward=L.room_centre(s)
     local x,z=L.position(s)
-    if (x-ward.x)^2+(z-ward.z+3)^2<2.8^2 then return s.land.room,ward end
+    local ix,iz=L.room_point(s,0,-3)
+    if (x-ix)^2+(z-iz)^2<2.8^2 then return s.land.room,ward end
 end
 
 function C.clerk(s)
     if not L.active(s) or not s.land.ward then return end
     local ward=L.room_centre(s)
-    local x=ward.x-s.land.cx*L.chunk+1.6
-    local z=ward.z-s.land.cz*L.chunk-4.1
+    local wx,wz=L.room_point(s,1.6,-4.1)
+    local x,z=wx-s.land.cx*L.chunk,wz-s.land.cz*L.chunk
     return {id=ward.id,site=s.land.room,person=true,office=true,x=x,z=z,
-        y=L.ground(s.world,ward.x,ward.z)+1.08,name=ward.keeper}
+        y=L.height(s,x,z)+1.08,name=ward.keeper}
 end
 
 function C.ward_harm(s,clerk,integrity,seen)
@@ -377,9 +378,9 @@ local clauses={passage=true,repair=true,toll=true}
 
 function C.oath_place(s)
     if not L.active(s) or s.land.room~="parish" then return false end
-    local place=L.room_centre(s)
+    local ix,iz=L.room_point(s,0,-3)
     local x,z=L.position(s)
-    return (x-place.x)^2+(z-place.z+3)^2<2.8^2
+    return (x-ix)^2+(z-iz)^2<2.8^2
 end
 
 function C.oath_offer(s)

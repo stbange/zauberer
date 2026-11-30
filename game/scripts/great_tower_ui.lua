@@ -112,15 +112,18 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     read("land_remote",function()
         local plan=Overland.remote(ui.run)
         return fmt("land.settlement",t("land.layout."..plan.style),plan.households)
-    end,function()
-        local options={}
-        if not ui.run.land.room then options[#options+1]=action("land_hall","do.land_hall",Overland.remote(ui.run).id) end
-        return options
     end)
-    read("land_hall_exit",description("land_hall_exit"),function() return {action("land_hall","do.land_hall_exit",false)} end)
-    read("parish_hall_door",description("parish_hall_door"),function()
-        return {action("operate_hall",ui.run.parish_door_open and "do.close_hall" or "do.open_hall")}
-    end)
+    read("land_hall_exit",description("land_hall_exit"))
+    for _,id in ipairs({"parish_hall_door","land_hall_door","land_ward_door"}) do
+        read(id,description(id),function()
+            local building=Overland.near_door(ui.run,2.16)
+            if not building then return {} end
+            local _,open=Overland.door_position(ui.run,building)
+            local label=building.ward and (open and "do.close_ward" or "do.open_ward")
+                or (open and "do.close_hall" or "do.open_hall")
+            return {action("operate_hall",label)}
+        end)
+    end
     read("land_parcel",description("land_parcel"),function()
         return {action("land_parcel","do.land_pickup",false)}
     end)
@@ -132,8 +135,7 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
             return fmt("land.settlement",t("land.layout."..plan.style),plan.households)
         end,function()
             if ui.run.land.room then return {} end
-            if site=="parish" then return {link("land_routes")} end
-            return {action("land_hall","do.land_hall",site),link("land_routes")}
+            return {link("land_routes")}
         end)
     end
     read("practice_screen",function() return t(ui.run.covered and "hidden" or "visible") end,
