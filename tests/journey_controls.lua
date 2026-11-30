@@ -90,11 +90,22 @@ local function walk_floor(x,z)
     walk(x,z)
 end
 
+local function open_stair(door,landing)
+    local T,s=GreatTower,ui.run
+    if T.door_barred(s,door) then
+        inspect(door.x,door.z,landing and "tower_landing" or door.id)
+        label("do.open_stair_door")
+        while T.door_fraction(s,door)<.95 do tick() end
+        choose(-2)
+    end
+end
+
 local function walk_flight(lane,up)
     local T,s=GreatTower,ui.run
     local floor=s.tower.floor
     local d=assert(T.door(floor,lane,up))
     walk_floor(d.x-d.nx*1.3,d.z-d.nz*1.3)
+    open_stair(d,false)
     local f=T.flight(d.lower,lane)
     for i=1,32 do
         local t=i/33
@@ -102,6 +113,7 @@ local function walk_flight(lane,up)
         assert(s.tower.flight and s.tower.flight.lower==d.lower and s.tower.flight.lane==lane)
     end
     local exit=assert(T.door(floor+(up and 1 or -1),lane,not up))
+    open_stair(exit,true)
     walk(exit.x-exit.nx*.85,exit.z-exit.nz*.85)
     assert(not s.tower.flight and s.tower.floor==floor+(up and 1 or -1))
 end
@@ -110,8 +122,16 @@ end
 -- that measure a workshop or historical outcome and need a fixed starting clock.
 local function prepare_floor(floor)
     while ui.mode~="walk" do choose(-2) end
-    local s=ui.run
+    local T,s=GreatTower,ui.run
     if s.tower.floor==floor then return end
+    if floor==#T.floors and s.tower.floor<T.bedroom and T.lane_barred(s,T.bedroom,1) and T.lane_barred(s,T.bedroom,2) then
+        prepare_floor(T.bedroom)
+    end
+    if not T.next_door(s,floor) then
+        local door=T.door(s.tower.floor,1,floor>s.tower.floor)
+        walk_floor(door.x-door.nx*1.3,door.z-door.nz*1.3)
+        open_stair(door,false)
+    end
     local event=Campaign.act(s,"tower_route",floor,60)
     assert(event=="tower_travel",event)
     while s.pending do tick() end

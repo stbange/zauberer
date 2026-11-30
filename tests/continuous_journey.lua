@@ -2,9 +2,15 @@
 local T,L=GreatTower,Overland
 
 local function outward()
+    local room=assert(ui.morning)
+    assert(not ui.run and not room.world and T.inside(room))
+    local eye,eye_height,eye_z,pocket=eng.camera.get()
     choose(-1);label("vow.research.token");label("price.comfort.name");label("do.vow_tower")
     local s=ui.run
     assert(s.tower.floor==T.bedroom)
+    local ax,ay,az,ap=eng.camera.get()
+    assert(ax==eye and ay==eye_height and az==eye_z and ap==pocket)
+    assert(s.tower.variants[T.bedroom]==room.tower.variants[T.bedroom])
     local seconds,x,z=s.life.seconds,ui.x,ui.z
     choose(-8);label("loc.tower_index");label("floor.entrance")
     assert(s.life.seconds==seconds and ui.x==x and ui.z==z and s.tower.floor==T.bedroom)
@@ -13,6 +19,8 @@ local function outward()
     local bedroom_door=T.door(T.bedroom,1,false)
     local lower_door=T.door(T.bedroom-1,1,true)
     walk_floor(bedroom_door.x-bedroom_door.nx*1.25,bedroom_door.z-bedroom_door.nz*1.25)
+    assert(T.door_barred(s,bedroom_door))
+    open_stair(bedroom_door,false)
     inspect(bedroom_door.x,bedroom_door.z,bedroom_door.id)
     label("do.bar_stair_door")
     assert(T.door_barred(s,bedroom_door) and not T.door_barred(s,lower_door))

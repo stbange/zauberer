@@ -198,10 +198,22 @@ local function fitting(kind,x,y,z,index,s)
         box("pillow",linen,x,y+.60,z-.63,1.0,.12,.35)
         box("coverlet",ink,x,y+.585,z+.34,1.18,.09,1.2)
         box("headboard",wood,x,y+.79,z-.97,1.30,1.54,.12)
+        if index==T.bedroom then
+            for _,dx in ipairs({-.605,.605}) do
+                for _,dz in ipairs({-.93,.93}) do
+                    box("bed_post",wood,x+dx,y+1.17,z+dz,.105,2.32,.105)
+                    box("bed_finial",gold,x+dx,y+2.405,z+dz,.11,.17,.11)
+                end
+            end
+            box("bed_canopy",velvet,x,y+2.29,z,1.39,.11,2.01)
+            box("bed_valance",velvet,x,y+2.18,z+.97,1.39,.23,.076)
+        end
     elseif kind=="chest" or kind=="crate" or kind=="keepsake" then
         local scale=kind=="keepsake" and .65 or 1
-        box("chest",wood,x,y+.32*scale,z,1.18*scale,.64*scale,.69*scale)
-        for _,dx in ipairs({-.35,.35}) do box("band",iron,x+dx*scale,y+.66*scale,z,.072*scale,.04,.74*scale) end
+        local base=y
+        if kind=="keepsake" then table_at(x,y,z,.96,.66);base=base+.98 end
+        box("chest",wood,x,base+.32*scale,z,1.18*scale,.64*scale,.69*scale)
+        for _,dx in ipairs({-.35,.35}) do box("band",iron,x+dx*scale,base+.66*scale,z,.072*scale,.04,.74*scale) end
     elseif kind=="gate" then
         local gate=T.gate
         local length=gate.z-gate.approach+1
@@ -333,6 +345,19 @@ local function circle_gallery(y)
     end
 end
 
+local function bedroom_finish(y)
+    box("woven_runner",velvet,0,y+.018,-3.4,1.53,.036,7.5)
+    for _,x in ipairs({-.693,.693}) do box("runner_binding",linen,x,y+.037,-3.4,.061,.015,7.38) end
+    local z=-T.inner(T.bedroom)-.05
+    for _,x in ipairs({-.74,.74}) do
+        box("window_mullion",wood,x,y+1.83,z,.12,2.16,.24)
+    end
+    box("window_transom",wood,0,y+2.60,z,4.06,.145,.23)
+    box("copper_candle_base",gold,-1.08,y+.80,z+.30,.29,.085,.23)
+    box("sill_candle",linen,-1.08,y+.932,z+.30,.088,.21,.081)
+    box("sill_flame",wax,-1.08,y+1.092,z+.30,.056,.109,.054)
+end
+
 local function floor(s,index)
     local y=T.base(index)
     local cap=index==#T.floors
@@ -346,7 +371,8 @@ local function floor(s,index)
     end
     for _,d in ipairs(T.doors(index)) do threshold(d,y,s) end
     for _,node in ipairs(T.floors[index][4]) do fitting(node[4],node[2],y,node[3],index,s) end
-    if index==T.kitchen then
+    if index==T.bedroom then bedroom_finish(y)
+    elseif index==T.kitchen then
         local _,where=TowerHouse.worker(s)
         if where=="kitchen" then
             object("household_cook",asset("rival-scholar"),bench,-2.35,y,-2.40,.93,.93,.93,42)
@@ -390,14 +416,14 @@ local function floor(s,index)
             end
         end
     end
-    if index>=T.foot and s.world.landscape then
+    if index>=T.foot and s.world and s.world.landscape then
         OverlandArt.outlook(s,object)
     elseif index>=T.foot then
         -- The current outlook is shared with the first-release exterior. It is
         -- scaled around the bedroom sight point to fit the renderer's far plane.
-        local distance=s.world.distance.village
+        local distance=s.world and s.world.distance.village or 3000
         object("winter_valley_beyond",asset("winter-overlook"),stone,0,1.47,0,1,1,distance/3000)
-        object("parish_roofs",asset("parish-horizon"),wood,0,1.47-(104+24)/12,-distance/12)
+        if s.world then object("parish_roofs",asset("parish-horizon"),wood,0,1.47-(104+24)/12,-distance/12) end
     end
 end
 
@@ -488,6 +514,7 @@ local function open_viewer()
 end
 
 local function stream_join(s)
+    if s.opening then return end
     local door,index=near_door(s)
     if not door then release_join();return end
     local wanted=door.id.."/"..(index or s.tower.floor).."/"..tostring(index)
@@ -622,7 +649,7 @@ function A.sync(s)
             end
         end
         sun=eng.render.add_light({type="dir",pocket=A.pocket(),dir={.14,-.56,-.34},color={.92,.94,1.03},shadow=true})
-        lamplight=eng.render.add_light({type="point",pocket=A.pocket(),pos={-3,2,0},color={2.7,1.46,.64},range=11})
+        lamplight=eng.render.add_light({type="point",pocket=A.pocket(),pos={-3,2,0},color={2.7,1.46,.64},range=11,shadow=true})
         chandelier_light=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=37})
         for i=1,2 do
             gallery_lamps[i]=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=23})
@@ -634,7 +661,10 @@ function A.sync(s)
     eng.render.set_light(lamplight,{pos=flight and {0,height+4,0} or {-3.42,height+1.47,-.73},
         color={3.6,2.53,1.56},range=flight and 25 or 16})
     local hall=not flight and tower.floor==T.hall
-    eng.render.set_light(chandelier_light,{pos={0,height+8,0},color=hall and {23,18,13} or {0,0,0}})
+    local bedroom=not flight and index==T.bedroom
+    local candle=bedroom and {-1.08,height+1.10,-T.inner(T.bedroom)+.25} or {0,height+8,0}
+    eng.render.set_light(chandelier_light,{pos=candle,range=bedroom and 8 or 37,
+        color=hall and {23,18,13} or bedroom and {3.6,2.10,1.0} or {0,0,0}})
     for i,id in ipairs(gallery_lamps) do
         if flight then
             local f=T.flight(flight.lower,flight.lane)
@@ -677,7 +707,7 @@ end
 
 function A.draw(s,seconds)
     if not T.inside(s) or s.life.dead then return end
-    OverlandArt.draw_outlook(s,A.pocket())
+    if s.world then OverlandArt.draw_outlook(s,A.pocket()) end
     cargo_at(s,cages)
     if joining and joining.ready then cargo_at(s,joining.cages) end
     if not s.tower.flight and s.tower.floor==#T.floors then

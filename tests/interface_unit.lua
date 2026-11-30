@@ -13,6 +13,8 @@ local saved,pressed,down={},{},{}
 local delta_x,delta_z,immersive=0,0,false
 local last_cam,played
 local noop=function()end
+local original_tower_art=GreatTowerArt
+GreatTowerArt={sync=noop,draw_gate=noop,pocket=function()return 8 end}
 Sounds={winter_wind=1,hearth_crackle=2,light_hearth=3,pour_water=4,glass_set_down=5,magic_resonance=6}
 eng={
     asset={load_mesh=function()return 1 end,load_texture=function()return 1 end,
@@ -45,7 +47,7 @@ local function mode(id)
 end
 local original_generate,calls=World.generate,0
 World.generate=function(...) calls=calls+1; return original_generate(...) end
-init();draw();assert(not ui.run and last_cam[2]==1.62 and calls==0);assert(not ui.choose(8))
+init();assert(not ui.run and not ui.morning.world and last_cam[2]==1.62 and calls==0);assert(not ui.choose(8))
 assert(ui.choose(-6));assert(ui.choose(-5));key("read_help");assert(ui.mode=="help");key("back")
 ui.x=3;ui.z=-2;ui.choose(-1);assert(ui.mode=="walk" and ui.notice==Words["msg.inspect_keepsake"]);ui.x=.15;ui.z=2
 key("interact");assert(ui.mode=="case" and ui.notice=="");key("next");key("previous");key("confirm")
@@ -233,8 +235,6 @@ mode("field_orders");visible_label("field.order.dismiss");assert(not FieldMagic.
 mode("journal");visible_label("loc.field_journal");visible_label("loc.field_weather")
 assert(ui.view().body:find("Catchment 0.00 L",1,true))
 
-local tower_art=GreatTowerArt
-GreatTowerArt={sync=noop,draw_gate=noop,pocket=function()return 8 end}
 local laboratory=Campaign.birth(812,"research","comfort",eng.save,GreatTower.version)
 ui.run=laboratory
 local T=GreatTower
@@ -261,5 +261,5 @@ ObservatoryArt.view=function() return 4,T.base(16)+1.32,-3.64,4,T.base(16)+1.22,
 ui.mode="star_sight";ui.camera();ui.elapsed=ui.elapsed+.30;ui.camera()
 assert(math.abs(last_cam[3]+3.64)<.0001)
 immersive=true;ui.camera();assert(last_cam[3]==ui.z and not ui.lean)
-immersive=false;GreatTowerArt=tower_art
+immersive=false;GreatTowerArt=original_tower_art
 World.generate=original_generate

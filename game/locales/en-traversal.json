@@ -31,6 +31,7 @@
   "tower.door_destination": "To %s, take stair %d. It is %s, %.0f m away. Go %s.",
   "tower.flight_destination": "To %s, follow stair %d to the landing %s, %.0f m away.",
   "tower.destination_barred": "The stairs toward %s are barred.",
+  "tower.barred_directions": "To %s, lift the bar on stair 1, %s and %.0f m away.",
   "tower.route_up": "up",
   "tower.route_down": "down",
   "do.clear_destination": "Clear directions",

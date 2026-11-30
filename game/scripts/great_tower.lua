@@ -36,7 +36,7 @@ T.flues={{T.kitchen,-5.3,3.7},{T.stillhouse,-4,3.7},{T.bedroom,-2.7,3.7}}
 
 local fittings={hearth={.54,.87},shelf={1.5,.24},rack={1.5,.24},still={.53,1.25},
     sight={.61,.36},windlass={.85,.40},tub={.87,.87},barrel={.57,.57},spring={.57,.57},
-    bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.40,.23},screen={.96,.1},
+    bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.48,.33},screen={.96,.1},
     anvil={.42,.30},wide_table={1.43,.38},table={.74,.38},desk={.74,.38},workbench={.74,.38},
     pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},
     lower_cage={.73,.65},upper_cage={.73,.65},flue_bank={1.95,.60}}
@@ -47,6 +47,7 @@ local run=math.rad(151)
 local lane_width=1.6
 local plans={}
 local flights,doors,endpoints={},{},{}
+local bedroom_variant=3
 local function polar(r,a) return r*math.sin(a),-r*math.cos(a) end
 T.gate={z=20,approach=17,width=3.5,height=3.76}
 T.gallery_stair={r=14.45,a=math.rad(60),run=math.rad(30),lo=13.87,hi=15.03,count=30,dy=6}
@@ -57,6 +58,7 @@ function T.install(s)
     local pick=World.stream(s.world.seed,701)
     local variants={}
     for i=1,#T.floors do variants[i]=pick(5) end
+    variants[T.bedroom]=bedroom_variant
     s.tower={floor=T.bedroom,variants=variants,doors={},seen={[T.bedroom]=true},stations={}}
 end
 
@@ -345,6 +347,13 @@ function T.door_key(d) return d.lower.."_"..d.lane end
 
 local function latch_key(d)
     return T.door_key(d)..(d.t==0 and "_lower" or "_upper")
+end
+
+-- The bedchamber exists before the campaign has a seed or a world history.
+function T.opening_room(fire)
+    local closed={}
+    for _,door in ipairs(T.doors(T.bedroom)) do closed[latch_key(door)]={barred=true,fraction=0} end
+    return {floor=T.bedroom,variants={[T.bedroom]=bedroom_variant},doors={},latches=closed,bedfire=fire}
 end
 
 local function latch(s,d)

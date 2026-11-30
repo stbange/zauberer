@@ -1,6 +1,6 @@
 # The Great Tower campaign
 
-Choose a keepsake and a price, then select **Accept and enter the great tower**. Your vow and seed determine the parish and roads, the people who bear witness, the dated events you can investigate and the procedures needed to achieve magical effects.
+Choose a keepsake and a price, then select **Accept and enter the great tower**. You stay in the bedchamber as the campaign begins. Only then does your vow and seed determine the parish and roads, the people who bear witness, the dated events you can investigate and the procedures needed to achieve magical effects.
 
 ## Your first morning
 
@@ -47,7 +47,7 @@ These frames show campaigns played in the browser and native builds. The native 
 
 | | |
 | --- | --- |
-| [![The oath screen before world generation](screenshots/great-tower-vow.jpg)](screenshots/great-tower-vow.jpg)<br>The vow screen before world generation. | [![The green chalk circuit seen from above](screenshots/great-tower-ritual.jpg)](screenshots/great-tower-ritual.jpg)<br>The ritual hall after correcting the reversed glyph. |
+| [![The oath screen beside the keepsake case before world generation](screenshots/great-tower-opening.png)](screenshots/great-tower-opening.png)<br>The vow screen in the bedchamber before world generation. | [![The green chalk circuit seen from above](screenshots/great-tower-ritual.jpg)](screenshots/great-tower-ritual.jpg)<br>The ritual hall after correcting the reversed glyph. |
 | [![The still and condenser in the tower stillhouse](screenshots/great-tower-stillhouse.jpg)](screenshots/great-tower-stillhouse.jpg)<br>The stillhouse after borrowing and fitting the condenser. | [![Snow-covered roofs in the generated market town](screenshots/generated-market.jpg)](screenshots/generated-market.jpg)<br>The market town where the dated beam can be read. |
 | [![A sparse parish centre generated for one campaign](screenshots/generated-parish-hamlets.jpg)](screenshots/generated-parish-hamlets.jpg)<br>A parish divided into hamlets. | [![Another parish with houses clustered near the crossing](screenshots/generated-parish-ferry.jpg)](screenshots/generated-parish-ferry.jpg)<br>A parish clustered around a crossing in a different campaign. |
 | [![A star centred on the clockroom sight](screenshots/great-tower-clockroom.jpg)](screenshots/great-tower-clockroom.jpg)<br>The centred reference star in the equatorial sight after dusk. | [![A rival mage binding a stone fox at the snowy quarry](screenshots/quarry-fox.jpg)](screenshots/quarry-fox.jpg)<br>The copyist's working and the fox's sample at the quarry. |
@@ -63,7 +63,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.69% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.67% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -72,6 +72,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Extended walk and recovery | Both hosts completed a 37-flight circuit through both stairs and all 19 levels. Both recovered the same stopped tray after a truncated checkpoint and retrieved the same parcel after a round trip across a region boundary at −65,536 m. A separate native expedition travelled more than 31 km by surveyed roads and reached a further generated district. |
 | Flight and landing | Native and packaged WASM crossed the ford on a loaded carpet, restarted in flight, landed and retrieved the load. A second landing in the ford left the mage swimming at the point of contact, with a continuous route to shore. |
 | Settlement doors | The market expedition enters the granary and public hall on foot. The assize journey opens the capital court and market guild doors and resumes inside the guild with a vote still in transit. |
+| The vow | The native and packaged WASM traversal starts with the tower's bedchamber before seed generation. Accepting the vow preserves the view, furniture layout and closed bedroom doors. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

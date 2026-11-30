@@ -5,6 +5,12 @@ local function t(key) return Words[key] or eng.i18n.t(key) end
 local function fmt(key, ...) return string.format(t(key), ...) end
 local function part(key) return t("part." .. key) end
 local function notify(key) ui.notice = t("msg." .. key) end
+local function begin_morning()
+    local fire=Life.start()
+    fire.flue={open=true,vented=0,spilled=0,air=0}
+    ui.morning={id="waking_room",opening=true,life=fire,stock=Archive.stores(),
+        field={kind="valley"},tower=GreatTower.opening_room(fire)}
+end
 local function menu(id)
     if ui.run and ui.run.life.dead then id="death"
     elseif ui.run and ui.run.pending then id="working" end
@@ -100,7 +106,7 @@ local function act(name,value)
 end
 
 local function target()
-    local candidates=Survey.landmarks(ui.run)
+    local candidates=Survey.landmarks(ui.run or ui.morning)
     local fx,fz = -math.sin(math.rad(ui.yaw)), -math.cos(math.rad(ui.yaw))
     local ox,oz=ui.x,ui.z
     if ui.point and eng.xr.is_active() then
@@ -230,7 +236,6 @@ end
 
 function menus.hearth()
     if not ui.run then
-        ui.morning=ui.morning or {life=Life.start(),stock=Archive.stores()}
         local morning=ui.morning
         local b=morning.life
         local options={}
@@ -510,7 +515,7 @@ end
 function menus.death()
     return t("death.title"),t("death.body"),{button(t("do.rebegin"),function()
         if not commit() then return end
-        ui.run=nil; ui.vow=nil; ui.price=nil;ui.morning=nil
+        ui.run=nil; ui.vow=nil; ui.price=nil;begin_morning()
         ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
         ui.hover_seconds=0
         RealmArt.hide();TowerArt.reset(); ui.notice=""; menu("walk")
@@ -618,7 +623,13 @@ function ui.view()
             notice=fmt(tower.flight and "tower.flight_destination" or "tower.door_destination",
                 name,door.lane,t("map."..Survey.bearing(x,z)),math.sqrt(x*x+z*z),
                 t(up and "tower.route_up" or "tower.route_down"))
-        else notice=fmt("tower.destination_barred",name) end
+        else
+            local barred=GreatTower.door(tower.floor,1,destination>tower.floor)
+            if barred then
+                local x,z=barred.x-ui.x,barred.z-ui.z
+                notice=fmt("tower.barred_directions",name,t("map."..Survey.bearing(x,z)),math.sqrt(x*x+z*z))
+            else notice=fmt("tower.destination_barred",name) end
+        end
     end
     if ui.mode=="walk" and #items>0 and notice==t(s and "msg.inspect_nearby" or "msg.inspect_keepsake") then notice="" end
     if ui.inspection_blocked==ui.mode then body=body.."\n"..t("tower.inspection_reach") end
@@ -640,6 +651,7 @@ function ui.init()
     ui.freight_bell=marks and marks.bell_rung
     ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
     ui.morning=nil
+    if not s then begin_morning() end
     ui.tower_destination,ui.land_destination=nil,nil
     ui.lean,ui.inspection_blocked=nil,nil
     TowerArt.build()
@@ -710,9 +722,13 @@ end
 function ui.camera()
     local s=ui.run
     ui.inspection_blocked=nil
-    GreatTowerArt.sync(s)
+    GreatTowerArt.sync(s or ui.morning)
     OverlandArt.sync(s)
     GreatTowerArt.draw_gate(s)
+    if ui.morning then
+        eng.camera.set(ui.x,1.62,ui.z,ui.pitch,ui.yaw,0,GreatTowerArt.pocket())
+        return
+    end
     local tower=GreatTower.inside(s)
     if tower or Overland.active(s) then
         local floor=Practice.floor_height(s,ui.x,ui.z)
@@ -849,7 +865,7 @@ function ui.update(dt)
             local changed,landing=FieldMagic.motion(s,step)
             if changed then ui.dirty=true end
             if landing then notify(landing) end
-            local function clear(x,z) return Stride.walk(s,ui.x,ui.z,x,z) end
+            local function clear(x,z) return Stride.walk(s or ui.morning,ui.x,ui.z,x,z) end
             if clear(ui.x+dx,ui.z) then ui.x=ui.x+dx end
             if clear(ui.x,ui.z+dz) then ui.z=ui.z+dz end
             if s then

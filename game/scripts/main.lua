@@ -3,8 +3,9 @@ function init() Interface.init() end
 function update(dt) Interface.update(dt) end
 function draw()
     if Interface.run and Interface.run.stair then return end
-    if GreatTower.inside(Interface.run) then
-        GreatTowerArt.draw(Interface.run,Interface.elapsed)
+    local room=Interface.run or Interface.morning
+    if GreatTower.inside(room) then
+        GreatTowerArt.draw(room,Interface.elapsed)
         ObservatoryArt.sky(Interface.run,Interface)
     elseif Overland.active(Interface.run) then
         OverlandArt.draw(Interface.run)

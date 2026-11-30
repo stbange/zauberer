@@ -35,7 +35,11 @@ function H.install(s,morning)
     s.tower.household=s.tower.household or {purse=24+s.world.seed%8,wages=0,trays=0}
     local b=s.life
     if not s.tower.bedfire then
-        s.tower.bedfire={fuel=b.fuel,lit=b.lit,draft=b.draft,room=b.room,shutters=false}
+        local opening=morning and morning.tower
+        if opening then s.tower.latches=opening.latches end
+        s.tower.bedfire={fuel=b.fuel,lit=b.lit,draft=b.draft,room=b.room,shutters=false,
+            flue=opening and b.flue}
+        if opening then b.flue=nil end
         s.tower.bath={cold=0,hot=0,waste=0}
         b.fuel,b.lit,b.room=0,false,1
     end

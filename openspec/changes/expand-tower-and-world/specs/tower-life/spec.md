@@ -4,6 +4,11 @@
 
 The expansion SHALL provide the eighteen interior levels and open crown in the room book. The primary bedchamber floor SHALL stand 104 m above the entrance. Each named room, stair landing, window and exterior opening SHALL share the building's surveyed geometry. Interiors SHALL have radial or annular boundaries that fit the shell.
 
+#### Scenario: Take the vow in the bedchamber
+
+- **WHEN** the mage examines a keepsake and accepts the vow that starts the Great Tower campaign
+- **THEN** the same bedchamber, camera position and heading remain in view. The door latches and any fire the mage tended carry into the campaign. The generated landscape and history become available after the choice.
+
 #### Scenario: Walk from bed to the winter road
 
 - **WHEN** a mage descends from bed to the road, visits the foundations and climbs to the open crown
