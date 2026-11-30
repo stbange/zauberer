@@ -323,6 +323,7 @@ function H.act(s,id,value)
     if not T.inside(s) then return end
     local h,b=s.tower,s.life
     if id=="tower_route" then return T.route(s,value) end
+    if id=="tower_bar" then return T.bar(s,value) end
     if id=="tower_gallery" then return T.climb_gallery(s) end
     if id=="tower_cross" then
         if T.cross(s,value) then return "tower_crossed",4 end
@@ -371,15 +372,6 @@ function H.act(s,id,value)
         end
         house.job={stage="ordered",prepare=math.max(worker.arrives,b.seconds)+45}
         return "tower_staff_ordered",12
-    elseif id=="tower_bar" then
-        for _,d in ipairs(T.doors(h.floor)) do
-            if d.id==value and (s.x-d.x)^2+(s.z-d.z)^2<=2.16^2 then
-                local key=T.door_key(d)
-                h.doors[key]=not h.doors[key]
-                h.door_revision=(h.door_revision or 0)+1
-                return h.doors[key] and "tower_barred" or "tower_unbarred",4
-            end
-        end
     elseif id=="tower_drain" and h.floor==1 then
         local kg=h.bath.waste+h.waterworks.still.waste
         if kg<.02 then return "tower_dry_outfall",0 end

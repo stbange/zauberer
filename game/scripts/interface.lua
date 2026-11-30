@@ -810,6 +810,7 @@ function ui.update(dt)
     local s=ui.run
     Overland.advance_gate(s,dt)
     if Overland.advance_doors(s,dt) then ui.dirty=true end
+    if GreatTower.advance_doors(s,dt) then ui.dirty=true end
     if s and s.pending then
         local p=s.pending
         if p.message=="tower_travel" and eng.input.pressed("back") then ui.choose(-2);return end

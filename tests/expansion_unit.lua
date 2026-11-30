@@ -136,7 +136,7 @@ do
     s.stock.binder=0;eq(Campaign.act(s,"tower_order_repair"),"empty");s.stock.binder=binder
     for lane=1,2 do
         local door=T.door(T.foot,lane,true)
-        s.x,s.z=door.x,door.z
+        s.x,s.z=door.x-door.nx*.89,door.z-door.nz*.89
         eq(Campaign.act(s,"tower_bar",door.id),"tower_barred")
     end
     eq(Campaign.act(s,"tower_order_repair"),"tower_fitter_ordered")

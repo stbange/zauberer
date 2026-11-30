@@ -15,6 +15,10 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         end
     end
     local function description(id) return function() return t("tower."..id) end end
+    local function stair_action(id,door)
+        local label=T.door_barred(ui.run,door) and "do.open_stair_door" or "do.bar_stair_door"
+        return action("tower_bar",label,id)
+    end
 
     for lane=1,2 do
         for _,up in ipairs({true,false}) do
@@ -25,16 +29,16 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
                 local i=s.tower.floor+direction
                 return fmt("tower.stair",level(i),T.floors[i][2]).."\n"..t("tower.walk_stair")
             end,function()
-                return {action("tower_bar","do.tower_bar",id),link("tower_index")}
+                local s=ui.run
+                return {stair_action(id,T.door(s.tower.floor,lane,up)),link("tower_index")}
             end)
         end
     end
     read("tower_landing",function()
         local s=ui.run
-        local f=s.tower.flight
-        local i=f.lower+(f.t>.5 and 1 or 0)
+        local _,i=T.landing(s)
         return fmt("tower.stair",level(i),T.floors[i][2]).."\n"..t("tower.walk_stair")
-    end)
+    end,function() return {stair_action("tower_landing",T.landing(ui.run))} end)
 
     read("tower_index",function()
         local s=ui.run

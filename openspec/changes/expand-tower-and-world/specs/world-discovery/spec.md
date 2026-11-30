@@ -32,6 +32,11 @@ The human realm SHALL generate traversable terrain on demand without a gameplay 
 - **THEN** each stair landing, gate and hall doorway preserves the player's position and heading across the threshold. A closed or barred door blocks passage. Choosing a floor on the map gives directions and spends no campaign time.
 - **AND** the mage can save in the parish hall, resume in place, and walk the same road back to the tower. A deliberate realm portal or teleportation working can relocate the mage.
 
+#### Scenario: Unbar a stair from its landing
+
+- **WHEN** the mage approaches a barred door from either side of a spiral stair
+- **THEN** the bar and leaf move at that landing. The player can walk through when the leaf clears the opening. The other end of the same stair keeps its own door state, which wayfinding considers.
+
 #### Scenario: Walk into an occupied ward house
 
 - **WHEN** the mage approaches a ward house from its street, opens its door and walks to its counter

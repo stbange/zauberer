@@ -5,7 +5,7 @@ Choose a keepsake and a price, then select **Accept and enter the great tower**.
 ## Your first morning
 
 1. Look toward the hearth and **Inspect** it. Add a billet before trying to light it. Any fire you tend before accepting the vow carries over.
-2. Press **M**, open **Tower floor plan** and choose **Kitchen and scullery** for directions. Walk through the stair doors. Inspect a barred door to lift its bar or take the other lane. The clock advances as you walk.
+2. Press **M**, open **Tower floor plan** and choose **Kitchen and scullery** for directions. Walk through the stair doors. Inspect a barred door from either side to lift its bar, then walk through when the leaf has swung clear. The clock advances as you walk.
 3. Start the kitchen fire, add water and oats to the pot, and let them cook. The cistern intake is 8 m below the kitchen tank. Tip the raised bucket into the tank or into your jug. The hand pump lifts tank water another 5 m into the bath header when its stopcock is open.
 4. Visit the library and read the folio and the copper plate. Their clues apply to the setup in the casting gallery. Use the word, gesture, focus and offering options in the order you discover. The clock pauses while you choose them.
 5. Go to the entrance, inspect the great gate and open it. Walk through onto the road and follow it around the tower and down into the valley. The parish hall has a door just east of the square. Borrow a condenser from the glassmaker and copy the tracing of an alchemical procedure and a ritual.
@@ -63,7 +63,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.65% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.69% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |

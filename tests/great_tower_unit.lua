@@ -60,11 +60,13 @@ for i,floor in ipairs(T.floors) do
     for _,d in ipairs(T.doors(i)) do
         assert(T.clear(s,d.x,d.z,nil,.18))
         assert(not T.cross(s,d.id))
-        s.x,s.z=d.x,d.z
+        s.x,s.z=d.x-d.nx*.88,d.z-d.nz*.88
         assert(H.act(s,"tower_bar",d.id)=="tower_barred")
+        assert(T.advance_doors(s,.5) and T.door_fraction(s,d)==0)
         GreatTowerArt.sync(s)
         assert(not T.cross(s,d.id))
         assert(H.act(s,"tower_bar",d.id)=="tower_unbarred")
+        assert(T.advance_doors(s,.5) and T.door_fraction(s,d)==1)
         assert(T.cross(s,d.id))
         assert(#T.landmarks(s)==1)
         GreatTowerArt.sync(s)
@@ -104,6 +106,7 @@ assert(H.act(s,"tower_shutters")=="shutters_open")
 assert(Campaign.act(s,"tower_ewer")=="drunk")
 assert(Campaign.act(s,"tower_route",T.bedroom)=="tower_route_closed")
 assert(Campaign.act(s,"tower_route",-5)=="tower_route_closed")
+s.tower.latches=nil -- The original checkpoint barred both ends of a lane.
 s.tower.doors[T.door_key(T.door(T.bedroom,1,false))]=true
 assert(T.route(s,T.kitchen)=="tower_travel" and s.tower.route.legs[1].lane==2)
 s.tower.route=nil

@@ -52,6 +52,27 @@ assert(not T.next_door(s,T.foot))
 s.tower.doors[T.door_key(first)],s.tower.doors[T.door_key(second)]=nil,nil
 assert(not T.next_door(s,T.bedroom))
 
+local opposite=T.door(first.lower,first.lane,true)
+s.x,s.z=first.x,first.z
+assert(T.bar(s,first.id)=="hall_occupied")
+s.x,s.z=first.x-first.nx*1.2,first.z-first.nz*1.2
+assert(T.bar(s,first.id)=="tower_barred" and T.door_barred(s,first) and not T.door_barred(s,opposite))
+assert(T.advance_doors(s,.17) and T.door_fraction(s,first)<1 and T.door_fraction(s,first)>0)
+local latch_position=T.door_fraction(s,first)
+assert(Campaign.persist(s,store));s=assert(Campaign.resume(store))
+near(T.door_fraction(s,first),latch_position)
+assert(T.advance_doors(s,.5) and T.door_fraction(s,first)==0)
+T.arrive(s,first.lower)
+s.x,s.z=opposite.x-opposite.nx*.11,opposite.z-opposite.nz*.11
+assert(move(opposite.x+opposite.nx*.12,opposite.z+opposite.nz*.12))
+for i=1,29 do assert(move(T.point(T.flight(first.lower,1),i/30))) end
+assert(move(T.point(T.flight(first.lower,1),.99)))
+assert(not move(first.x-first.nx*.09,first.z-first.nz*.09))
+assert(T.bar(s,"tower_landing")=="tower_unbarred")
+assert(T.advance_doors(s,.15) and not move(first.x-first.nx*.09,first.z-first.nz*.09))
+assert(T.advance_doors(s,.4) and move(first.x-first.nx*.09,first.z-first.nz*.09))
+assert(s.tower.floor==T.bedroom and not s.tower.flight)
+
 T.arrive(s,T.hall)
 local f=T.gallery_stair
 s.x,s.z=T.point(f,-.01)

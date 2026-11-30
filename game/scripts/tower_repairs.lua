@@ -5,8 +5,7 @@ local shift,fee=21600,7
 
 local function passage_open(s)
     for i=T.foot,T.forge-1 do
-        local doors=s.tower.doors
-        if doors[T.door_key({lower=i,lane=1})] and doors[T.door_key({lower=i,lane=2})] then return false end
+        if T.lane_barred(s,i,1) and T.lane_barred(s,i,2) then return false end
     end
     return true
 end

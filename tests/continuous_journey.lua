@@ -10,6 +10,17 @@ local function outward()
     assert(s.life.seconds==seconds and ui.x==x and ui.z==z and s.tower.floor==T.bedroom)
     assert(ui.view().notice:find(Words["floor.entrance"],1,true))
     walk(.95,2);walk(.95,0);walk(0,0)
+    local bedroom_door=T.door(T.bedroom,1,false)
+    local lower_door=T.door(T.bedroom-1,1,true)
+    walk_floor(bedroom_door.x-bedroom_door.nx*1.25,bedroom_door.z-bedroom_door.nz*1.25)
+    inspect(bedroom_door.x,bedroom_door.z,bedroom_door.id)
+    label("do.bar_stair_door")
+    assert(T.door_barred(s,bedroom_door) and not T.door_barred(s,lower_door))
+    while T.door_fraction(s,bedroom_door)>0 do tick() end
+    label("do.open_stair_door")
+    assert(T.door_fraction(s,bedroom_door)>0 and T.door_fraction(s,bedroom_door)<.3)
+    while T.door_fraction(s,bedroom_door)<.95 do tick() end
+    choose(-2)
     for floor=T.bedroom,T.foot+1,-1 do walk_flight(floor%2+1,false) end
     assert(T.height(s)==-104)
     walk_floor(0,16)

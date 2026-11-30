@@ -46,7 +46,7 @@ local tau=2*math.pi
 local run=math.rad(151)
 local lane_width=1.6
 local plans={}
-local flights,doors={},{}
+local flights,doors,endpoints={},{},{}
 local function polar(r,a) return r*math.sin(a),-r*math.cos(a) end
 T.gate={z=20,approach=17,width=3.5,height=3.76}
 T.gallery_stair={r=14.45,a=math.rad(60),run=math.rad(30),lo=13.87,hi=15.03,count=30,dy=6}
@@ -77,8 +77,10 @@ function T.visible_fire(s)
     local i=s.tower.floor
     if flight then
         local t=flight.t
-        if (t>.18 and t<.82) or s.tower.doors[T.door_key(flight)] then return end
-        i=flight.lower+(t>.5 and 1 or 0)
+        if t>.18 and t<.82 then return end
+        local door,index=T.landing(s)
+        if T.door_fraction(s,door)<.45 then return end
+        i=index
     end
     local fire=T.fire(s,i)
     if fire and fire.lit then return i end
@@ -307,12 +309,16 @@ function T.door(i,lane,up)
     local lower=up and i or i-1
     if lower<1 or lower>=#T.floors then return end
     local t=up and 0 or 1
+    local key=(lower*2+lane)*2+t
+    if endpoints[key] then return endpoints[key] end
     local f=T.flight(lower,lane)
     local x,z=T.point(f,t)
     local a=f.a+f.run*t
     local sign=up and 1 or -1
-    return {x=x,z=z,nx=sign*math.cos(a),nz=sign*math.sin(a),lower=lower,lane=lane,t=t,
+    local door={x=x,z=z,nx=sign*math.cos(a),nz=sign*math.sin(a),lower=lower,lane=lane,t=t,
         id="tower_stair_"..lane..(up and "_up" or "_down")}
+    endpoints[key]=door
+    return door
 end
 
 function T.doors(i)
@@ -326,6 +332,79 @@ function T.doors(i)
     end
     doors[i]=list
     return list
+end
+
+function T.landing(s)
+    local f=s.tower.flight
+    local lower=f.t<.5
+    local index=f.lower+(lower and 0 or 1)
+    return T.door(index,f.lane,lower),index
+end
+
+function T.door_key(d) return d.lower.."_"..d.lane end
+
+local function latch_key(d)
+    return T.door_key(d)..(d.t==0 and "_lower" or "_upper")
+end
+
+local function latch(s,d)
+    local latches=s.tower.latches
+    return latches and latches[latch_key(d)]
+end
+
+function T.door_barred(s,d)
+    local record=latch(s,d)
+    if record then return record.barred end
+    return s.tower.doors[T.door_key(d)] or false
+end
+
+function T.door_fraction(s,d)
+    local record=latch(s,d)
+    if record then return record.fraction end
+    return T.door_barred(s,d) and 0 or 1
+end
+
+function T.lane_barred(s,lower,lane)
+    if not s.tower.latches then return s.tower.doors[lower.."_"..lane] or false end
+    return T.door_barred(s,T.door(lower,lane,true)) or T.door_barred(s,T.door(lower+1,lane,false))
+end
+
+function T.bar(s,id)
+    local door
+    if s.tower.flight then
+        if id=="tower_landing" then door=T.landing(s) end
+    else
+        for _,d in ipairs(T.doors(s.tower.floor)) do
+            if d.id==id then door=d;break end
+        end
+    end
+    if not door or distance2(s.x,s.z,door.x,door.z)>2.16^2 then return "tower_route_closed",0 end
+    local closing=not T.door_barred(s,door)
+    local gap=math.abs((s.x-door.x)*door.nx+(s.z-door.z)*door.nz)
+    if closing and gap<.55 then return "hall_occupied",0 end
+    local tower=s.tower
+    local fraction=T.door_fraction(s,door)
+    tower.latches=tower.latches or {}
+    tower.latches[latch_key(door)]={barred=closing,fraction=fraction}
+    return closing and "tower_barred" or "tower_unbarred",4
+end
+
+function T.advance_doors(s,dt)
+    if not s or not s.tower or not s.tower.latches then return end
+    local changed=false
+    for _,door in pairs(s.tower.latches) do
+        local target=door.barred and 0 or 1
+        if target~=door.fraction then
+            local change=door.fraction+(door.barred and -1 or 1)*dt*2.35
+            door.fraction=math.max(0,math.min(1,change))
+            changed=true
+        end
+    end
+    return changed
+end
+
+local function passes_door(s,door)
+    return not T.door_barred(s,door) and T.door_fraction(s,door)>=.95
 end
 
 -- A door occupies the same plane in the room and stair. Test where the body
@@ -380,7 +459,7 @@ function T.walk(s,x,z,xx,zz,margin)
         local lower=flight.t<.5
         local floor=flight.lower+(lower and 0 or 1)
         local d=T.door(floor,flight.lane,lower)
-        if not tower.doors[T.door_key(d)] and threshold(x,z,xx,zz,d.x,d.z,-d.nx,-d.nz,.76-margin)
+        if passes_door(s,d) and threshold(x,z,xx,zz,d.x,d.z,-d.nx,-d.nz,.76-margin)
             and room_clear(s,floor,xx,zz,margin) then
             tower.floor,tower.flight=floor,nil
             tower.seen[floor]=true
@@ -395,7 +474,7 @@ function T.walk(s,x,z,xx,zz,margin)
     end
     for _,d in ipairs(T.doors(tower.floor)) do
         if distance2(x,z,d.x,d.z)<1.1^2 and threshold(x,z,xx,zz,d.x,d.z,d.nx,d.nz,.76-margin) then
-            if tower.doors[T.door_key(d)] or FieldMagic.height(s)>0 then return false end
+            if not passes_door(s,d) or FieldMagic.height(s)>0 then return false end
             local p=T.stair_position(T.flight(d.lower,d.lane),xx,zz,d.t,margin)
             if not p then return false end
             tower.flight={lower=d.lower,lane=d.lane,t=p}
@@ -426,8 +505,6 @@ function T.landmarks(s)
     return list
 end
 
-function T.door_key(d) return d.lower.."_"..d.lane end
-
 function T.next_door(s,destination)
     local tower=s.tower
     local f=tower.flight
@@ -439,7 +516,7 @@ function T.next_door(s,destination)
     local up=destination>tower.floor
     for lane=1,2 do
         local d=T.door(tower.floor,lane,up)
-        if d and not tower.doors[T.door_key(d)] then return d,up end
+        if d and not T.lane_barred(s,d.lower,lane) then return d,up end
     end
 end
 
@@ -448,6 +525,7 @@ function T.cross(s,id)
     local f=tower.flight
     if f then
         if id~="tower_landing" or (f.t>.035 and f.t<.965) then return false end
+        if T.door_barred(s,T.landing(s)) then return false end
         tower.floor=f.lower+(f.t>=.965 and 1 or 0)
         tower.flight=nil
         tower.seen[tower.floor]=true
@@ -456,7 +534,7 @@ function T.cross(s,id)
         for _,d in ipairs(T.doors(tower.floor)) do
             if d.id==id and distance2(s.x,s.z,d.x,d.z)<=2.16^2 then found=d;break end
         end
-        if not found or tower.doors[T.door_key(found)] then return false end
+        if not found or T.door_barred(s,found) then return false end
         tower.flight={lower=found.lower,lane=found.lane,t=found.t}
         f=tower.flight
     end
@@ -483,8 +561,8 @@ function T.route(s,destination)
     local x,z=s.x,s.z
     for i=tower.floor,destination-step,step do
         local low=math.min(i,i+step)
-        local lane=tower.doors[T.door_key({lower=low,lane=1})] and 2 or 1
-        if tower.doors[T.door_key({lower=low,lane=lane})] then return "tower_route_closed",0 end
+        local lane=T.lane_barred(s,low,1) and 2 or 1
+        if T.lane_barred(s,low,lane) then return "tower_route_closed",0 end
         local f=T.flight(low,lane)
         local start=step==1 and 0 or 1
         local ax,az=T.point(f,start)

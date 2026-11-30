@@ -6,6 +6,7 @@ local pieces,meshes={},{}
 local key,space,cube,disc,stone_tex,sun,lamplight,chandelier_light,glyph_plane
 local gallery_lamps={}
 local flames,glyphs,cages={},{},{}
+local stair_leaves={}
 local joining,viewer,working
 local gate_view
 local smoke,sparks
@@ -251,7 +252,25 @@ local function shell(index,y,height,sealed)
     end
 end
 
-local function threshold(d,y,closed)
+local function swing_stair_leaf(s,leaf)
+    local d=leaf.door
+    local fraction=T.door_fraction(s,d)
+    if fraction==leaf.fraction then return end
+    local half=.76
+    local angle=fraction*math.pi/2
+    local along=half*math.sin(angle)
+    local side=half*(1-math.cos(angle))
+    local x,z=d.x+d.nz*side-d.nx*along,d.z-d.nx*side-d.nz*along
+    local yaw=leaf.yaw-math.deg(angle)
+    eng.scene.set_pos(leaf.panel,x,leaf.y+1.13,z)
+    eng.scene.set_rot_deg(leaf.panel,0,yaw,0)
+    local turn=math.rad(yaw)
+    eng.scene.set_pos(leaf.bar,x-math.sin(turn)*.09,leaf.y+1.04+.29*fraction,z-math.cos(turn)*.09)
+    eng.scene.set_rot_deg(leaf.bar,0,yaw,fraction*71)
+    leaf.fraction=fraction
+end
+
+local function threshold(d,y,s)
     local yaw=math.deg(math.atan2(d.nx,d.nz))
     local x,z=d.x,d.z
     for _,side in ipairs({-1,1}) do
@@ -259,7 +278,12 @@ local function threshold(d,y,closed)
     end
     box("door_head",wood,x,y+2.40,z,1.96,.19,.38,yaw)
     box("door_threshold",gold,x,y+.014,z,1.52,.025,.28,yaw)
-    if closed then box("barred_door",wood,x,y+1.13,z,1.52,2.24,.12,yaw) end
+    local panel=box("stair_door",wood,x,y+1.13,z,1.50,2.24,.10,yaw)
+    local bar=box("stair_door_bar",iron,x,y+1.04,z,1.38,.091,.12,yaw)
+    local leaf={door=d,panel=panel,bar=bar,y=y,yaw=yaw}
+    local group=working and working.leaves or stair_leaves
+    group[#group+1]=leaf
+    swing_stair_leaf(s,leaf)
 end
 
 local function circle_gallery(y)
@@ -320,7 +344,7 @@ local function floor(s,index)
     for _,line in ipairs(T.partitions(s,index)) do
         plank("radial_wall",stone,line.x,line.z,line.xx,line.zz,y+height*.5,height,.25)
     end
-    for _,d in ipairs(T.doors(index)) do threshold(d,y,s.tower.doors[T.door_key(d)]) end
+    for _,d in ipairs(T.doors(index)) do threshold(d,y,s) end
     for _,node in ipairs(T.floors[index][4]) do fitting(node[4],node[2],y,node[3],index,s) end
     if index==T.kitchen then
         local _,where=TowerHouse.worker(s)
@@ -412,7 +436,7 @@ local function stairs(s,flight)
     end
     for _,end_floor in ipairs({i,i+1}) do
         local door=T.door(end_floor,lane,end_floor==i)
-        threshold(door,T.base(end_floor),s.tower.doors[T.door_key(flight)])
+        threshold(door,T.base(end_floor),s)
     end
 end
 
@@ -430,11 +454,8 @@ local function near_door(s)
     local current=s.tower
     if current.gallery or current.gallery_step then return end
     if current.flight then
-        local leg=current.flight
-        local lower=leg.t<.5
-        local endpoint=leg.lower+(lower and 0 or 1)
-        local door=T.door(endpoint,leg.lane,lower)
-        if (door.x-s.x)^2+(door.z-s.z)^2<6.4^2 and not current.doors[T.door_key(door)] then
+        local door,endpoint=T.landing(s)
+        if (door.x-s.x)^2+(door.z-s.z)^2<6.4^2 and T.door_fraction(s,door)>.15 then
             return door,endpoint
         end
         return
@@ -442,7 +463,7 @@ local function near_door(s)
     local candidate,nearest=nil,6.4^2
     for _,door in ipairs(T.doors(current.floor)) do
         local d=(door.x-s.x)^2+(door.z-s.z)^2
-        if d<nearest and not current.doors[T.door_key(door)] then
+        if d<nearest and T.door_fraction(s,door)>.15 then
             candidate,nearest=door,d
         end
     end
@@ -473,11 +494,14 @@ local function stream_join(s)
     if joining and joining.key~=wanted then release_join() end
     if not joining then
         if not viewer then open_viewer() end
-        joining={key=wanted,pieces={},cages={},index=index,thread=coroutine.create(function()
+        joining={key=wanted,pieces={},cages={},leaves={},index=index,thread=coroutine.create(function()
             if index then floor(s,index) else stairs(s,door) end
         end)}
     end
-    if joining.ready then return end
+    if joining.ready then
+        for _,leaf in ipairs(joining.leaves) do swing_stair_leaf(s,leaf) end
+        return
+    end
     working=joining
     working.quota=40
     local ok,err=coroutine.resume(working.thread)
@@ -541,7 +565,7 @@ function A.reset()
     release_join()
     if not key then return end
     for _,id in ipairs(pieces) do eng.scene.despawn(id) end
-    pieces,cages={},{}
+    pieces,cages,stair_leaves={},{},{}
     if smoke then eng.particles.set_rate(smoke,0);eng.particles.set_rate(sparks,0) end
     for _,emitter in ipairs(chimney_smoke) do eng.particles.set_rate(emitter,0) end
     key=nil
@@ -556,7 +580,6 @@ function A.sync(s)
     local lit=indoors and T.visible_fire(s)
     local place=flight and ("stair/"..flight.lower.."/"..flight.lane) or ("floor/"..index)
     local wanted=s.id.."/"..place.."/"..tostring(lit).."/"..tostring(lit and T.fire(s,lit).draft)
-        .."/"..tostring(tower.door_revision or 0)
     local fire=T.fire(s,tower.floor)
     if fire then wanted=wanted.."/"..tostring(fire.flue.open) end
     if not flight and tower.floor==T.hall then
@@ -577,6 +600,7 @@ function A.sync(s)
         wanted=wanted.."/"..tostring(tower.bedfire.shutters)
     end
     if key==wanted then
+        for _,leaf in ipairs(stair_leaves) do swing_stair_leaf(s,leaf) end
         if indoors then stream_join(s) else release_join() end
         return
     end
