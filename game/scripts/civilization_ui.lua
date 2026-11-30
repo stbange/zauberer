@@ -60,6 +60,13 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         options[#options+1]=link("history_polities")
         options[#options+1]=action("history_compare")
         if Traditions.enabled(s.world) then options[#options+1]=action("faith_compare") end
+        local strata=s.civil.outcrop
+        if strata and strata.mm then
+            if strata.reference then
+                return fmt("history.cut_match",strata.year,t("history.source."..strata.reference))
+            end
+            options[#options+1]=action("history_compare_outcrop")
+        end
     end)
     extend("land_remote",append_roll)
     extend("calorimeter",function(s,options)
@@ -138,6 +145,12 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
                 t("history.rights."..charter.rights),t("history.due."..charter.due),charter.since)
             if site=="parish" then
                 if not copyist then reading=reading.."\n"..t("history.copyist_away") end
+                local strata=HistoryRecords.outcrop(s.world)
+                if strata then
+                    local dx,dz=strata.x-place.x,strata.z-place.z
+                    reading=reading.."\n"..fmt("history.cut_directions",math.sqrt(dx^2+dz^2),
+                        t("map."..Survey.bearing(dx,dz)))
+                end
                 local source=append_tradition(s,options,"parish")
                 if source then reading=reading.."\n"..source end
             end
@@ -332,6 +345,19 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         if not courier then return title,t("msg.history_courier_arrived"),{} end
         return title,fmt("history.courier_case",C.person_name(courier.messenger,t),courier.year,
             t("history.source."..courier.source),C.site_name(ui.run.world,L.site(ui.run.world,courier.to),t)),{}
+    end
+    function m.land_outcrop()
+        local reading=ui.run.civil.outcrop
+        local body=t("history.cut_description")
+        local options={}
+        if reading and reading.mm then
+            body=body.."\n"..fmt("history.cut_measure",reading.mm,t("history.cut_layer."..reading.kind))
+        elseif reading then
+            options[1]=action("history_measure_outcrop","do.history_cut_read","upper")
+        else
+            options[1]=action("history_measure_outcrop","do.history_cut_set","base")
+        end
+        return t("loc.land_outcrop"),body,options
     end
     function m.history_beliefs()
         local s=ui.run

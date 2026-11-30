@@ -1013,6 +1013,44 @@ local drew_wagon
 for _,name in pairs(scene) do if name=="grain_cart_bed" then drew_wagon=true end end
 assert(drew_wagon)
 OverlandArt.sync(nil)
+local outcrop=assert(HistoryRecords.outcrop(s.world))
+assert(outcrop.mm>=160 and outcrop.mm<=400 and not L.water(s.world,outcrop.x,outcrop.z,true))
+L.place(s,outcrop.x,outcrop.z+3)
+eq(Campaign.act(s,"history_measure_outcrop","base"),"history_out_of_reach")
+L.place(s,outcrop.x,outcrop.z)
+assert(L.clear(s,s.x,s.z+.12,.21))
+L.place(s,outcrop.x,outcrop.z+1.3)
+assert(not L.clear(s,outcrop.x-s.land.cx*L.chunk,outcrop.z-s.land.cz*L.chunk,.21))
+inspect_menu("land_outcrop")
+local slide
+eng.scene.set_pos=function(id,_,height)
+    if scene[id]=="staff_slider" then slide=height end
+end
+for _=1,12 do OverlandArt.sync(s) end
+local raised=assert(slide)
+eq(Campaign.act(s,"history_measure_outcrop","upper"),"history_cut_need_staff")
+eq(Campaign.act(s,"history_measure_outcrop","base"),"history_cut_staff")
+inspect_menu("land_outcrop")
+for _=1,12 do OverlandArt.sync(s) end
+local zero=assert(slide)
+near(raised-zero,.16)
+eq(Campaign.act(s,"history_measure_outcrop","upper"),"history_cut_measured")
+assert(inspect_menu("land_outcrop").body:find(tostring(outcrop.mm),1,true))
+L.landmarks(s)
+for _=1,12 do OverlandArt.sync(s) end
+near(slide-zero,outcrop.mm/1000)
+eng.scene.set_pos=noop
+local drew_cut
+for _,name in pairs(scene) do if name=="deposit" then drew_cut=true end end
+assert(drew_cut)
+OverlandArt.sync(nil)
+eq(Campaign.act(s,"history_compare_outcrop"),"history_out_of_reach")
+inside(s,T.archive);s.x,s.z=-4,.47
+eq(Campaign.act(s,"history_compare_outcrop"),"history_cut_need_record")
+s.civil.proof.port_tide={year=s.world.civilization.epoch}
+eq(Campaign.act(s,"history_compare_outcrop"),"history_cut_compared")
+eq(Campaign.act(s,"history_compare_outcrop"),"history_already")
+inspect_menu("record_desk")
 s=workshop_mage
 
 inside(s,T.hall)

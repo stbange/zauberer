@@ -123,6 +123,33 @@ local function frontier_survey(s,x,z,ox,oz)
     end
 end
 
+local layer_colours={river={.36,.29,.19,1},ash={.28,.28,.26,1},tide={.70,.62,.49,1},canal={.52,.34,.25,1}}
+local function exposed_bank(s,x,z,ox,oz)
+    local w=s.world
+    local cut=HistoryRecords.outcrop(w)
+    if not cut or (cut.x-x)^2+(cut.z-z)^2>=72^2 then return end
+    local px,pz=cut.x-ox,cut.z-oz
+    local base=L.ground(w,cut.x,cut.z)+.29
+    local thickness=cut.mm/1000
+    local reading=s.civil and s.civil.outcrop
+    local zero=base+(reading and 0 or .16)
+    local floor={color={.72,.63,.49,1},tex=masonry,roughness=.93,cast_shadow=true}
+    local deposit={color=layer_colours[cut.kind],tex=masonry,roughness=.95,cast_shadow=true}
+    local cap={color={.82,.85,.88,1},tex=masonry,roughness=.97,cast_shadow=true}
+    local wood={color={.46,.36,.21,1},roughness=.89,cast_shadow=true}
+    local brass={color={.80,.63,.33,1},roughness=.61,metallic=.40,cast_shadow=true}
+    put("exposed_stone_floor",cube,floor,px,base-.145,pz,1.65,.29,.47)
+    put("deposit",cube,deposit,px,base+thickness/2,pz,1.65,thickness,.43)
+    put("soil_cap",cube,cap,px,base+thickness+.065,pz,1.65,.13,.44)
+    put("staff_foot",cube,wood,px+.59,base-.18,pz+.31,.23,.22,.23)
+    put("survey_rule",cube,wood,px+.59,zero+.235,pz+.26,.075,.60,.041)
+    for i=0,5 do
+        put("depth_mark",cube,brass,px+.60,zero+i*.1,pz+.284,i%2==0 and .06 or .038,.012,.009)
+    end
+    local mark=reading and reading.mm or 0
+    put("staff_slider",cube,brass,px+.53,zero+mark/1000,pz+.299,.16,.028,.037)
+end
+
 local function sites(s,x,z)
     local w=s.world
     local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
@@ -140,6 +167,7 @@ local function sites(s,x,z)
         if (building.x-x)^2+(building.z-z)^2<92^2 then hall(s,building) end
     end
     frontier_survey(s,x,z,ox,oz)
+    exposed_bank(s,x,z,ox,oz)
     local parcel=s.land_parcel
     if parcel and math.abs(parcel.x-x)<80 and math.abs(parcel.z-z)<80 then
         put("marked_parcel",mesh("parish-billet"),material,parcel.x-ox,L.ground(w,parcel.x,parcel.z)+.13,parcel.z-oz)
@@ -567,6 +595,8 @@ function A.sync(s)
     local separate_room=s.land.room and not s.land.physical
     local place=separate_room and (s.land.ward or s.land.room) or (cx.."/"..cz)
     local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel).."/"..tostring(day)
+    local strata=s.civil and s.civil.outcrop
+    if strata then wanted=wanted.."/"..(strata.mm or "staff") end
     local parish=L.site(s.world,"parish")
     if Millrace.enabled(s.world) and math.abs(x-parish.x)<350 and math.abs(z-parish.z)<130 then
         local _,kg=Millrace.read(s)

@@ -520,6 +520,8 @@ function C.act(s,id,value)
     local c=s.civil
     if not c then return end
     if id=="history_evidence" then return record(s,value) end
+    if id=="history_measure_outcrop" then return HistoryRecords.measure_outcrop(s,value) end
+    if id=="history_compare_outcrop" then return HistoryRecords.compare_outcrop(s) end
     if id=="history_copy_roll" then return Polities.copy(s,value) end
     if id=="faith_copy" then return Traditions.copy(s,value) end
     if id=="faith_compare" then return Traditions.compare(s) end

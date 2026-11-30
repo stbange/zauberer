@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: MIT
 HistoryRecords={}
 local R=HistoryRecords
+local L=Overland
+local exposure_world,exposure
 
 function R.install(w)
     local c=w.civilization
@@ -77,4 +79,60 @@ function R.independent(s)
             elseif origin~=root then return first,id end
         end
     end
+end
+
+function R.outcrop(w)
+    local land=w.landscape
+    if not land or (land.version or 1)<3 or not land.scar then return end
+    if exposure_world~=w then
+        local scar=land.scar
+        local z=scar.centre_z
+        local home=L.site(w,"parish")
+        local river=L.river_x(w,z)
+        local side=home.x<L.river_x(w,home.z) and -1 or 1
+        local x=river+side*math.max(14,side*(scar.centre_x-river)+11)
+        for _=1,4 do
+            if not L.on_road(w,x,z,true) then break end
+            x=x+8*side
+        end
+        exposure={x=x,z=z,kind=scar.kind,mm=160+L.hash(w.seed,776,math.floor(x),math.floor(z))%241}
+        exposure_world=w
+    end
+    return exposure
+end
+
+function R.measure_outcrop(s,step)
+    local point=R.outcrop(s.world)
+    if not point or not L.active(s) or s.land.room or FieldMagic.height(s)>0 then return "history_out_of_reach",0 end
+    local x,z=L.position(s)
+    if (x-point.x)^2+(z-point.z)^2>=2.16^2 then return "history_out_of_reach",0 end
+    local reading=s.civil.outcrop
+    if step=="base" then
+        if reading then return "history_already",0 end
+        s.civil.outcrop={x=point.x,z=point.z,base=s.life.seconds}
+        return "history_cut_staff",35
+    end
+    if step~="upper" then return "not_ready",0 end
+    if not reading then return "history_cut_need_staff",0 end
+    if reading.mm then return "history_already",0 end
+    reading.mm,reading.kind,reading.read=point.mm,point.kind,s.life.seconds
+    local note=Practice.note(s,"history_cut_measured")
+    note.tag,note.origin="observation","land_outcrop"
+    note.passages={{"history.cut_measure",point.mm,"history.cut_layer."..point.kind}}
+    return "history_cut_measured",55
+end
+
+function R.compare_outcrop(s)
+    if not GreatTower.at_station(s,"record_desk") then return "history_out_of_reach",0 end
+    local reading=s.civil.outcrop
+    if not reading or not reading.mm then return "history_cut_need_measure",0 end
+    if reading.reference then return "history_already",0 end
+    local proof=s.civil.proof
+    local source=proof.port_tide and "port_tide" or proof.province_stone and "province_stone"
+    if not source then return "history_cut_need_record",0 end
+    reading.reference,reading.year=source,proof[source].year
+    local note=Practice.note(s,"history_cut_compared")
+    note.tag,note.origin="inference","record_desk"
+    note.passages={{"history.cut_match",reading.year,"history.source."..source}}
+    return "history_cut_compared",180
 end

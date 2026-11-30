@@ -8,6 +8,8 @@ The winter overlook, distant parish roofs, high tower silhouette and roadside lo
 
 The Great Tower's masonry texture, furniture layouts, brass fittings, chalk floor and gallery are original work by the Zauberer contributors under CC BY 4.0. The masonry texture is stored as `textures/tower-masonry.png`. The floor and landscape scenes are assembled from editable Lua definitions and the loose artwork. [Great Tower guide](../../docs/great-tower.md)
 
+The exposed bank's stonework, sediment bands and adjustable survey staff use original CC BY 4.0 artwork by the Zauberer contributors. Its dimensions and sliding brass marker are assembled from editable Lua. [Bank scene source](../scripts/overland_art.lua)
+
 The Zauberer contributors made the snow-capped glassmakers’ noticeboard and its brass-stamped wax seal. The game posts the separate seal on the register when the guild records a first claimant. Both models use the original tower atlas and are licensed under CC BY 4.0.
 
 The copying house, four individual scholars, snowy footpath, travelling register, monochord and its movable ivory bridge and iron poise are original art by the Zauberer contributors under CC BY 4.0. The building can be entered through its timbered south doorway. The gallery follows the same scholar and borrowed instrument around one parish. [Copying house and monochord](../../docs/copying-house.jpg)

@@ -893,6 +893,10 @@ function L.landmarks(s)
     if site then list[#list+1]={"land_remote",site.x-cx,site.z-cz} end
     local parcel=s.land_parcel
     if parcel then list[#list+1]={"land_parcel",parcel.x-cx,parcel.z-cz} end
+    local outcrop=HistoryRecords.outcrop(w)
+    if outcrop and (outcrop.x-cx-s.x)^2+(outcrop.z-cz-s.z)^2<72^2 then
+        list[#list+1]={"land_outcrop",outcrop.x-cx,outcrop.z-cz}
+    end
     local rx,rz=Civilization.rival_pose(s)
     if rx then list[#list+1]={"land_rival",rx,rz} end
     local wx,wz=Civilization.wagon_pose(s)
@@ -1165,6 +1169,17 @@ function L.clear(s,x,z,margin,airborne)
     end
     if not airborne and L.wet(s,wx,wz) and not FieldMagic.crosses_water(s)
         and not Ford.supports(s,wx,wz,margin) and not Ford.wadable(s,wz) then return false end
+    local cut=HistoryRecords.outcrop(s.world)
+    if not airborne and cut then
+        local width,depth=.825+margin,.24+margin
+        local penetration=math.min(width-math.abs(wx-cut.x),depth-math.abs(wz-cut.z))
+        if penetration>0 then
+            -- A mage saved before this section was exposed can step clear.
+            local px,pz=L.position(s)
+            local current=math.min(width-math.abs(px-cut.x),depth-math.abs(pz-cut.z))
+            if penetration>=current then return false end
+        end
+    end
     if s.field.walkable then
         local route=Trail.frontier(s.world,s.field.axis)
         local g=route.gate

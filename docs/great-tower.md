@@ -45,6 +45,8 @@ The evidence journal shows the calendar, original record and date of the survivi
 
 If the copyist is unavailable, the parish points you to the quay tide board and the provincial boundary stone. Visit both offices and bring their dates to the calorimeter. Their independent records can fulfil the research vow.
 
+The parish also gives a bearing and distance to an exposed bank. Set the survey staff's zero against the buried stone floor, then mark the top of the sediment. The measurement establishes that the floor is older than the deposit. Bring the observation and a dated quay or provincial record back to the archive to relate the layers to the recorded upheaval.
+
 Copy the compact at the quay or provincial court to follow the claims of the kingdom, coastal empire and market league. The counterpart identifies the imperial seat and adds it to **Surveyed roads**. Travel there to copy its succession roll. The royal court and market guild keep their own rolls. In **Crowns and charters**, the journal records the copies, their ancestry and the result of any later assize.
 
 Open the **Grain ledger** at a settlement counter to see loads, arrivals and debts. At the royal court you can contract a provincial shipment on credit. The same wagon number appears in both ledgers, and you can read its tally board on the surveyed road. Pay at the royal court to close the outstanding balance at both ends.
@@ -93,7 +95,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.23% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.28% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -113,7 +115,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Grain ledgers | Both hosts dispatched 240 kg for 87 silver, inspected the wagon on the road, and read the same outstanding amount at the two courts. After restarting and paying at the royal court, the provincial book showed the paid receipt and a zero balance. |
 | Court messenger | Both hosts paid 18 silver at the market, restarted beside the same messenger on the road and read one signed receipt at the royal court. The trial measured 5 h 37 min 26 s, including the approach to the court door. Both hosts also reopened a dispatch made in an earlier package and preserved its source, dispatch time and due time. |
 | Creation accounts | Both hosts opened the parish and chapel doors, copied the three human texts and dated the same split at the tower record desk after restarting. The rule journeys also copied the human deposition in Order through its prepared portal. |
-| Research with an absent copyist | Both hosts found the two leads in the parish, obtained the dated evidence at the quay and provincial court, and completed the research vow at the calorimeter after restarting. The two copies kept their own calendars and source records. |
+| Research with an absent copyist | Both hosts walked from the square to the exposed bank, set the staff and resumed before reading a 264 mm deposit. They related it to the quay record at the archive. The quay and provincial copies kept their own calendars and source records, and both hosts fulfilled the research vow at the calorimeter. |
 | Seasonal water | Units compare daily storage, losses and flow across adjacent basins. Native and packaged WASM crossed the date boundary on a low bank, restarted in the water at the same position and swam ashore. |
 | Bailiff's pact | Both hosts drew the same seeded ring and invoked the bailiff at a barred stair. The return stayed pending across a restart on the sill and closed the same latch when the mage stepped clear. Units also check an automatic return at expiry. |
 | Porter's Return Bell | Both hosts tagged a real 120 g breakfast tray, restarted at the stopped cage and released it. The chime and receipt appeared when that tray reached the shelf. Units cover expiry, repeat processing and a different parcel. |

@@ -40,22 +40,51 @@ local function exercise()
         local home=L.site(s.world,"parish")
         inspect(home.x-s.land.cx*L.chunk,home.z-s.land.cz*L.chunk,"land_parish")
         assert(ui.view().body:find(Words["history.copyist_away"],1,true))
+        assert(ui.view().body:find("graduated staff",1,true))
         for _,choice in ipairs(ui.view().options) do assert(choice~=Words["do.history_copy"]) end
         label("loc.history_evidence")
         for _,name in ipairs({"port_tide","province_stone"}) do
             assert(ui.view().body:find(Words["history.source."..name],1,true))
+        end
+    elseif recovery_phase=="walk_bank" then
+        local point=assert(HistoryRecords.outcrop(s.world))
+        walk_overland(point.x,point.z+4)
+    elseif recovery_phase=="base" or recovery_phase=="read" then
+        local point=assert(HistoryRecords.outcrop(s.world))
+        if recovery_phase=="base" then walk_overland(point.x,point.z+1.3) end
+        inspect(point.x-s.land.cx*L.chunk,point.z-s.land.cz*L.chunk,"land_outcrop")
+        if recovery_phase=="base" then
+            label("do.history_cut_set")
+            assert(not s.civil.outcrop.mm and s.civil.outcrop.x==point.x)
+        else
+            label("do.history_cut_read")
+            assert(s.civil.outcrop.mm==point.mm and s.civil.outcrop.read>=s.civil.outcrop.base)
+            assert(ui.view().body:find(tostring(point.mm).." mm",1,true))
         end
     elseif recovery_phase=="approach_quay" then arrive(s,"port","quay")
     elseif recovery_phase=="quay" then copy(s,"port","quay","do.history_tide")
     elseif recovery_phase=="approach_stone" then
         assert(proof.port_tide);arrive(s,"province","court")
     elseif recovery_phase=="stone" then copy(s,"province","court","do.history_stone")
-    elseif recovery_phase=="approach_tower" then
+    elseif recovery_phase=="approach_archive" or recovery_phase=="approach_tower" then
         assert(proof.port_tide and proof.province_stone)
         s.outside=false
-        T.arrive(s,T.measures)
-        s.x,s.z=2.62,2;ui.x,ui.z=s.x,s.z
+        if recovery_phase=="approach_archive" then
+            T.arrive(s,T.archive)
+            s.x,s.z=-4,.47
+        else
+            T.arrive(s,T.measures)
+            s.x,s.z=2.62,2
+        end
+        ui.x,ui.z=s.x,s.z
         assert(Campaign.persist(s,eng.save))
+    elseif recovery_phase=="archive" then
+        inspect(-4,2,"record_desk")
+        label("do.history_compare_outcrop")
+        local measured=s.civil.outcrop
+        assert(measured.reference=="port_tide" and measured.year==proof.port_tide.year)
+        local comment=s.notes[#s.notes]
+        assert(comment.tag=="inference" and comment.origin=="record_desk")
     else
         inspect(4,2,"calorimeter");label("do.history_compare")
         local result=s.civil.reproduction
@@ -64,7 +93,7 @@ local function exercise()
         label("do.fulfil");assert(s.field.won and ui.mode=="victory")
         label("do.continue");assert(ui.mode=="walk" and T.inside(s))
         assert(eng.save.write("recovery_witness",Codec.json({year=result.year,port=proof.port_tide.root,
-            province=proof.province_stone.root,vow=s.civil.vow_complete.vow})))
+            province=proof.province_stone.root,vow=s.civil.vow_complete.vow,layer=s.civil.outcrop.mm})))
     end
     assert(ui.flush())
 end
