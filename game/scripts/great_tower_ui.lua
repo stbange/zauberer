@@ -91,9 +91,9 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         end
         return routes
     end,function()
-        local function destination(label,id)
-            return button(t(label),function()
-                ui.land_destination={label=label,id=id}
+        local function destination(label,id,name)
+            return button(name or t(label),function()
+                ui.land_destination={label=label,id=id,name=name,survey=Overland.select_road(ui.run,id)}
                 ui.notice=""
                 menu("walk")
             end)
@@ -102,8 +102,11 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         for _,site in ipairs(ui.run.world.landscape.places) do
             options[#options+1]=destination("loc.land_"..site.id,site.id)
         end
-        local distant=Overland.remote(ui.run)
-        if distant then options[#options+1]=destination("loc.land_remote",distant.id) end
+        for _,place in ipairs(Overland.district_destinations(ui.run)) do
+            local site=place.site
+            local name=fmt("land.district_destination",t("history.place."..site.name),site.dx,site.dz)
+            options[#options+1]=destination("loc.land_remote",site.id,name)
+        end
         options[#options+1]=link("routes")
         if ui.land_destination then
             options[#options+1]=button(t("do.clear_destination"),function()

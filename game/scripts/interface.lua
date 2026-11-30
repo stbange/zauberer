@@ -611,11 +611,13 @@ function ui.view()
         local goal=ui.land_destination
         local x,z,metres
         if goal.frontier then x,z,metres=Trail.direction(s,goal.frontier,goal.scout,goal.homeward)
+        elseif goal.survey then x,z,metres=Overland.road_direction(s,goal.survey)
         else x,z,metres=Overland.direction(s,goal.id) end
-        if metres==0 then notice=fmt("tower.at_destination",t(goal.label))
+        local name=goal.name or t(goal.label)
+        if metres==0 then notice=fmt("tower.at_destination",name)
         elseif x then
             local cx,cz=Overland.position(s)
-            notice=fmt("land.road_direction",t(goal.label),t("map."..Survey.bearing(x-cx,z-cz)),metres/1000)
+            notice=fmt("land.road_direction",name,t("map."..Survey.bearing(x-cx,z-cz)),metres/1000)
         end
     elseif ui.mode=="walk" and ui.tower_destination and GreatTower.inside(s)
         and (notice=="" or notice==t("msg.inspect_nearby")) then

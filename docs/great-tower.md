@@ -27,6 +27,8 @@ Stand close to the stillhouse receiver, proof gauge or clockroom eyepiece to rea
 
 Open **Surveyed roads** in the survey map and select a destination for directions and remaining distance. The parish, market, capital, port and province are linked by generated roads. The same road lengths determine travel for you, grain wagons and court couriers. Follow a settlement's ward roads to its granary, quayside, court, guild or chapel. You can petition for grain at the granary when the town has fewer than two days' supply. The next morning its clerk tallies stock and silver before sending a wagon. Local time, season and elevation affect conditions away from the home basin. Farther from home, the map shows a regional water survey. The survey and the journal retain the world coordinates of parcels and witnesses as you travel.
 
+Farther out, **Surveyed roads** lists nearby generated towns by name and district. Their branch roads run from the main road grid to the square. The map traces the selected route through each junction. You can choose the tower gate again from a district road to get directions home.
+
 Find the public hall east of the square or follow a ward road to the house that faces the square. Inspect the door, open it and walk to the counter. You can step outside while the door is still open or close it after clearing the sill. A checkpoint keeps both your position and the state of the door.
 
 Choose a frontier in **Surveyed roads** and follow the trail out of the parish. The halfway cairn has a staff for sighting the sun and predicting its position on arrival. The approach, record stone and gate stand in the same landscape. You cross into the realm through its prepared magical gate and return to the same point on the trail, even after saving inside the realm.
@@ -67,7 +69,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.63% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.56% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -79,6 +81,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | The vow | The native and packaged WASM traversal starts with the tower's bedchamber before seed generation. Accepting the vow preserves the view, furniture layout and closed bedroom doors. |
 | Frontier travel | The Mundane journey chooses directions, walks to the cairn and gate, crosses on the gate's terms and reloads on the far side. Returning restores the mage's human-world position and heading. |
 | Hell's circles | Native and packaged WASM rescue journeys descend and climb all three flights. A stair checkpoint test verifies the same tread and heading, and an older Hell checkpoint restores to its original circle. |
+| District roads | Native and packaged WASM walked a route of 4.35 km from one generated district to another. The mage saved across the 65,536 m region boundary, resumed in place and walked into the destination hall. Road units also sample continuous routes in negative coordinates. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

@@ -28,6 +28,14 @@ def run(game, web, seed):
             fixture.write_text(f'frontier_phase="{leg}"\n' + source, encoding="utf-8")
             run_script(game, web, 493, fixture, profile, frames)
         print("Mundane frontier reached on foot, with a survey stop, a realm crossing and an exact return.", flush=True)
+    with TemporaryDirectory(prefix="zauberer-district-walk-") as directory:
+        profile = Path(directory)
+        source = field_fixture("district_journey.lua")
+        for leg, frames in (("setup", "8"), ("out", "145000"), ("recover", "145000")):
+            fixture = profile / f"district_walk_{leg}.lua"
+            fixture.write_text(f'district_phase="{leg}"\n' + source, encoding="utf-8")
+            run_script(game, web, 52, fixture, profile, frames)
+        print("Walked 4.35 km between districts, restarted across the region boundary and entered the hall.", flush=True)
 
 
 if __name__ == "__main__":

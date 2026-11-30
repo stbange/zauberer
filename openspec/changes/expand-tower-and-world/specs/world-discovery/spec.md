@@ -59,6 +59,12 @@ The geography SHALL support multiple climates, ecotones, settlement forms and vi
 - **THEN** an attuned lantern can unlock the grate by spending a measured charge once. The mage must walk down the visible stairs to reach the next circle.
 - **AND** the same stairs can be climbed back, and restarting during either journey preserves the mage's tread and facing. The outer threshold remains a magical crossing.
 
+#### Scenario: Follow the road between generated districts
+
+- **WHEN** the mage selects a neighbouring district in the survey map and follows the road
+- **THEN** the same road reaches the square and connects to roads beyond the region boundary. The path and remaining distance update as the mage walks, and selecting the destination spends no time.
+- **AND** after restarting across the boundary, the mage resumes at the saved position and can continue to the district's public hall on foot.
+
 #### Scenario: A ford, a city and an endpoint
 
 - **WHEN** the mage leaves the parish, travels through a different biome to a city and follows documented conditions to a realm threshold

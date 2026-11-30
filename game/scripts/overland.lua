@@ -285,7 +285,7 @@ local function rivers(w,rx,rz)
     return lines,lake
 end
 
-function L.on_road(w,x,z)
+function L.on_road(w,x,z,without_spurs)
     for _,road in ipairs(network(w).paths) do
         for i=1,#road-1 do
             local a,b=road[i],road[i+1]
@@ -293,29 +293,28 @@ function L.on_road(w,x,z)
                 and z>math.min(a[2],b[2])-6 and z<math.max(a[2],b[2])+6 and segment(x,z,a,b)<33 then return true end
         end
     end
-    local step=L.district
-    if x*x+z*z>5200^2 then
-        local tilt=(L.hash(w.seed,752,0,0)%113)-56
-        local dx=((x-z*.035+tilt+step/2)%step)-step/2
-        local dz=((z+x*.04-tilt+step/2)%step)-step/2
-        return math.abs(dx)<4.5 or math.abs(dz)<4.5
+    if DistrictRoad.on_trunk(w,x,z) then return true end
+    if not without_spurs and x*x+z*z>(12000-L.district-8)^2 then
+        for _,site in ipairs(L.near_sites(w,x,z)) do
+            if site.road and math.abs(x-site.x)<5.75 and z>site.road[2]-5.75 and z<site.z+5.75 then return true end
+        end
     end
     return false
 end
 
-function L.water(w,x,z)
-    if math.abs(z)<9800 and math.abs(x-L.river_x(w,z))<9 then return not L.on_road(w,x,z) end
+function L.water(w,x,z,without_spurs)
+    if math.abs(z)<9800 and math.abs(x-L.river_x(w,z))<9 then return not L.on_road(w,x,z,without_spurs) end
     if x*x+z*z>15000^2 then
         local lines,lake=rivers(w,math.floor(x/L.region),math.floor(z/L.region))
         for _,line in ipairs(lines) do
-            if segment(x,z,line[1],line[2])<line[3] then return not L.on_road(w,x,z) end
+            if segment(x,z,line[1],line[2])<line[3] then return not L.on_road(w,x,z,without_spurs) end
         end
-        if lake and (x-lake[1])^2+(z-lake[2])^2<lake[3]^2 then return not L.on_road(w,x,z) end
+        if lake and (x-lake[1])^2+(z-lake[2])^2<lake[3]^2 then return not L.on_road(w,x,z,without_spurs) end
     end
     -- The engine's coordinate origin is the bedroom. Sea level is ten
     -- metres below the gate, and an existing road can form a causeway.
     local sea=-Parish.tower_height-10
-    return L.biome(w,x,z)=="coast" and L.ground(w,x,z)<sea and not L.on_road(w,x,z)
+    return L.biome(w,x,z)=="coast" and L.ground(w,x,z)<sea and not L.on_road(w,x,z,without_spurs)
 end
 
 function L.connect_gate_road(w)
@@ -407,6 +406,8 @@ function L.plot(w,site,i)
         if math.abs(x-hall_x)<7 and math.abs(z-hall_z)<9 then
             x=hall_x+7
         end
+    elseif site.road then
+        x,z=DistrictRoad.clear_plot(w,x,z)
     end
     return {id=site.id.."_"..i,x=x,z=z,angle=h%60-30,scale=.88+(h%23)*.012}
 end
@@ -434,7 +435,8 @@ function L.district_at(w,dx,dz)
     local seed=L.hash(w.seed,737,dx,dz)
     local x=dx*L.district+L.district/2+seed%531-265
     local z=dz*L.district+L.district/2+math.floor(seed/531)%563-281
-    if x*x+z*z<12000^2 or seed%5==0 or L.water(w,x,z) then return end
+    -- Select the same settlement even after its approach becomes a causeway.
+    if x*x+z*z<12000^2 or seed%5==0 or L.water(w,x,z,true) then return end
     for _,place in ipairs(w.landscape.places) do
         if (place.x-x)^2+(place.z-z)^2<1800^2 then return end
     end
@@ -442,14 +444,18 @@ function L.district_at(w,dx,dz)
     local rank=1+seed%4
     local terrain=L.biome(w,x,z)
     local style=terrain=="coast" and "port" or terrain=="salt" and "market" or kinds[rank]
-    return {id="district_"..dx.."_"..dz,x=x,z=z,name=1+seed%12,style=style,
+    local site={id="district_"..dx.."_"..dz,x=x,z=z,name=1+seed%12,style=style,dx=dx,dz=dz,
         households=17+rank*21+seed%19,region=L.region_at(w,math.floor(x/L.region),math.floor(z/L.region))}
+    site.road=DistrictRoad.spur(w,site)
+    return site
 end
 
-local nearby={}
+local near_world,nearby,near_count=nil,{},0
 function L.near_sites(w,x,z)
     local ix,iz=math.floor(x/L.district),math.floor(z/L.district)
-    if nearby.world==w and nearby.x==ix and nearby.z==iz then return nearby.sites end
+    local key=ix.."/"..iz
+    if near_world==w and nearby[key] then return nearby[key] end
+    if near_world~=w or near_count==16 then near_world,nearby,near_count=w,{},0 end
     local sites={unpack(w.landscape.places)}
     for dx=ix-1,ix+1 do
         for dz=iz-1,iz+1 do
@@ -457,7 +463,8 @@ function L.near_sites(w,x,z)
             if site then sites[#sites+1]=site end
         end
     end
-    nearby={world=w,x=ix,z=iz,sites=sites}
+    nearby[key]=sites
+    near_count=near_count+1
     return sites
 end
 
@@ -888,6 +895,158 @@ function L.remote(s)
         end
     end
     return nearest
+end
+
+function L.district_destinations(s)
+    local x,z=L.position(s)
+    local places={}
+    for _,site in ipairs(L.near_sites(s.world,x,z)) do
+        if site.road then places[#places+1]={site=site,distance=(x-site.x)^2+(z-site.z)^2} end
+    end
+    table.sort(places,function(a,b)
+        if a.distance==b.distance then return a.site.id<b.site.id end
+        return a.distance<b.distance
+    end)
+    return places
+end
+
+local function push_point(points,p)
+    local last=points[#points]
+    if not last or (last[1]-p[1])^2+(last[2]-p[2])^2>.0001 then points[#points+1]=p end
+end
+
+local function append_leg(points,leg,forward,finish)
+    local count=#leg.points
+    for i=1,finish or count do push_point(points,leg.points[forward and i or count+1-i]) end
+end
+
+local function node_path(w,survey,from,to)
+    local site=L.site(w,from)
+    local path={site and {site.x,site.z} or w.landscape.road[1]}
+    while from~=to do
+        local current=survey.distances[from][to]
+        for _,leg in ipairs(survey.legs) do
+            local other=leg.a==from and leg.b or leg.b==from and leg.a
+            if other and math.abs(current-leg.length-survey.distances[other][to])<.0001 then
+                append_leg(path,leg,leg.a==from)
+                from=other
+                break
+            end
+        end
+    end
+    return path
+end
+
+local function named_access(w,id)
+    local survey=network(w)
+    survey.access=survey.access or {}
+    if survey.access[id] then return survey.access[id] end
+    local entries={}
+    for _,leg in ipairs(survey.legs) do
+        local from_a,from_b=survey.distances[id][leg.a],survey.distances[id][leg.b]
+        local covered=0
+        for i=1,#leg.points-1 do
+            local a,b=leg.points[i],leg.points[i+1]
+            local width=math.sqrt((a[1]-b[1])^2+(a[2]-b[2])^2)
+            for _,hit in ipairs(DistrictRoad.junctions(w,a,b)) do
+                local left=covered+width*hit.t
+                local along_a=from_a+left
+                local along_b=from_b+leg.length-left
+                local forward=along_a<=along_b
+                local path=node_path(w,survey,id,forward and leg.a or leg.b)
+                append_leg(path,leg,forward,forward and i or #leg.points-i)
+                push_point(path,hit.p)
+                entries[#entries+1]={entry=hit.p,path=path,length=math.min(along_a,along_b)}
+            end
+            covered=covered+width
+        end
+    end
+    survey.access[id]=entries
+    return entries
+end
+
+local function district_access(w,x,z)
+    local entries={}
+    for _,site in ipairs(L.near_sites(w,x,z)) do
+        if site.road and math.abs(x-site.x)<12 and z>=site.road[2]-1 and z<site.z+9 then
+            local near={site.x,clamp(z,site.road[2],site.z)}
+            local path={{x,z}};push_point(path,near);push_point(path,site.road)
+            local off=math.sqrt((x-near[1])^2+(z-near[2])^2)
+            entries[#entries+1]={entry=site.road,path=path,length=off+near[2]-site.road[2]}
+        end
+    end
+    local off_spur=#entries==0
+    for _,entry in ipairs(DistrictRoad.approaches(w,x,z)) do
+        local off=math.sqrt((entry[1]-x)^2+(entry[2]-z)^2)
+        if off<=12 or off_spur then
+            entries[#entries+1]={entry=entry,path={{x,z},entry},length=off,penalty=off*2}
+        end
+    end
+    return entries
+end
+
+function L.select_road(s,destination)
+    local w=s.world
+    local goal=L.site(w,destination)
+    if s.land.room or (not goal and destination~="gate") then return end
+    local x,z=L.position(s)
+    local named,away="gate",math.sqrt(x*x+(z-gate_z)^2)
+    for _,site in ipairs(w.landscape.places) do
+        local distance=math.sqrt((x-site.x)^2+(z-site.z)^2)
+        if distance<away then named,away=site.id,distance end
+    end
+    local distant=goal and goal.road
+    if distant and math.abs(goal.x-x)<12 and z>=distant[2] and z<goal.z+9 then
+        local path={{x,z}}
+        push_point(path,{goal.x,z});push_point(path,{goal.x,goal.z})
+        return path
+    end
+    if not distant and (away<250 or x*x+z*z<11000^2) then return end
+    local starts=district_access(w,x,z)
+    local near_lane=false
+    for _,a in ipairs(starts) do
+        if not a.penalty or a.length<=12 then near_lane=true;break end
+    end
+    if not distant and not near_lane then return end
+    local joining=#starts==0 or (away<=18 and not near_lane)
+    if joining then starts=named_access(w,named) end
+    local ends=distant and {{entry=distant,path={{goal.x,goal.z},distant},length=goal.z-distant[2]}}
+        or named_access(w,destination)
+    local best,score
+    for _,a in ipairs(starts) do
+        for _,b in ipairs(ends) do
+            local middle,length=DistrictRoad.between(w,a.entry,b.entry)
+            if middle and (not score or a.length+b.length+length+(a.penalty or 0)<score) then
+                best,score={a=a,b=b,middle=middle},a.length+b.length+length+(a.penalty or 0)
+            end
+        end
+    end
+    if not best then return end
+    local path={{x,z}}
+    for _,p in ipairs(best.a.path) do push_point(path,p) end
+    for _,p in ipairs(best.middle) do push_point(path,p) end
+    for i=#best.b.path,1,-1 do push_point(path,best.b.path[i]) end
+    return path
+end
+
+function L.road_direction(s,path)
+    local x,z=L.position(s)
+    local goal=path[#path]
+    if (goal[1]-x)^2+(goal[2]-z)^2<9 then return goal[1],goal[2],0 end
+    local length,dist,tx,tz=0
+    local best=math.huge
+    for i=#path,2,-1 do
+        local a,b=path[i-1],path[i]
+        local off,px,pz=segment(x,z,a,b)
+        local left=(x-b[1])^2+(z-b[2])^2
+        if off<best and (off>16 or left>4) then
+            best=off
+            dist=length+math.sqrt((px-b[1])^2+(pz-b[2])^2)+math.sqrt(off)
+            if off>16 then tx,tz=px,pz else tx,tz=b[1],b[2] end
+        end
+        length=length+math.sqrt((a[1]-b[1])^2+(a[2]-b[2])^2)
+    end
+    return tx or goal[1],tz or goal[2],dist or length
 end
 
 function L.parcel(s,drop)

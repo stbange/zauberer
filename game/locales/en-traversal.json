@@ -36,6 +36,7 @@
   "tower.route_down": "down",
   "do.clear_destination": "Clear directions",
   "land.road_direction": "Toward %s, follow the route %s. About %.2f km to go.",
+  "land.district_destination": "%s · District %d, %d",
   "loc.frontier_cairn": "Halfway survey cairn",
   "open.frontier_cairn": "Read the survey cairn",
   "frontier.walk_home": "Follow the trail back to the parish or choose a surveyed road from the map.",

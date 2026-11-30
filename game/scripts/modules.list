@@ -1,6 +1,7 @@
 scripts/codec.lua
 scripts/world.lua
 scripts/parish.lua
+scripts/district_road.lua
 scripts/overland.lua
 scripts/wards.lua
 scripts/history_records.lua
