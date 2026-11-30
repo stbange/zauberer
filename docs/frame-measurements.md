@@ -57,6 +57,8 @@ A subsequent macOS portrait run lost the surface during two openings, 139 ms and
 
 The recovery suite starts each independent fixture in its own browser process. Its history test still changes save ownership between two open tabs, uses the browser’s Back command and recovers from graphics loss inside that same process.
 
+The terrain suite also starts a fresh browser for each independent scenario. The interrupted-download cases keep the reload and retry in the same browser so the checkpoint and any pending request carry through the test.
+
 ## The high tower and parish bridge
 
 With the higher tower and the extended parish road, the bridge had the most draw batches of the exterior views sampled. At the same 640 × 400 raster, the tower had 18 batches and 15 visible mesh items, the bridge 36 and 70, the parish centre 29 and 60, and the bank 19 and 56. Visibility comes from the engine's accepted level-of-detail counters. The engine counts objects in other pockets separately during its opaque and translucent passes.

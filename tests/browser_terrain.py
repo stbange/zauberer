@@ -207,19 +207,25 @@ async def run(dist, sites, out, browser_name, headed):
                     args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"])
             elif browser_name=="firefox":
                 options["firefox_user_prefs"]={"webgl.force-enabled":True}
-            browser=await getattr(api,browser_name).launch(**options)
+            kind=getattr(api,browser_name)
+
+            async def run_case(test,*args):
+                # Keep reloads in the same browser within a case. Independent cases start with a fresh GPU process.
+                browser=await kind.launch(**options)
+                try:
+                    return browser.version,await test(browser,dist,*args)
+                finally:
+                    await browser.close()
+
             trials=["retry","reload"]
             if browser_name=="chromium":trials.append("controller")
-            try:
-                eager,_=await road(browser,dist,bank,"eager")
-                for trial in trials:
-                    actual,requested=await road(browser,dist,bank,trial)
-                    assert eager==actual,(trial,eager,actual)
-                lower=await rescued(browser,dist,root / "lower","hell-circle-3.glb",False)
-                home=await rescued(browser,dist,root / "home",None,True)
-            finally:
-                await browser.close()
-    result={"browser":browser_name,"version":browser.version,"trials":trials,"loose_bytes":total,"deferred_bytes":deferred,"opening_bytes":total-deferred,
+            version,(eager,_)=await run_case(road,bank,"eager")
+            for trial in trials:
+                _,(actual,requested)=await run_case(road,bank,trial)
+                assert eager==actual,(trial,eager,actual)
+            _,lower=await run_case(rescued,root / "lower","hell-circle-3.glb",False)
+            _,home=await run_case(rescued,root / "home",None,True)
+    result={"browser":browser_name,"version":version,"trials":trials,"loose_bytes":total,"deferred_bytes":deferred,"opening_bytes":total-deferred,
             "deferred_meshes":len(manifest["realm_models"]),"frontier_requests":requested,
             "deepest_requests":sorted(lower),"home_requests":home,"arrival":actual}
     if out:
