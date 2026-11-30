@@ -46,10 +46,10 @@ function L.sky(w,x,z)
     return lat,(x/1666000)%24
 end
 
-function L.sky_world(s)
+function L.sky_world(s,x,z)
     local w=s.world
     if not L.active(s) then return w end
-    local x,z=L.position(s)
+    if not x then x,z=L.position(s) end
     local latitude,hours=L.sky(w,x,z)
     return {orbit={latitude=latitude,epoch=w.orbit.epoch,moon_day=w.orbit.moon_day,offset_hours=hours},
         elevation=(w.elevation or 0)+L.ground(w,x,z)+Parish.tower_height}
@@ -118,7 +118,7 @@ local road_pairs={{"parish","market"},{"parish","capital"},{"market","port"},
     {"port","province"},{"capital","port"},{"market","province"}}
 
 local function network(w)
-    if roads and roads.world==w then return roads end
+    if roads and roads.world==w and roads.sites==w.sites then return roads end
     local nodes,paths,distances,legs={"gate"},{},{},{}
     for _,site in ipairs(w.landscape.places) do nodes[#nodes+1]=site.id end
     for _,id in ipairs(nodes) do distances[id]={[id]=0} end
@@ -133,6 +133,9 @@ local function network(w)
         legs[#legs+1]={a=a,b=b,points=waypoints,length=metres}
     end
     link("gate","parish",w.landscape.road)
+    if w.sites then
+        for _,route in ipairs(Trail.frontiers(w)) do paths[#paths+1]=route.points end
+    end
     for i,pair in ipairs(road_pairs) do
         local a,b=L.site(w,pair[1]),L.site(w,pair[2])
         local dx,dz=b.x-a.x,b.z-a.z
@@ -155,7 +158,7 @@ local function network(w)
             end
         end
     end
-    roads={world=w,paths=paths,distances=distances,legs=legs}
+    roads={world=w,sites=w.sites,paths=paths,distances=distances,legs=legs}
     return roads
 end
 
@@ -357,6 +360,18 @@ function L.init(w)
     L.connect_gate_road(w)
 end
 
+local function reserve_road(x,z,a,b)
+    local distance,px,pz=segment(x,z,a,b)
+    if distance>=36 then return x,z end
+    if distance<.000001 then
+        local dx,dz=b[1]-a[1],b[2]-a[2]
+        local scale=6/math.sqrt(dx*dx+dz*dz)
+        return px+dz*scale,pz-dx*scale
+    end
+    local scale=6/math.sqrt(distance)
+    return px+(x-px)*scale,pz+(z-pz)*scale
+end
+
 function L.plot(w,site,i)
     local h=L.hash(w.seed,722,site.name,i)
     local spread=(h%401)/100-2
@@ -383,16 +398,10 @@ function L.plot(w,site,i)
         -- A survey road reserves a clear lane before any house footprint is placed.
         local road=w.landscape.road
         local a,b=road[#road-1],road[#road]
-        local distance,px,pz=segment(x,z,a,b)
-        if distance<6^2 then
-            if distance<.000001 then
-                local dx,dz=b[1]-a[1],b[2]-a[2]
-                local scale=6/math.sqrt(dx*dx+dz*dz)
-                x,z=px+dz*scale,pz-dx*scale
-            else
-                local scale=6/math.sqrt(distance)
-                x,z=px+(x-px)*scale,pz+(z-pz)*scale
-            end
+        x,z=reserve_road(x,z,a,b)
+        if w.sites then
+            local path=Trail.frontiers(w)[1].points
+            x,z=reserve_road(x,z,path[1],path[2])
         end
         local hall_x,hall_z=site.x+10,site.z
         if math.abs(x-hall_x)<7 and math.abs(z-hall_z)<9 then
@@ -457,7 +466,7 @@ function L.position(s,x,z)
 end
 
 function L.active(s)
-    return s and s.land and s.outside and s.field.kind=="valley"
+    return s and s.land and s.outside and (s.field.kind=="valley" or s.field.kind=="frontier" and s.field.walkable)
 end
 
 function L.place(s,x,z)
@@ -560,6 +569,7 @@ function L.finish(s)
     if s.life.dead then return end
     L.place(s,trip.x,trip.z)
     s.yaw,s.pitch=0,-3
+    Atlas.walk_frontier(s)
     s.land_receipt={metres=math.floor(trip.metres+.5),seconds=trip.seconds,surveyed=trip.surveyed or false}
 end
 
@@ -821,6 +831,14 @@ function L.landmarks(s)
     if parcel then list[#list+1]={"land_parcel",parcel.x-cx,parcel.z-cz} end
     local rx,rz=Civilization.rival_pose(s)
     if rx then list[#list+1]={"land_rival",rx,rz} end
+    local station=Trail.near(s,"station",165)
+    if station then list[#list+1]={"frontier_cairn",station.station[1]-cx,station.station[2]-cz} end
+    if s.field.kind=="frontier" and s.field.walkable then
+        local route=Trail.frontier(w,s.field.axis)
+        for _,mark in ipairs({{"r_entry",route.entry},{"r_record",route.record},{"r_gate",route.gate}}) do
+            list[#list+1]={mark[1],mark[2][1]-cx,mark[2][2]-cz}
+        end
+    end
     local home=w.landscape.places[1]
     if math.abs(home.x-cx)<200 and math.abs(home.z-cz)<200 then
         for _,id in ipairs({"custodian","priority_board","specimen","scriptorium","field_chapel","bridge","moon_staff"}) do
@@ -907,6 +925,14 @@ function L.clear(s,x,z,margin,airborne)
     end
     if not airborne and L.water(s.world,wx,wz) and not FieldMagic.crosses_water(s)
         and not Ford.supports(s,wx,wz,margin) and not Ford.wadable(s,wz) then return false end
+    if s.field.walkable then
+        local route=Trail.frontier(s.world,s.field.axis)
+        local g=route.gate
+        for _,side in ipairs({-1,1}) do
+            local ax,az=g[1]-side*route.dz*1.62,g[2]+side*route.dx*1.62
+            if (ax-wx)^2+(az-wz)^2<(.46+margin)^2 then return false end
+        end
+    end
     for _,building in ipairs(L.near_buildings(s.world,wx,wz)) do
         local side,front=L.building_coords(building,wx,wz)
         if math.abs(side)<L.hall.half_width+margin and math.abs(front)<L.hall.half_depth+margin then

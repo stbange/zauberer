@@ -47,6 +47,12 @@ The human realm SHALL generate traversable terrain on demand without a gameplay 
 
 The geography SHALL support multiple climates, ecotones, settlement forms and visitable cities dependent on a viable hinterland or trade route. Distance from the starting tower SHALL raise baseline danger. Local institutions, ecology and each of the three independent realm axes SHALL modify local conditions.
 
+#### Scenario: Follow a surveyed trail to a realm threshold
+
+- **WHEN** the mage chooses a frontier or halfway survey as a destination, follows the actual trail and reaches the threshold
+- **THEN** selecting directions leaves the mage in place. The same world coordinates apply on either side of the frontier boundary in the human landscape, and the halfway staff measures the local sky.
+- **AND** the realm opens only after its required working. The magical crossing keeps a return address in human world coordinates and heading, including after a restart inside the realm.
+
 #### Scenario: A ford, a city and an endpoint
 
 - **WHEN** the mage leaves the parish, travels through a different biome to a city and follows documented conditions to a realm threshold

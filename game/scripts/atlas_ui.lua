@@ -27,7 +27,13 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         for _,id in ipairs(Atlas.axes) do
             local axis=id;local site=s.world.sites[axis]
             options[#options+1]=button(fmt("route.label",t("frontier."..axis),site.km,Atlas.danger(s,axis)),
-                function() act(scout and "scout" or "route",axis) end)
+                function()
+                    if s.tower then
+                        ui.land_destination={frontier=axis,scout=scout,label="frontier."..axis}
+                        if GreatTower.inside(s) then ui.tower_destination=GreatTower.foot end
+                        menu("walk")
+                    else act(scout and "scout" or "route",axis) end
+                end)
         end
         options[#options+1]=link("satchel")
         if not scout then options[#options+1]=link("scout_routes") end
@@ -48,7 +54,23 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         local f=ui.run.field
         if f.kind=="road" then return t("road.homeward"),t("road.return"),{action("valley","do.early_return")} end
         if f.level>0 then return t("loc.r_entry"),t("passage.return"),{action("ascend")} end
+        if f.walkable then
+            local home=button(t("do.frontier_home"),function()
+                ui.land_destination={frontier=f.axis,homeward=true,label="loc.land_parish"}
+                menu("walk")
+            end)
+            return t("loc.r_entry"),t("frontier.walk_home"),{home,link("land_routes"),link("satchel")}
+        end
         return t("loc.r_entry"),t("return.body"),{f.kind=="realm" and action("back_realm","do.leave_realm") or action("valley")}
+    end
+    function m.frontier_cairn()
+        local s=ui.run
+        local route=Trail.near(s,"station",2.16)
+        local sun=Sky.read(Overland.sky_world(s),s.life.seconds)
+        local shadow=sun.shadow and fmt("armillary.shadow",sun.shadow) or t("armillary.night")
+        local body=fmt("road.staff",route.metres/2000,t("frontier."..route.axis),sun.altitude,sun.sunset,shadow,
+            s.life.exposure*100,s.field.packed_water*1000,Trail.duration(s,route.axis,.5)/60)
+        return t("road.station"),body,{action("observe_staff"),action("road_wait"),link("routes")}
     end
     function m.r_record()
         local s=ui.run;local f,site=s.field,Atlas.site(s)

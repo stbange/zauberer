@@ -69,6 +69,11 @@ local function follow(s,ui)
         return x,Stair.floor(at),z,StairArt.pocket()
     end
     old_angle=nil
+    if Overland.active(s) then
+        local x,z=ui.x+1.1,ui.z+.4
+        if not Overland.clear(s,x,z,.15) then x,z=ui.x,ui.z end
+        return x,Overland.height(s,x,z),z,OverlandArt.pocket()
+    end
     local region=s.field.kind~="valley"
     local key=region and RealmArt.points or s.outside and "yard" or "chamber"
     if key_scene~=key then following=nil;old_x=nil end

@@ -91,7 +91,9 @@ function Survey.read(s,ui,t)
         local x,z=Overland.position(s)
         local ox,oz=x-ui.x,z-ui.z
         x0,x1,z0,z1=ui.x-80,ui.x+80,ui.z-80,ui.z+80
-        for i,node in ipairs(s.world.landscape.road) do road[i]={node[1]-ox,node[2]-oz} end
+        local goal=ui.land_destination
+        local trail=goal and goal.frontier and Trail.frontier(s.world,goal.frontier)
+        for i,node in ipairs(trail and trail.points or s.world.landscape.road) do road[i]={node[1]-ox,node[2]-oz} end
     elseif s.field.kind~="valley" then
         local p=RealmArt.points
         road={{p.entrance.x,p.entrance.z},{150,-174},{150,-184},{p.threshold.x,p.threshold.z}}

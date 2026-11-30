@@ -46,12 +46,17 @@ local sound_for = {glass_breath="magic_resonance",glass_seal="magic_resonance",g
     lamp_flash="magic_resonance",blue_ring="magic_resonance",cast_ok="magic_resonance",ritual_ok="magic_resonance",
     planted="greenhouse_work",fine_crop="greenhouse_work",realm_entered="threshold_arrival",frontier_return="threshold_arrival"}
 
-local function region(s) return s and s.field and s.field.kind~="valley" end
+local function region(s) return s and s.field and s.field.kind~="valley" and not Overland.active(s) end
 local function read_pose(s)
     ui.x,ui.z,ui.yaw,ui.pitch=s.x,s.z,s.yaw,s.pitch
 end
 
 local function set_region(s,ascending)
+    if Overland.active(s) and s.field.walkable then
+        RealmArt.hide();read_pose(s);ui.wind=0
+        TowerArt.solar(Overland.sky_world(s),s.life.seconds,true);menu("walk")
+        return
+    end
     if region(s) then
         local pts=RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level)
         local at=ascending and pts.threshold or pts.entrance
@@ -604,7 +609,9 @@ function ui.view()
     if ui.mode=="walk" and ui.land_destination and Overland.active(s) and not s.land.room
         and (notice=="" or notice==t("msg.inspect_nearby")) then
         local goal=ui.land_destination
-        local x,z,metres=Overland.direction(s,goal.id)
+        local x,z,metres
+        if goal.frontier then x,z,metres=Trail.direction(s,goal.frontier,goal.scout,goal.homeward)
+        else x,z,metres=Overland.direction(s,goal.id) end
         if metres==0 then notice=fmt("tower.at_destination",t(goal.label))
         elseif x then
             local cx,cz=Overland.position(s)
@@ -807,6 +814,7 @@ local function account_move(s,ox,oz,previous_y,dt)
 end
 
 local function recenter(s)
+    if Atlas.walk_frontier(s) then ui.dirty=true end
     if Overland.active(s) and Overland.rebase(s) then read_pose(s);ui.dirty=true end
 end
 

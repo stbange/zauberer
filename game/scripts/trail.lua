@@ -1,5 +1,75 @@
 -- Travel time is in seconds, distances in kilometres, provisions in kilograms.
 Trail={}
+local L=Overland
+local route_world,frontiers
+
+function Trail.frontiers(w)
+    if route_world==w then return frontiers end
+    local parish=L.site(w,"parish")
+    local origin={parish.x,parish.z}
+    local fork={parish.x,parish.z-72}
+    local paths={}
+    for i,axis in ipairs(Atlas.axes) do
+        local heading=math.rad(-83+(i-1)*33+(L.hash(w.seed,778,i,0)%13-6))
+        local dx,dz=math.sin(heading),-math.cos(heading)
+        local metres=w.sites[axis].km*1000
+        local function at(distance,side)
+            local d=distance-72
+            return {fork[1]+dx*d-dz*(side or 0),fork[2]+dz*d+dx*(side or 0)}
+        end
+        local midpoint,gate=at(metres/2),at(metres)
+        paths[i]={axis=axis,station=at(metres/2,1.95),gate=gate,entry=at(metres-26),record=at(metres-7,2.6),
+            dx=dx,dz=dz,points={origin,fork,midpoint,gate},metres=metres}
+    end
+    route_world,frontiers=w,paths
+    return paths
+end
+
+function Trail.frontier(w,axis)
+    for _,route in ipairs(Trail.frontiers(w)) do if route.axis==axis then return route end end
+end
+
+function Trail.near(s,marker,reach)
+    if not L.active(s) or not s.tower or s.land.room then return end
+    local x,z=L.position(s)
+    for _,route in ipairs(Trail.frontiers(s.world)) do
+        local point=route[marker]
+        if (x-point[1])^2+(z-point[2])^2<reach^2 then return route end
+    end
+end
+
+function Trail.direction(s,axis,scouting,returning)
+    local route=Trail.frontier(s.world,axis)
+    local points=route.points
+    local last=scouting and 3 or #points
+    local x,z=L.position(s)
+    local goal=points[returning and 1 or last]
+    if (x-goal[1])^2+(z-goal[2])^2<3^2 then return goal[1],goal[2],0 end
+    local best,tx,tz,remaining
+    local walked=0
+    local length=route.metres*(scouting and .5 or 1)
+    for i=1,last-1 do
+        local a,b=points[i],points[i+1]
+        local dx,dz=b[1]-a[1],b[2]-a[2]
+        local leg=math.sqrt(dx*dx+dz*dz)
+        local p=math.max(0,math.min(1,((x-a[1])*dx+(z-a[2])*dz)/(leg*leg)))
+        local px,pz=a[1]+p*dx,a[2]+p*dz
+        local offset=(x-px)^2+(z-pz)^2
+        local covered=walked+p*leg
+        local cost=math.sqrt(offset)+(returning and covered or length-covered)
+        if not best or offset<best+(returning and -.002 or .002) then
+            best,remaining=offset,cost
+            local onward=returning and a or b
+            if offset>25 then tx,tz=px,pz else tx,tz=onward[1],onward[2] end
+        end
+        walked=walked+leg
+    end
+    if math.sqrt(best)>350 then
+        local hx,hz,to_parish=L.direction(s,"parish")
+        return hx,hz,to_parish+(returning and 0 or length)
+    end
+    return tx,tz,remaining
+end
 
 function Trail.duration(s,axis,portion)
     local site=s.world.sites[axis]
@@ -75,14 +145,18 @@ end
 
 function Trail.observe(s)
     local f=s.field
-    if f.kind~="road" then return "route_closed",0 end
+    local station=Trail.near(s,"station",2.16)
+    local axis=station and station.axis or f.kind=="road" and f.axis
+    if not axis then return "route_closed",0 end
     local seconds=120
-    local reading=Sky.read(s.world,s.life.seconds)
+    local sky=station and L.sky_world(s) or s.world
+    local reading=Sky.read(sky,s.life.seconds)
     if not reading.shadow then return "no_staff_shadow",0 end
-    local time=s.life.seconds+seconds+Trail.duration(s,f.axis,.5)
-    local forecast={axis=f.axis,time=time,altitude=Sky.read(s.world,time).altitude}
+    local time=s.life.seconds+seconds+Trail.duration(s,axis,.5)
+    if station then sky=L.sky_world(s,unpack(station.gate)) end
+    local forecast={axis=axis,time=time,altitude=Sky.read(sky,time).altitude}
     f.sun_forecast=forecast
-    local record=Practice.note(s,"trail_forecast",f.axis)
-    record.shadow=reading.shadow;record.altitude=forecast.altitude;record.hour=Sky.read(s.world,time).hour
+    local record=Practice.note(s,"trail_forecast",axis)
+    record.shadow=reading.shadow;record.altitude=forecast.altitude;record.hour=Sky.read(sky,time).hour
     return "trail_forecast",seconds
 end

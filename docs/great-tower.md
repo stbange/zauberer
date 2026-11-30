@@ -29,6 +29,8 @@ Open **Surveyed roads** in the survey map and select a destination for direction
 
 Find the public hall east of the square or follow a ward road to the house that faces the square. Inspect the door, open it and walk to the counter. You can step outside while the door is still open or close it after clearing the sill. A checkpoint keeps both your position and the state of the door.
 
+Choose a frontier in **Surveyed roads** and follow the trail out of the parish. The halfway cairn has a staff for sighting the sun and predicting its position on arrival. The approach, record stone and gate stand in the same landscape. You cross into the realm through its prepared magical gate and return to the same point on the trail, even after saving inside the realm.
+
 Inspect the foundations to find one trace of the upheaval. The market beam and the seal in Order give independent evidence. The tide cuts at the port and a dated stone in the provincial court give you a separate path to the same event. The chronicle records competing creation accounts, dated realm contacts, and present disputes over the rights that survived the upheaval. Ferries, roadside strips and upland farms support different household trades and grain balances. A clerk can carry your reading to the royal city. Keep watch at the quarry to see the rival arrive and bind a stone fox to carry a sample back.
 
 The evidence journal shows the calendar, original record and date of the surviving copy. Two copies of the same record count as one observation. The port and provincial witnesses report the upheaval in different calendars. Comparing their dates at the tower establishes the common year. The chronicle follows the displaced households, grain covenants and boundary surveys into the winter assize.
@@ -63,7 +65,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.67% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.62% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -73,6 +75,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Flight and landing | Native and packaged WASM crossed the ford on a loaded carpet, restarted in flight, landed and retrieved the load. A second landing in the ford left the mage swimming at the point of contact, with a continuous route to shore. |
 | Settlement doors | The market expedition enters the granary and public hall on foot. The assize journey opens the capital court and market guild doors and resumes inside the guild with a vote still in transit. |
 | The vow | The native and packaged WASM traversal starts with the tower's bedchamber before seed generation. Accepting the vow preserves the view, furniture layout and closed bedroom doors. |
+| Frontier travel | The Mundane journey chooses directions, walks to the cairn and gate, crosses on the gate's terms and reloads on the far side. Returning restores the mage's human-world position and heading. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

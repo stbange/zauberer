@@ -20,6 +20,14 @@ def run(game, web, seed):
             fixture.write_text(f'continuous_phase="{leg}"\n' + source, encoding="utf-8")
             run_script(game, web, seed, fixture, profile, "130000")
             print(f"Parish walk {leg} passed on seed {seed}", flush=True)
+    with TemporaryDirectory(prefix="zauberer-frontier-walk-") as directory:
+        profile = Path(directory)
+        source = field_fixture("frontier_journey.lua")
+        for leg, frames in (("setup", "8"), ("out", "245000"), ("back", "5000")):
+            fixture = profile / f"frontier_walk_{leg}.lua"
+            fixture.write_text(f'frontier_phase="{leg}"\n' + source, encoding="utf-8")
+            run_script(game, web, 493, fixture, profile, frames)
+        print("Mundane frontier reached on foot, with a survey stop, a realm crossing and an exact return.", flush=True)
 
 
 if __name__ == "__main__":

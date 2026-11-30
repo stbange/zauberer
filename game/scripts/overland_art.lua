@@ -89,6 +89,37 @@ end
 local poi_assets={custodian="glassmaker",priority_board="guild-notice",specimen="specimen-shrine",
     scriptorium="copying-house",field_chapel="village-chapel",bridge="footbridge",moon_staff="lunar-staff"}
 
+local function frontier_survey(s,x,z,ox,oz)
+    local w=s.world
+    local stone={color={.68,.73,.73,1},tex=masonry,roughness=.96,cast_shadow=true}
+    local brass={color={.72,.48,.23,1},roughness=.54,metallic=.34,cast_shadow=true}
+    for _,route in ipairs(Trail.frontiers(w)) do
+        local sx,sz=unpack(route.station)
+        if (sx-x)^2+(sz-z)^2<85^2 then
+            local y=L.ground(w,sx,sz)
+            put("survey_cairn",disc,stone,sx-ox,y+.31,sz-oz,.43,.62,.43)
+            put("sun_staff",cube,brass,sx-ox,y+1.31,sz-oz,.064,1.44,.066)
+            put("sun_staff_gauge",cube,stone,sx-ox,y+.67,sz-oz,.68,.11,.68)
+        end
+        local gx,gz=unpack(route.gate)
+        if (gx-x)^2+(gz-z)^2<85^2 then
+            local heading=math.deg(math.atan2(route.dx,route.dz))
+            local y=L.ground(w,gx,gz)
+            for _,side in ipairs({-1,1}) do
+                local ax,az=gx-side*route.dz*1.62,gz+side*route.dx*1.62
+                local ground=math.min(y,L.ground(w,ax,az))
+                put("frontier_gate_pier",cube,stone,ax-ox,(y+3.15+ground)/2,az-oz,.68,y+3.15-ground,.66,heading)
+                put("frontier_gate_cap",cube,brass,ax-ox,y+3.14,az-oz,.82,.14,.78,heading)
+            end
+            put("frontier_gate_architrave",cube,stone,gx-ox,y+3.42,gz-oz,3.95,.58,.62,heading)
+            local rx,rz=unpack(route.record)
+            local ry=L.ground(w,rx,rz)
+            put("frontier_record_stone",cube,stone,rx-ox,ry+.72,rz-oz,1.05,1.44,.42,heading)
+            put("frontier_record_rim",cube,brass,rx-ox,ry+1.33,rz-oz,1.11,.090,.47,heading)
+        end
+    end
+end
+
 local function sites(s,x,z)
     local w=s.world
     local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
@@ -105,6 +136,7 @@ local function sites(s,x,z)
     for _,building in ipairs(L.near_buildings(w,x,z)) do
         if (building.x-x)^2+(building.z-z)^2<92^2 then hall(s,building) end
     end
+    frontier_survey(s,x,z,ox,oz)
     local parcel=s.land_parcel
     if parcel and math.abs(parcel.x-x)<80 and math.abs(parcel.z-z)<80 then
         put("marked_parcel",mesh("parish-billet"),material,parcel.x-ox,L.ground(w,parcel.x,parcel.z)+.13,parcel.z-oz)

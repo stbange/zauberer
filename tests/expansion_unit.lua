@@ -1116,6 +1116,26 @@ GreatTowerArt.draw_gate(nil)
 for _,position in pairs(leaf_positions) do near(position.y,-4096) end
 GreatTowerArt.reset()
 OverlandArt.sync(nil)
+local terminus=Trail.frontier(s.world,"mundane")
+s.outside=true
+L.place(s,unpack(terminus.points[3]))
+for _=1,9 do OverlandArt.sync(s) end
+local found_staff
+for _,name in pairs(scene) do if name=="sun_staff" then found_staff=true end end
+assert(found_staff)
+inspect_menu("frontier_cairn")
+inspect_menu("routes")
+assert(ui.choose(6) and ui.land_destination.frontier=="mundane")
+inspect_menu("map")
+L.place(s,unpack(terminus.entry))
+assert(Atlas.walk_frontier(s))
+for _=1,9 do OverlandArt.sync(s) end
+local found_gate
+for _,name in pairs(scene) do if name=="frontier_gate_architrave" then found_gate=true end end
+assert(found_gate)
+inspect_menu("r_entry");assert(ui.choose(1) and ui.land_destination.homeward)
+ui.land_destination=nil
+OverlandArt.sync(nil)
 eng=original_eng
 
 for _,vow in ipairs(World.vows) do

@@ -104,6 +104,7 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         end
         local distant=Overland.remote(ui.run)
         if distant then options[#options+1]=destination("loc.land_remote",distant.id) end
+        options[#options+1]=link("routes")
         if ui.land_destination then
             options[#options+1]=button(t("do.clear_destination"),function()
                 ui.land_destination=nil

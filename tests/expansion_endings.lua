@@ -20,13 +20,17 @@ local function town()
 end
 
 local function crossing(s,axis)
-    town();label("loc.routes")
-    for i,id in ipairs(Atlas.axes) do if id==axis then choose(i);break end end
+    -- Stage the road approach so the vow fixtures can concentrate on the realm and evidence.
+    local route=Trail.frontier(s.world,axis)
+    L.place(s,unpack(route.entry))
+    ui.x,ui.z=s.x,s.z
+    walk_overland(route.record[1]+route.dx,route.record[2]+route.dz)
     assert(s.field.kind=="frontier",ui.notice)
-    approach("record","r_record")
+    inspect(route.record[1]-s.land.cx*L.chunk,route.record[2]-s.land.cz*L.chunk,"r_record")
     local text=ui.view().body
     label("do.inspect_sky");choose(-2)
-    approach("threshold","r_gate")
+    walk_overland(route.gate[1]-route.dx*1.2,route.gate[2]-route.dz*1.2)
+    inspect(route.gate[1]-s.land.cx*L.chunk,route.gate[2]-s.land.cz*L.chunk,"r_gate")
     if axis=="heaven" then label("do.offer")
     elseif axis=="order" then
         label("loc.gate_signs")
@@ -62,8 +66,8 @@ local function crossing(s,axis)
         while s.field.level>0 do approach("entrance","r_entry");label("do.ascend") end
     end
     approach("entrance","r_entry");label("do.leave_realm")
-    approach("entrance","r_entry");label("do.valley")
-    assert(L.active(s) and s.field.evidence[axis] and not s.life.dead)
+    assert(L.active(s) and s.field.walkable and s.field.evidence[axis] and not s.life.dead)
+    prepare_settlement("parish")
 end
 
 local function exercise()

@@ -118,6 +118,49 @@ local function cross(s,kind,axis)
     end
 end
 
+function Atlas.walk_frontier(s)
+    local f=s.field
+    if not Overland.active(s) or not s.tower or s.land.room then return end
+    local route=Trail.near(s,"gate",43)
+    if f.kind=="frontier" then
+        if not route or route.axis~=f.axis then
+            f.walkable=nil
+            cross(s,"valley")
+            return true
+        end
+    elseif route then
+        cross(s,"frontier",route.axis)
+        f.walkable=true
+        if not f.visited[route.axis] then
+            f.visited[route.axis]=true
+            Atlas.log(s,"frontier_reached",route.axis,route.axis)
+        end
+        return true
+    end
+end
+
+function Atlas.restore_routes(s)
+    if not s.tower or not s.land then return end
+    local f=s.field
+    if f.kind=="realm" and not f.portal_return then
+        local route=Trail.frontier(s.world,f.axis)
+        f.portal_return={x=route.gate[1]-route.dx*1.3,z=route.gate[2]-route.dz*1.3,
+            yaw=math.deg(math.atan2(-route.dx,-route.dz)),pitch=-3}
+    elseif f.kind=="frontier" and not f.walkable then
+        local route=Trail.frontier(s.world,f.axis)
+        Overland.place(s,unpack(route.entry))
+        f.walkable=true;f.visited[f.axis]=true
+    elseif f.kind=="road" then
+        local route=Trail.frontier(s.world,f.axis)
+        Overland.place(s,unpack(route.points[3]))
+        f.kind,f.axis="valley","";s.life.field_temperature=nil
+    end
+    if f.passage then
+        if s.pending and s.pending.message==f.passage.event then s.pending=nil end
+        f.passage=nil
+    end
+end
+
 function Atlas.danger(s,axis)
     local site=s.world.sites[axis]
     return site.baseline+(s.life.injury>0 and 1 or 0)+(s.field.coat and -1 or 0)
@@ -140,7 +183,13 @@ end
 function Atlas.enter(s)
     local f=s.field
     if f.kind~="frontier" then return "route_closed",0 end
+    if f.walkable and not Trail.near(s,"gate",2.16) then return "route_closed",0 end
     if not pass(s) then return "gate_"..f.axis,90 end
+    if f.walkable then
+        local x,z=Overland.position(s)
+        f.portal_return={x=x,z=z,yaw=s.yaw,pitch=s.pitch}
+        f.walkable=nil
+    end
     if f.axis=="magic" then s.life.charge=s.life.charge-1000 end
     local axis=f.axis
     f.opened[axis]=true;cross(s,"realm",axis);log(s,"realm_entered",axis)
@@ -150,6 +199,12 @@ end
 function Atlas.leave(s)
     if s.field.kind~="realm" or s.field.level>0 or not s.world.archive.returns[s.field.axis] then return "route_closed",0 end
     local axis=s.field.axis;cross(s,"frontier",axis);log(s,"frontier_return",axis)
+    local from=s.field.portal_return
+    if from then
+        Overland.place(s,from.x,from.z)
+        s.yaw,s.pitch=from.yaw,from.pitch
+        s.field.walkable=true;s.field.portal_return=nil
+    end
     return "frontier_return",150
 end
 
@@ -200,9 +255,9 @@ function Atlas.act(s,id,v)
     elseif id=="scout" then return Atlas.trip(s,v,false,true)
     elseif id=="onward" and f.kind=="road" then return Atlas.trip(s,f.axis,false)
     elseif id=="observe_staff" then return Trail.observe(s)
-    elseif id=="road_wait" and f.kind=="road" then return "road_waited",900
+    elseif id=="road_wait" and (f.kind=="road" or Trail.near(s,"station",2.16)) then return "road_waited",900
     elseif id=="route" then return Atlas.trip(s,v,false)
-    elseif id=="valley" then return Atlas.trip(s,f.axis,true)
+    elseif id=="valley" and not f.walkable then return Atlas.trip(s,f.axis,true)
     elseif id=="threshold" then return Atlas.enter(s)
     elseif id=="back_realm" then return Atlas.leave(s)
     elseif id=="field_note" and site then
