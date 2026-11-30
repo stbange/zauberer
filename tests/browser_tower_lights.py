@@ -22,6 +22,16 @@ async def photograph(browser, distribution, shadows):
     shader_reads = []
     try:
         url = await serve_package(context, distribution)
+        # Both captures must generate the same legacy campaign and sky.
+        client = (distribution / "client.js").read_text(encoding="utf-8")
+        launch = 'Module.callMain(["--repo-root"'
+        assert client.count(launch) == 1
+
+        async def repeat_morning(route):
+            seeded = client.replace(launch, 'Module.callMain(["--seed","493","--repo-root"')
+            await route.fulfill(content_type="text/javascript", body=seeded)
+
+        await context.route("**/zauberer/client.js", repeat_morning)
         if not shadows:
             async def restore_exposure(route):
                 shader_reads.append(route.request.url)
@@ -62,11 +72,12 @@ async def run(distribution, screenshots):
     floor = difference.crop((680, 240, 955, 540))
     darkened = sum(floor.histogram()[5:])
     wall = difference.crop((16, 60, 185, 180))
-    assert darkened > 6000 and sum(wall.histogram()[5:]) < 150, darkened
+    unrelated = sum(wall.histogram()[5:])
     if screenshots:
         screenshots.mkdir(parents=True, exist_ok=True)
         (screenshots / "tower-point-shadows.png").write_bytes(shadow)
         (screenshots / "tower-point-shadow-control.png").write_bytes(control)
+    assert darkened > 6000 and unrelated < 150, (darkened, unrelated)
     print(f"Bedchamber point lights · {darkened:,} floor pixels darkened by furniture occlusion.")
 
 
