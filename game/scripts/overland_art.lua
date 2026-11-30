@@ -391,6 +391,14 @@ hall=function(s,building)
         within("counter_leg",cube,wood,dx,.36,-3.55,.17,.72,.48)
     end
     within("roll_of_obligations",mesh("loaned-register"),material,-.34,1.04,-3.55)
+    if building and Traditions.enabled(s.world) then
+        local source=building.site
+        if source=="parish" and not kind then
+            within("household_book",mesh("loaned-register"),material,.72,1.04,-3.55,.78,.78,.78,18)
+        elseif kind=="chapel" and (source=="port" or source=="province") then
+            within("chapel_register",mesh("loaned-register"),material,.72,1.04,-3.55,1.08,1.08,1.08,-12)
+        end
+    end
     if building then
         local leaf,height=L.hall.door_width,L.hall.door_height
         local jamb=(width*2+.2-leaf)/2

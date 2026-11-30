@@ -8,6 +8,7 @@ scripts/millrace.lua
 scripts/wards.lua
 scripts/history_records.lua
 scripts/polities.lua
+scripts/traditions.lua
 scripts/charter_assembly.lua
 scripts/civilization.lua
 scripts/sky.lua

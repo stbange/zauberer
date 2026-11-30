@@ -140,6 +140,17 @@ def play(game, web, out):
         rolls = saved_record(polities / "saves", "polity_witness")
         assert rolls["source"] == "compact" and rolls["founding"] < rolls["compact"]
         records[493]["polities"] = rolls
+        faith = root / "traditions"
+        faith.mkdir()
+        path = faith / "accounts.lua"
+        fixture = field_fixture("traditions_journey.lua")
+        for phase in ("setup", "parish", "approach_port", "port", "approach_province", "province", "approach_archive", "archive"):
+            path.write_text(f'faith_phase="{phase}"\n' + fixture, encoding="utf-8")
+            frames = "8" if phase == "setup" or phase.startswith("approach_") else "6500"
+            run_script(game, web, 493, path, faith, frames)
+        traditions = saved_record(faith / "saves", "faith_witness")
+        assert traditions["parish"] == "parish" and traditions["province"] == "province"
+        records[493]["traditions"] = traditions
         pact = root / "bailiff"
         pact.mkdir()
         path = pact / "key.lua"

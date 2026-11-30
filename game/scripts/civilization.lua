@@ -50,6 +50,7 @@ function C.generate(w)
         houses={crown=politics(12),empire=politics(12),successor=politics(12)+12},
         succession=politics(2)==1 and "inheritance" or "election",
         vow={aim=grant[w.vow],witness=politics(8),event=kind,site=w.vow=="rule" and "capital" or "parish"}}
+    if Traditions.enabled(w) then w.civilization.tradition_version=Traditions.version end
     w.civilization.charters={
         parish={holder="crown",rights="common",due="grain",since=chronicles[4].year},
         market={holder="council",rights="fair",due="silver",since=chronicles[5].year},
@@ -92,6 +93,7 @@ function C.install(s)
     HistoryRecords.install(s.world)
     local history=s.world.civilization
     history.government_version=history.government_version or Polities.version
+    if Traditions.enabled(s.world) then history.tradition_version=history.tradition_version or Traditions.version end
     local rival={depart=7200,energy=2400,cargo=0,stage="home"}
     if s.civil then s.civil.rival=s.civil.rival or rival;return end
     local supply={}
@@ -420,6 +422,8 @@ function C.act(s,id,value)
     if not c then return end
     if id=="history_evidence" then return record(s,value) end
     if id=="history_copy_roll" then return Polities.copy(s,value) end
+    if id=="faith_copy" then return Traditions.copy(s,value) end
+    if id=="faith_compare" then return Traditions.compare(s) end
     if id=="history_assembly_call" or id=="history_assembly_seal" or id=="history_delegate" then
         local site,ward=ward_office(s,"court")
         if not site then site,ward=ward_office(s,"guild") end

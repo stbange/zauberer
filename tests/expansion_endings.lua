@@ -41,7 +41,10 @@ local function crossing(s,axis)
     elseif axis=="mundane" then label("do.hand_release") end
     label("do.enter_gate");assert(s.field.kind=="realm",ui.notice)
     approach("record","r_record");label("do.inspect_sky");label("do.take_proof")
-    if axis=="order" then label("do.history_seal") end
+    if axis=="order" then
+        label("do.history_seal");label("faith.copy.order")
+        assert(Traditions.read(s,"order").root=="order")
+    end
     choose(-2)
     if axis=="hell" and s.world.vow=="rescue" then
         for level=1,3 do

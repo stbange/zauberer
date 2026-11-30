@@ -40,6 +40,12 @@ Each campaign SHALL generate named gods and cult traditions with practices, cons
 - **WHEN** the mage consults two religious communities about a surviving ancient feature
 - **THEN** their accounts identify different tellers, creation claims and present obligations. An instrument or observable rite can test a specific claim, and disagreement about interpretation can persist.
 
+#### Scenario: Date the split in a local observance
+
+- **WHEN** the mage copies the parish household book and the provincial chapel charter from their desks, then compares them in the tower archive
+- **THEN** the journal records the shared observance, the date of the split and the charter's change of obligation. The inference survives a restart and preserves both source dates.
+- **AND** the separately attributable harbour account and the human deposition in Order can be copied at their own sites. The deposition precedes the charter.
+
 ### Requirement: The personal vow grows from the generated world
 
 Each of the four vows SHALL bind an existing person or institution, an earlier event, an interested party and a reachable ending. Required evidence SHALL have a viable independent route after a single fragile source is lost. Permanent death and play after fulfilment SHALL follow the existing campaign rules.

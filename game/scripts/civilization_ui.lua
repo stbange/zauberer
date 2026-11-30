@@ -3,6 +3,11 @@ CivilizationUI={}
 
 function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
     local C,L=Civilization,Overland
+    local function append_tradition(s,options,id)
+        if Traditions.at_record(s)~=id then return end
+        if not Traditions.read(s,id) then options[#options+1]=action("faith_copy","faith.copy."..id,id) end
+        return t("faith.source."..id)
+    end
     local function append_roll(s,options)
         local id=Polities.at_desk(s)
         if id then
@@ -46,10 +51,11 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         end
     end
     extend("journal",function(_,options) table.insert(options,math.max(1,#options),link("history_chronicle")) end)
-    extend("record_desk",function(_,options)
+    extend("record_desk",function(s,options)
         options[#options+1]=link("history_chronicle")
         options[#options+1]=link("history_polities")
         options[#options+1]=action("history_compare")
+        if Traditions.enabled(s.world) then options[#options+1]=action("faith_compare") end
     end)
     extend("land_remote",append_roll)
     extend("calorimeter",function(s,options)
@@ -81,6 +87,8 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
     extend("r_record",function(s,options)
         if s.field.kind=="realm" and s.field.axis=="order" then
             options[#options+1]=action("history_evidence","do.history_seal","seal")
+            local source=append_tradition(s,options,"order")
+            if source then options[#options+1]=link("history_beliefs");return source end
         end
     end)
     for _,key in ipairs({"parish","market","capital","port","province"}) do
@@ -120,6 +128,10 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             local charter=s.world.civilization.charters[site]
             reading=reading.."\n"..fmt("history.charter",t("history.holder."..charter.holder),
                 t("history.rights."..charter.rights),t("history.due."..charter.due),charter.since)
+            if site=="parish" then
+                local source=append_tradition(s,options,"parish")
+                if source then reading=reading.."\n"..source end
+            end
             if site=="capital" and s.civil.cargo then
                 local cargo=s.civil.cargo
                 reading=reading.."\n"..fmt("history.freight",cargo.id,cargo.kg,math.ceil((cargo.eta-s.life.seconds)/60))
@@ -193,6 +205,8 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
                 if relief then body=body.."\n"..t("history.relief."..relief.status) end
                 options[#options+1]=action("history_grain_petition")
             elseif kind=="chapel" then
+                local source=append_tradition(s,options,site.id)
+                if source then body=body.."\n"..source end
                 options[#options+1]=link("history_beliefs")
                 options[#options+1]=action("history_offering")
             elseif kind=="quay" then
@@ -264,6 +278,17 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
         local s=ui.run
         local w=s.world.civilization
         local text={}
+        if Traditions.enabled(s.world) then
+            for _,id in ipairs(Traditions.sources) do
+                local copy=Traditions.read(s,id)
+                text[#text+1]=copy and Notebook.passages(Traditions.passages(s.world,id),t)
+                    or fmt("history.lead",t("faith.source."..id))
+            end
+            local comparison=Traditions.read(s,"comparison")
+            if comparison then text[#text+1]=fmt("faith.conclusion",comparison.year) end
+            if s.civil.answer then text[#text+1]=fmt("history.answer",C.person_name(s.civil.answer.god,t)) end
+            return t("loc.history_beliefs"),table.concat(text,"\n\n"),{link("history_chronicle")}
+        end
         for i,cult in ipairs(w.cults) do
             local place=C.site_name(ui.run.world,L.site(ui.run.world,cult.site),t)
             text[i]=fmt("history.cult."..cult.form,C.person_name(cult.god,t),place,cult.founded)
