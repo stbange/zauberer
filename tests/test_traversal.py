@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from playtest import field_fixture, run_script
+from playtest import field_fixture, run_script, saved_record
 
 AXES = ("heaven", "hell", "order", "chaos", "magic", "mundane")
 
@@ -47,6 +47,16 @@ def run(game, web, seed, all_frontiers=False):
             fixture.write_text(f'district_phase="{leg}"\n' + source, encoding="utf-8")
             run_script(game, web, 52, fixture, profile, frames)
         print("Walked 4.35 km between districts, restarted across the region boundary and entered the hall.", flush=True)
+    if all_frontiers:
+        with TemporaryDirectory(prefix="zauberer-region-corner-") as directory:
+            profile = Path(directory)
+            for leg, frames in (("setup", "8"), ("east", "250000"), ("north", "270000")):
+                fixture = profile / f'corner_{leg}.lua'
+                fixture.write_text(f'district_corner=true\ndistrict_phase="{leg}"\n' + source, encoding="utf-8")
+                run_script(game, web, 41, fixture, profile, frames)
+            record = saved_record(profile / "saves", "corner_walk")
+            print(f'Walked {record["metres"]:,} m through three regions with a restart in the middle district.',
+                  flush=True)
     with TemporaryDirectory(prefix="zauberer-infirmary-") as directory:
         profile = Path(directory)
         source = field_fixture("tower_rooms_journey.lua")
@@ -71,6 +81,6 @@ if __name__ == "__main__":
     host.add_argument("--game", type=lambda p: Path(p).resolve())
     host.add_argument("--web", type=lambda p: Path(p).resolve())
     cli.add_argument("--seed", type=int, default=493)
-    cli.add_argument("--all-frontiers", action="store_true", help="Walk the full round trip for all six realms")
+    cli.add_argument("--all-frontiers", action="store_true", help="Walk all six realm round trips and the long district route")
     args = cli.parse_args()
     run(args.game, args.web, args.seed, args.all_frontiers)

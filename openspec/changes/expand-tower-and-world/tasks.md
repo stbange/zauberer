@@ -30,6 +30,7 @@ Start with the bedchamber, the 104 m descent past the intervening floors, the en
 - [x] Walk from the parish to all six frontier gates, record a survey, cross each prepared gate, restart and return to the parish on foot on both hosts. [Extended traversal tests](../../../tests/test_traversal.py)
 - [x] Walk down and back up the physical stairs between the circles of Hell in the Great Tower campaign. Unlock grates with the lantern and keep the mage's tread and heading on reload. [Rescue journey](../../../tests/expansion_endings.lua)
 - [x] Connect generated district squares to the surveyed road grid. Show the chosen route on the map, and travel between two districts across a region boundary with a saved restart. [District journey](../../../tests/district_journey.lua)
+- [x] Walk an 11 km surveyed route through three regions and two signed seams. Resume in the middle district and enter the capital and market halls through their doors. [Extended district journey](../../../tests/district_journey.lua)
 - [x] Enclose the infirmary, pact guest chamber and solar guest room with distinct radial walls and hinged doors. Preserve the walking passage around them and resume inside a closed infirmary after treatment. [Infirmary journey](../../../tests/tower_rooms_journey.lua)
 - [x] Enclose and equip the herbarium drying room. Walk to the tray, move one specimen from its drawer and compare measured moisture after opening the vent and restarting. [Herbarium journey](../../../tests/drying_journey.lua)
 - [x] Enclose the optical dark bay and oratory. Compare the proof fork under two door states and make a measured offering within reach of the altar. [Dark bay and oratory journey](../../../tests/optical_bay_journey.lua)
@@ -90,10 +91,9 @@ Using the M0 measurements, build a player-scale greybox of all eighteen interior
 
 ## M2 · Live and experiment in the house
 
-- [x] Retain the bath basin's heat and mass across a restart. Measure its temperature after five minutes with the door open, and verify the same drained mass through portrait touch. [Bath journey](../../../tests/tower_rooms_journey.lua)
-
 Use the M1 building for the first breakfast and a working journey through the library, stillhouse and great hall.
 
+- [x] Retain the bath basin's heat and mass across a restart. Measure its temperature after five minutes with the door open, and verify the same drained mass through portrait touch. [Bath journey](../../../tests/tower_rooms_journey.lua)
 - [ ] Carry the existing hearth, pot, water physics, injury and nutrition into named rooms. Connect the −3 m intake and +5 m kitchen header, bath mixing, heat loss, shutters, flues, distinct water stores and greywater. Give doors and containers saved state.
 - [x] Keep the pre-vow morning interactive and transfer its committed local actions once at acceptance. Support tending the bedroom fire before or after the vow. Place a real route from a shelf, to the stillhouse, to a measurable working.
 - [ ] Move the alchemy handling, vessel slots and instrument inspections into the stillhouse. Keep inventory identity while moving a batch, replacing a receiver, transferring heat and comparing the second run with a control.
