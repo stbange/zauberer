@@ -58,7 +58,7 @@ local function set_region(s,ascending)
         return
     end
     if region(s) then
-        local pts=RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level)
+        local pts=RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level,s.field.hell)
         local at=ascending and pts.threshold or pts.entrance
         ui.x,ui.z,ui.yaw=at.x,at.z,ascending and 180 or 0
     else
@@ -667,7 +667,7 @@ function ui.init()
     InstrumentArt.build()
     if s and not s.life.dead then
         if not s.tower then TowerArt.reveal(s.world.scenery,s.world.copyhouse,s.world.distance.village) end
-        if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level) end
+        if region(s) then RealmArt.show(s.field.kind,s.field.axis,s.world.scenery,s.field.level,s.field.hell) end
         if s.field.kind~="realm" then TowerArt.solar(s.world,s.life.seconds,true) end
         read_pose(s)
     end
@@ -732,6 +732,7 @@ function ui.camera()
     GreatTowerArt.sync(s or ui.morning)
     OverlandArt.sync(s)
     GreatTowerArt.draw_gate(s)
+    if Hell.active(s) then RealmArt.sync_passages(s) end
     if ui.morning then
         eng.camera.set(ui.x,1.62,ui.z,ui.pitch,ui.yaw,0,GreatTowerArt.pocket())
         return
@@ -870,6 +871,7 @@ function ui.update(dt)
             local ox,oz=ui.x,ui.z
             if Ford.wade(s,step) then ui.dirty=true end
             local previous_y=Practice.floor_height(s,ox,oz)+FieldMagic.height(s)
+            local circle=s and s.field.level
             local changed,landing=FieldMagic.motion(s,step)
             if changed then ui.dirty=true end
             if landing then notify(landing) end
@@ -877,6 +879,9 @@ function ui.update(dt)
             if clear(ui.x+dx,ui.z) then ui.x=ui.x+dx end
             if clear(ui.x,ui.z+dz) then ui.z=ui.z+dz end
             if s then
+                if Hell.active(s) and circle~=s.field.level then
+                    RealmArt.show("realm","hell",s.world.scenery,s.field.level,s.field.hell)
+                end
                 account_move(s,ox,oz,previous_y,step)
                 recenter(s)
                 if landing and ui.dirty and not s.life.dead then commit() end

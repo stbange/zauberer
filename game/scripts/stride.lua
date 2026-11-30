@@ -10,6 +10,7 @@ function Stride.clear(s,x,z,angle)
         local a=Stair.step(angle,x,z,radius)
         return a~=nil,a
     end
+    if Hell.on_stair(s) then return Hell.clear(s,x,z,radius) end
     if s and s.field and s.field.kind~="valley" then return RealmArt.walkable(x,z,radius) end
     return TowerArt.walkable(x,z,s and s.outside or false,radius,s and (s.swimming or FieldMagic.crosses_water(s)))
 end
@@ -26,6 +27,8 @@ end
 
 function Stride.walk(s,x,z,xx,zz)
     if x==xx and z==zz then return true end
+    local hell=Hell.walk(s,x,z,xx,zz,radius)
+    if hell~=nil then return hell end
     if s and s.tower then
         local crossed=Overland.step_gate(s,x,z,xx,zz,radius)
         if crossed~=nil then return crossed end

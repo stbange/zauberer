@@ -104,7 +104,7 @@ local function available(s,law)
     if station then return station end
     if law.op=="craft" and (s.outside or s.stair) then return "field_need_bench" end
     if law.op=="travel" and law.channel=="flight" then
-        if Ford.immersed(s) or (Overland.active(s) and s.land.room)
+        if Ford.immersed(s) or Hell.on_stair(s) or (Overland.active(s) and s.land.room)
             or (not GreatTower.can_fly(s) and (not s.outside or s.stair)) then return "field_grounded" end
     end
     if law.op=="call" and law.channel=="carpet" and s.stair then return "field_grounded" end

@@ -185,6 +185,7 @@ dofile("tests/great_tower_unit.lua")
 dofile("tests/expansion_unit.lua")
 dofile("tests/traversal_unit.lua")
 dofile("tests/frontier_unit.lua")
+dofile("tests/hell_unit.lua")
 if report_path then
     debug.sethook()
     local f=assert(io.open(report_path,"w"))

@@ -623,7 +623,7 @@ local function servant_order(s,t,order)
     for _,known in ipairs(profile.orders) do if order==known then valid=true end end
     if not valid or t.fuel<12 then return "field_order_refused",0 end
     if order=="mount" then
-        if not s.outside or s.stair or Ford.immersed(s) or (Overland.active(s) and s.land.room)
+        if not s.outside or s.stair or Hell.on_stair(s) or Ford.immersed(s) or (Overland.active(s) and s.land.room)
             or Atlas.load(s)>2+t.strength*.55 then return "field_grounded",0 end
         local remaining=t.until_s-s.life.seconds
         fly(s,t.strength+2,1+t.strength*.5,remaining);t.riding=true

@@ -19,6 +19,7 @@ scripts/waypact.lua
 scripts/inkbench.lua
 scripts/packs.lua
 scripts/trail.lua
+scripts/hell.lua
 scripts/atlas.lua
 scripts/archive.lua
 scripts/life.lua

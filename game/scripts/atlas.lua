@@ -142,6 +142,7 @@ end
 function Atlas.restore_routes(s)
     if not s.tower or not s.land then return end
     local f=s.field
+    if f.kind=="realm" and f.axis=="hell" then Hell.restore(s) end
     if f.kind=="realm" and not f.portal_return then
         local route=Trail.frontier(s.world,f.axis)
         f.portal_return={x=route.gate[1]-route.dx*1.3,z=route.gate[2]-route.dz*1.3,
@@ -189,6 +190,7 @@ function Atlas.enter(s)
         local x,z=Overland.position(s)
         f.portal_return={x=x,z=z,yaw=s.yaw,pitch=s.pitch}
         f.walkable=nil
+        if f.axis=="hell" then f.hell=f.hell or {open={}} end
     end
     if f.axis=="magic" then s.life.charge=s.life.charge-1000 end
     local axis=f.axis
@@ -197,7 +199,8 @@ function Atlas.enter(s)
 end
 
 function Atlas.leave(s)
-    if s.field.kind~="realm" or s.field.level>0 or not s.world.archive.returns[s.field.axis] then return "route_closed",0 end
+    if s.field.kind~="realm" or s.field.level>0 or Hell.on_stair(s)
+        or not s.world.archive.returns[s.field.axis] then return "route_closed",0 end
     local axis=s.field.axis;cross(s,"frontier",axis);log(s,"frontier_return",axis)
     local from=s.field.portal_return
     if from then
@@ -285,10 +288,17 @@ function Atlas.act(s,id,v)
         if not f.evidence.hell or not s.tools.anchor then return "need_lantern",0 end
         if f.level>=3 then return "deepest",0 end
         if f.level==2 and not f.imprint then return "need_imprint",0 end
+        if Hell.active(s) then
+            if Hell.on_stair(s) or not Hell.at_gate(s) then return "route_closed",0 end
+            if Hell.open(s,f.level) then return "hell_stair_ready",0 end
+            if not Practice.take(s.life,"charge",6000) then return "no_charge",0 end
+            f.hell.open[f.level+1]=true
+            return "hell_stair_ready",60
+        end
         if not Practice.take(s.life,"charge",6000) then return "no_charge",0 end
         f.level=f.level+1;f.depth=math.max(f.depth,f.level)
         return f.level==3 and "deepest" or "deep_step",420
-    elseif id=="ascend" and f.kind=="realm" and f.axis=="hell" and f.level>0 then
+    elseif id=="ascend" and f.kind=="realm" and f.axis=="hell" and f.level>0 and not Hell.active(s) then
         f.level=f.level-1;return "upper_circle",f.companion and 240 or 150
     elseif id=="press_seal" and f.kind=="realm" and f.axis=="hell" and f.level==2 then
         if f.imprint then return "already_copied",0 end

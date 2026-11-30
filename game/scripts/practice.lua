@@ -17,6 +17,7 @@ function Practice.floor_height(s,x,z)
     if GreatTower.inside(s) then return GreatTower.height(s,x,z) end
     if Overland.active(s) then return Overland.height(s,x,z) end
     if s and s.stair then return Stair.floor(s.stair.angle) end
+    if Hell.on_stair(s) then return Hell.floor(s,z) end
     if s and s.field and s.field.kind~="valley" then return RealmArt.ground(x,z) end
     if s and s.outside then return TowerArt.ground(x,z)-Ford.legacy_depth(s) end
     return 0

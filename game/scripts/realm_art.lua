@@ -23,6 +23,7 @@ local style = {
 local axis_number = {heaven=1, hell=2, order=3, chaos=4, magic=5, mundane=6}
 local atlas, mesh, items, obstacles, lamps = nil, {}, {}, {}, {}
 local current, current_kind, current_axis, current_seed, current_level, motion, emission
+local connected, passage_mesh, passage_bars
 local waiting,companion={},{}
 local lamp_colours={{3.65,.86,.19},{2.7,1.40,.48},{.70,1.60,2.05},{1.72,1.28,2.08}}
 local stone = {roughness=.84, cast_shadow=true}
@@ -62,13 +63,16 @@ function RealmArt.walkable(x,z,radius)
     return true
 end
 
+local function queue_model(shape)
+    local job=RealmArt.transfer
+    if not job then job={names={},targets={},attempt=1};RealmArt.transfer=job end
+    if not job.targets[shape] then job.targets[shape]={};job.names[#job.names+1]=shape end
+    return job.targets[shape]
+end
+
 local function bind_model(id,shape,material)
     if not mesh[shape] and RealmArt.streaming then
-        local job=RealmArt.transfer
-        if not job then job={names={},targets={},attempt=1};RealmArt.transfer=job end
-        if not job.targets[shape] then job.targets[shape]={};job.names[#job.names+1]=shape end
-        local targets=job.targets[shape]
-        targets[id]=material
+        queue_model(shape)[id]=material
         return
     end
     if not mesh[shape] then
@@ -125,8 +129,63 @@ local function clear()
     for _,id in ipairs(items) do despawn(id) end
     items,obstacles,waiting={},{},{}
     current,current_kind,current_axis,current_seed,current_level,motion,emission=nil,nil,nil,nil,nil,nil,nil
-    baseline=-8
+    origin_z,baseline=-180,-8
+    connected,passage_bars=nil,nil
     RealmArt.points={}
+end
+
+local function passage_box(name,material,x,y,z,w,h,d)
+    passage_mesh=passage_mesh or eng.asset.box(1,1,1)
+    local id=eng.scene.spawn("hell_"..name)
+    eng.scene.set_mesh(id,passage_mesh,material)
+    eng.scene.set_pos(id,x,y,z)
+    eng.scene.set_scale(id,w,h,d)
+    items[#items+1]=id
+    return id
+end
+
+local function stairs(edge)
+    local p=Hell.passage(edge)
+    if not p then return end
+    local run=(p.upper-p.lower)/p.treads
+    local iron={color={.28,.24,.26,1},tex=atlas,metallic=.5,roughness=.6,cast_shadow=true}
+    for step=0,p.treads-1 do
+        local z=p.upper-(step+.5)*run
+        local y=Hell.height(p,z)
+        local name=edge.."_"..step
+        passage_box("stair_tread_"..name,stone,Hell.x,y-.13,z,p.width,.26,run+.035)
+        for _,side in ipairs({-1,1}) do
+            passage_box("stair_parapet_"..name.."_"..side,stone,Hell.x+side*(p.width/2+.09),y+.44,z,.19,1.1,run+.05)
+        end
+    end
+    local grate={y=p.high+1.11,z=p.upper,shown=true,rods={}}
+    for i=-2,2 do
+        grate.rods[i+3]=passage_box("stair_grate_"..edge.."_"..i,iron,Hell.x+i*.44,grate.y,p.upper,.086,2.22,.11)
+    end
+    passage_bars[edge]=grate
+end
+
+function RealmArt.sync_passages(s)
+    if not connected or not Hell.active(s) then return end
+    for edge,bar in pairs(passage_bars) do
+        local shown=not Hell.open(s,edge)
+        if bar.shown~=shown then
+            local y=bar.y+(shown and 0 or 2.45)
+            for i,id in ipairs(bar.rods) do eng.scene.set_pos(id,Hell.x+(i-3)*.44,y,bar.z) end
+            bar.shown=shown
+        end
+    end
+end
+
+local function prefetch_hell()
+    if not RealmArt.streaming then return end
+    local names={"hell-land","hell-light"}
+    for i=1,3 do
+        names[#names+1]="hell-circle-"..i
+        names[#names+1]="hell-lamps-"..i
+    end
+    for i=1,4 do names[#names+1]="traveller-"..i end
+    for _,name in ipairs(names) do if not mesh[name] then queue_model(name) end end
 end
 
 local function winter_light()
@@ -157,16 +216,25 @@ local function point(x,z)
     return {x=origin_x+x,y=surface(current,z),z=origin_z+z}
 end
 
-function RealmArt.show(kind,axis,seed,level)
+function RealmArt.show(kind,axis,seed,level,hell)
     if (kind~="frontier" and kind~="realm" and kind~="road") or not axis_number[axis] then return nil end
     seed=math.floor(tonumber(seed) or 1)
     level=kind=="realm" and axis=="hell" and math.max(0,math.min(3,math.floor(tonumber(level) or 0))) or 0
-    if kind==current_kind and axis==current_axis and seed==current_seed and level==current_level then return RealmArt.points end
+    local linked=kind=="realm" and axis=="hell" and hell~=nil
+    if kind==current_kind and axis==current_axis and seed==current_seed and level==current_level and linked==connected then
+        return RealmArt.points
+    end
     local was_realm=current_kind=="realm"
     clear();load_atlas()
     local name=kind=="realm" and axis or "frontier"
     current,current_kind,current_axis,current_seed,current_level=style[name],kind,axis,seed,level
-    baseline=-8-3.4*level
+    baseline,connected=Hell.base(level),linked
+    if linked then
+        origin_z=Hell.centre(level)
+        passage_bars={}
+        stairs(level-1);stairs(level)
+        prefetch_hell()
+    end
     local pick=World.stream(seed,267+axis_number[axis]*7+(kind=="realm" and 1 or 0)+level*57)
     local sx=(pick(9)-5)*.09
     local side=pick(2)==1 and -1 or 1

@@ -65,7 +65,7 @@ local prepare=coroutine.create(function()
         f.glyph,f.bearing,f.drift=site.sigil,site.bearing,site.bearing
         s.discoveries.cast,s.life.charge=true,1500
         assert(Atlas.enter(s)=="realm_entered")
-        local entrance=RealmArt.show(f.kind,f.axis,s.world.scenery,f.level).entrance
+        local entrance=RealmArt.show(f.kind,f.axis,s.world.scenery,f.level,f.hell).entrance
         s.x,s.z,s.yaw,s.pitch=entrance.x,entrance.z,0,-3
     else
         local kind=assert(scene:match("^biome_(.+)$"))

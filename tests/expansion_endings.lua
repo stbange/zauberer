@@ -45,7 +45,14 @@ local function crossing(s,axis)
     choose(-2)
     if axis=="hell" and s.world.vow=="rescue" then
         for level=1,3 do
-            approach("threshold","r_gate");label("do.descend");assert(s.field.level==level,ui.notice)
+            approach("threshold","r_gate");label("do.open_hell_stair")
+            assert(s.field.level==level-1 and Hell.open(s,level-1),ui.notice)
+            choose(-2)
+            local passage=Hell.passage(level-1)
+            walk(Hell.x,ui.z);walk(Hell.x,(passage.upper+passage.lower)*.5)
+            assert(Hell.on_stair(s) and s.field.level==level-1)
+            walk(Hell.x,passage.lower-.55)
+            assert(s.field.level==level and not Hell.on_stair(s))
             if level==2 then
                 approach("record","r_record")
                 local mark=ui.view().body
@@ -63,7 +70,13 @@ local function crossing(s,axis)
         end
         assert(s.field.companion)
         choose(-2);choose(-2)
-        while s.field.level>0 do approach("entrance","r_entry");label("do.ascend") end
+        while s.field.level>0 do
+            local level=s.field.level
+            local passage=Hell.passage(level-1)
+            approach("entrance","r_entry");choose(-2)
+            walk(Hell.x,ui.z);walk(Hell.x,passage.upper+.55)
+            assert(s.field.level==level-1 and not Hell.on_stair(s))
+        end
     end
     approach("entrance","r_entry");label("do.leave_realm")
     assert(L.active(s) and s.field.walkable and s.field.evidence[axis] and not s.life.dead)

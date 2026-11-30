@@ -39,5 +39,9 @@
   "loc.frontier_cairn": "Halfway survey cairn",
   "open.frontier_cairn": "Read the survey cairn",
   "frontier.walk_home": "Follow the trail back to the parish or choose a surveyed road from the map.",
-  "do.frontier_home": "Follow this trail home"
+  "do.frontier_home": "Follow this trail home",
+  "do.open_hell_stair": "Use the lantern to open the stair",
+  "msg.hell_stair_ready": "The lantern lifts the grate. The stone treads are visible below.",
+  "passage.stairs_up": "Walk through the arch and climb the stairs to the previous circle.",
+  "passage.stairs_down": "Walk through the raised grate to descend to the next circle."
 }

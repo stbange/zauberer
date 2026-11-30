@@ -53,6 +53,7 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
     function m.r_entry()
         local f=ui.run.field
         if f.kind=="road" then return t("road.homeward"),t("road.return"),{action("valley","do.early_return")} end
+        if f.level>0 and Hell.active(ui.run) then return t("loc.r_entry"),t("passage.stairs_up"),{} end
         if f.level>0 then return t("loc.r_entry"),t("passage.return"),{action("ascend")} end
         if f.walkable then
             local home=button(t("do.frontier_home"),function()
@@ -106,10 +107,14 @@ function AtlasUI.attach(m,ui,t,fmt,link,action,button,menu,act)
         if f.kind=="road" then return t("road.onward"),fmt("road.last",Atlas.site(s).km/2,t("frontier."..f.axis)),{action("onward")} end
         if f.kind=="realm" and f.axis=="hell" then
             local opts={}
-            if f.level<3 then opts[#opts+1]=action("descend")
+            local body=fmt("deep.read",f.level)..(f.level>0 and "\n"..t("passage.read."..f.level) or "")
+            if f.level<3 and Hell.active(s) then
+                if Hell.open(s,f.level) then body=body.."\n"..t("passage.stairs_down")
+                else opts[#opts+1]=action("descend","do.open_hell_stair") end
+            elseif f.level<3 then opts[#opts+1]=action("descend")
             elseif not f.companion then opts[#opts+1]=link("travellers") end
             if f.level==0 then opts[#opts+1]=action("back_realm","do.leave_realm") end
-            return t(f.level>0 and "passage."..f.level or "loc.r_gate"),fmt("deep.read",f.level)..(f.level>0 and "\n"..t("passage.read."..f.level) or ""),opts
+            return t(f.level>0 and "passage."..f.level or "loc.r_gate"),body,opts
         end
         if f.kind=="realm" then return t("loc.r_gate"),report(s),{action("back_realm","do.leave_realm")} end
         local opts={action("threshold","do.enter_gate")}

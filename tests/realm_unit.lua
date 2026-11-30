@@ -157,4 +157,23 @@ assert(named('land').shape:find('hell-circle-3',1,true) and by_name.returning_tr
 assert(loaded['assets/realms/visual/hell-circle-3.glb']==1)
 RealmArt.hide();RealmArt.guide(nil,0,0,.02);RealmArt.show('realm','hell',5,3);assert(not RealmArt.transfer)
 RealmArt.hide()
+dofile('game/scripts/realm_art.lua')
+RealmArt.streaming=true
+eng.asset.box=function() local i=id();assets[i]="primitive";return i end
+local connected={field={kind="realm",axis="hell",level=0,hell={open={}}}}
+local plan=Hell.passage(0)
+RealmArt.show("realm","hell",71,0,connected.field.hell)
+local next_chamber=false
+for _,name in ipairs(assert(RealmArt.transfer).names) do if name=="hell-circle-3" then next_chamber=true end end
+assert(next_chamber and RealmArt.complete_stream(true))
+assert(equal(by_name.hell_stair_tread_0_0.y+.13,plan.high))
+local grate=assert(by_name.hell_stair_grate_0_0)
+local closed_y=grate.y
+RealmArt.sync_passages(connected);assert(grate.y==closed_y)
+connected.field.hell.open[1]=true
+RealmArt.sync_passages(connected);assert(grate.y>closed_y+2)
+local chamber=RealmArt.show("realm","hell",71,1,connected.field.hell)
+assert(not RealmArt.transfer and equal(chamber.entrance.z,Hell.centre(1)+9.11))
+assert(equal(RealmArt.ground(Hell.x,plan.lower),plan.low))
+RealmArt.hide()
 eng,RealmArt,World,TowerArt=before_eng,before_realm,before_world,before_tower
