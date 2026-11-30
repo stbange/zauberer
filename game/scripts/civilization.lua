@@ -295,15 +295,18 @@ function C.claim(s,site)
     end
 end
 
+function C.copyist_present(s)
+    local copyist=FieldMagic.state(s).people.copyist
+    return s.world.civilization.version==1 or not copyist or (copyist.health or 100)>0
+end
+
 local function witness(s,source)
     local material=s.world.civilization.sources and s.world.civilization.sources[source]
     if material then return material.site==ward_office(s,material.ward) end
     if source=="silt" then
         return GreatTower.inside(s) and s.tower.floor==1 and not s.tower.flight
     elseif source=="copy" then
-        local copyist=FieldMagic.state(s).people.copyist
-        local present=s.world.civilization.version==1 or not copyist or (copyist.health or 100)>0
-        return near_site(s,"parish") and present
+        return near_site(s,"parish") and C.copyist_present(s)
     elseif source=="beam" then return near_site(s,"market")
     elseif source=="seal" then return s.field.kind=="realm" and s.field.axis=="order"
     elseif source=="palace" then return near_site(s,"capital") end

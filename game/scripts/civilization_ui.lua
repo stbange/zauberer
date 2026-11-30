@@ -95,6 +95,7 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
     for _,key in ipairs({"parish","market","capital","port","province"}) do
         local site=key
         extend("land_"..site,function(s,options)
+            local copyist=site=="parish" and C.copyist_present(s)
             options[#options+1]=link("history_beliefs")
             options[#options+1]=link("history_census")
             options[#options+1]=link("satchel")
@@ -104,7 +105,8 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
                 options[#options+1]=action("history_courier",nil,site)
             end
             if site=="parish" then
-                options[#options+1]=action("history_evidence","do.history_copy","copy")
+                if copyist then options[#options+1]=action("history_evidence","do.history_copy","copy")
+                else options[#options+1]=link("history_evidence") end
                 if FieldMagicExpansion.revised_country(s) and C.oath_place(s) then
                     options[#options+1]=link("history_joint_oath")
                 end
@@ -131,6 +133,7 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             reading=reading.."\n"..fmt("history.charter",t("history.holder."..charter.holder),
                 t("history.rights."..charter.rights),t("history.due."..charter.due),charter.since)
             if site=="parish" then
+                if not copyist then reading=reading.."\n"..t("history.copyist_away") end
                 local source=append_tradition(s,options,"parish")
                 if source then reading=reading.."\n"..source end
             end

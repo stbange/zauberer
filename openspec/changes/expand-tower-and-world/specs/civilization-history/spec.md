@@ -60,3 +60,8 @@ Each of the four vows SHALL bind an existing person or institution, an earlier e
 
 - **WHEN** the rival buys the local manuscript before a rescue, rule, research or defence mage can read it
 - **THEN** the transfer persists. An alternative with a measurable cost in time, resources or obligation can still support that mage's objective.
+
+#### Scenario: Complete the research vow when the copyist is absent
+
+- **WHEN** the parish copyist is unavailable and the mage reads the parish's directions to the quay and provincial office
+- **THEN** the two offices offer independent records in different calendars. The mage can carry both to the tower and fulfil the research vow after comparing them at the calorimeter.

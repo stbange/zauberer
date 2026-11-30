@@ -183,6 +183,17 @@ def play(game, web, out):
         readings = saved_record(bays / "saves", "bay_witness")
         assert readings["open"] > readings["closed"] and readings["source"] == "oratory"
         records[493]["side_rooms"] = readings
+        recovery = root / "history-recovery"
+        recovery.mkdir()
+        path = recovery / "records.lua"
+        fixture = field_fixture("research_fallback_journey.lua")
+        for phase in ("setup", "notice", "approach_quay", "quay", "approach_stone", "stone", "approach_tower", "compare"):
+            path.write_text(f'recovery_phase="{phase}"\n' + fixture, encoding="utf-8")
+            frames = "8" if phase == "setup" or phase.startswith("approach_") else "6500"
+            run_script(game, web, 493, path, recovery, frames)
+        proof = saved_record(recovery / "saves", "recovery_witness")
+        assert proof["vow"] == "research" and proof["port"] != proof["province"]
+        records[493]["recovered_research"] = proof
         pact = root / "bailiff"
         pact.mkdir()
         path = pact / "key.lua"

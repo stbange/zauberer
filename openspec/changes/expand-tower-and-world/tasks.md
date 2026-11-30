@@ -168,7 +168,8 @@ Exercise M1–M7 together through four personal endings that arise from the gene
 - [x] Make the walkable Great Tower the first vow choice. Keep explicit first-release selection and test both starts through their normal controls. [Continuous journey](../../../tests/continuous_journey.lua)
 - [ ] For each vow generate a particular person or institution, an earlier event, a current interested party, a material cost and a satisfactory ending. Respect permanent death, the accepted price and the option to stay in the tower after fulfilment.
 - [x] Exercise 256 seed/vow cases and two control journeys per vow in both native and WASM. [Generator units](../../../tests/expansion_unit.lua) · [Expansion journeys](../../../tests/test_expansion.py)
-- [ ] Extend shuffled visit-order, conflicting archive and chunk seam coverage. Qualify loss of an informant, failure of a lift, emergency retreat and extended post-victory play.
+- [x] Fulfil the research vow using independent quay and provincial records when the parish copyist is absent. Resume at the calorimeter with both dated sources. [Research recovery journey](../../../tests/research_fallback_journey.lua)
+- [ ] Extend shuffled visit-order, conflicting archive and chunk seam coverage. Qualify loss of an informant for the other vows, failure of a lift, emergency retreat and extended post-victory play.
 - [ ] Compare native and WASM generation digests for fixed inputs. Interrupt writes at each transaction boundary. Replay after interruption, long absence, weather debt, remote custody transfer and death. The latest completed action has one charge and one effect.
 - [ ] Exercise the save/load and content-pack contracts with a real older distribution's profiles. Open an old campaign without rerolling geography, changing a recipe, reviving the mage or silently substituting a different effect. Starting a new mage selects the newly accepted version.
 

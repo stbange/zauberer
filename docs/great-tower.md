@@ -43,6 +43,8 @@ Inspect the foundations to find one trace of the upheaval. The market beam and t
 
 The evidence journal shows the calendar, original record and date of the surviving copy. Two copies of the same record count as one observation. The port and provincial witnesses report the upheaval in different calendars. Comparing their dates at the tower establishes the common year. The chronicle follows the displaced households, grain covenants and boundary surveys into the winter assize.
 
+If the copyist is unavailable, the parish points you to the quay tide board and the provincial boundary stone. Visit both offices and bring their dates to the calorimeter. Their independent records can fulfil the research vow.
+
 Copy the compact at the quay or provincial court to follow the claims of the kingdom, coastal empire and market league. The counterpart identifies the imperial seat and adds it to **Surveyed roads**. Travel there to copy its succession roll. The royal court and market guild keep their own rolls. In **Crowns and charters**, the journal records the copies, their ancestry and the result of any later assize.
 
 Open the **Grain ledger** at a settlement counter to see loads, arrivals and debts. At the royal court you can contract a provincial shipment on credit. The same wagon number appears in both ledgers, and you can read its tally board on the surveyed road. Pay at the royal court to close the outstanding balance at both ends.
@@ -108,6 +110,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Crowns and charters | Native and packaged WASM copied the quay counterpart and later the imperial succession roll at their desks. Both recorded the same compact, dates and imperial seat. Units check document origins and succession dates across 64 seeds. |
 | Grain ledgers | Both hosts dispatched 240 kg for 87 silver, inspected the wagon on the road, and read the same outstanding amount at the two courts. After restarting and paying at the royal court, the provincial book showed the paid receipt and a zero balance. |
 | Creation accounts | Both hosts opened the parish and chapel doors, copied the three human texts and dated the same split at the tower record desk after restarting. The rule journeys also copied the human deposition in Order through its prepared portal. |
+| Research with an absent copyist | Both hosts found the two leads in the parish, obtained the dated evidence at the quay and provincial court, and completed the research vow at the calorimeter after restarting. The two copies kept their own calendars and source records. |
 | Seasonal water | Units compare daily storage, losses and flow across adjacent basins. Native and packaged WASM crossed the date boundary on a low bank, restarted in the water at the same position and swam ashore. |
 | Bailiff's pact | Both hosts drew the same seeded ring and invoked the bailiff at a barred stair. The return stayed pending across a restart on the sill and closed the same latch when the mage stepped clear. Units also check an automatic return at expiry. |
 | Porter's Return Bell | Both hosts tagged a real 120 g breakfast tray, restarted at the stopped cage and released it. The chime and receipt appeared when that tray reached the shelf. Units cover expiry, repeat processing and a different parcel. |
