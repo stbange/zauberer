@@ -1,17 +1,19 @@
 -- SPDX-License-Identifier: MIT
 GreatTowerArt={}
 local T,A=GreatTower,GreatTowerArt
+local Rooms=TowerRooms
 local pi=math.pi
 local pieces,meshes={},{}
 local key,space,cube,disc,stone_tex,sun,lamplight,chandelier_light,glyph_plane
 local gallery_lamps={}
 local flames,glyphs,cages={},{},{}
-local stair_leaves={}
+local stair_leaves,room_leaves={},{}
 local joining,viewer,working
 local gate_view
 local smoke,sparks
 local chimney_smoke={}
 local walls=48
+local tower_pocket="great_tower"
 local stone={color={.78,.80,.79,1},roughness=.93,cast_shadow=true}
 local dark={color={.62,.64,.65,1},roughness=.95,cast_shadow=true}
 local wood={color={.24,.135,.083,1},roughness=.81,cast_shadow=true}
@@ -32,7 +34,7 @@ local tile={color={.39,.43,.42,1},roughness=.88,cast_shadow=false}
 local velvet={color={.28,.086,.074,1},roughness=.98,cast_shadow=false}
 
 function A.pocket()
-    space=space or eng.scene.register_pocket("great_tower")
+    space=space or eng.scene.register_pocket(tower_pocket)
     return space
 end
 
@@ -298,6 +300,53 @@ local function threshold(d,y,s)
     swing_stair_leaf(s,leaf)
 end
 
+local function swing_room_leaf(s,leaf)
+    local room=leaf.room
+    local fraction=Rooms.position(s,room)
+    if fraction==leaf.fraction then return end
+    local x,z,xx,zz=Rooms.leaf(room,fraction)
+    local yaw=math.deg(math.atan2(zz-z,x-xx))
+    eng.scene.set_pos(leaf.panel,(x+xx)/2,leaf.y+room.height/2,(z+zz)/2)
+    eng.scene.set_rot_deg(leaf.panel,0,yaw,0)
+    eng.scene.set_pos(leaf.handle,x+(xx-x)*.87,leaf.y+1.06,z+(zz-z)*.87)
+    eng.scene.set_rot_deg(leaf.handle,0,yaw,0)
+    leaf.fraction=fraction
+    return true
+end
+
+local function room_lamp_point(room,y)
+    return room.nx*6.0+room.tx*.63,y+1.84,room.nz*6.0+room.tz*.63
+end
+
+local function light_room(s,room,y)
+    local x,h,z=room_lamp_point(room,y)
+    eng.render.set_light(chandelier_light,{pos={x,h,z},range=10,color={9.2,5.51,2.69},
+        dir={room.nx,room.nz,room.light+Rooms.position(s,room)}})
+end
+
+local function room_door(s,room,y,ceiling)
+    local x,z=room.x,room.z
+    local yaw=math.deg(math.atan2(room.nx,room.nz))
+    local half=room.width/2
+    box("room_wall_head",stone,x,y+(ceiling+room.height)/2,z,room.width+.07,ceiling-room.height,.25,yaw)
+    for _,side in ipairs({-1,1}) do
+        local offset=side*(half+.09)
+        box("oak_jamb",wood,x+offset*room.tx,y+room.height/2,z+offset*room.tz,.17,room.height,.29,yaw)
+    end
+    box("oak_lintel",wood,x,y+room.height+.09,z,room.width+.34,.18,.33,yaw)
+    box("worn_sill",dark,x,y+.015,z,room.width,.03,.32,yaw)
+    local panel=box(room.id,wood,x,y+room.height/2,z,room.width-.03,room.height-.04,.11,yaw)
+    local handle=box("room_door_handle",gold,x,y+1.06,z,.13,.073,.26,yaw)
+    local lx,lh,lz=room_lamp_point(room,y)
+    box("lamp_bracket",iron,lx+room.nx*.28,lh-.18,lz+room.nz*.28,.23,.11,.77,yaw)
+    object("lamp_bowl",disc,gold,lx,lh-.13,lz,.19,.11,.19)
+    box("lamp_wick",wax,lx,lh,lz,.058,.16,.065,yaw)
+    local leaf={room=room,y=y,panel=panel,handle=handle}
+    local group=working and working.room_leaves or room_leaves
+    group[#group+1]=leaf
+    swing_room_leaf(s,leaf)
+end
+
 local function circle_gallery(y)
     box("chandelier_rod",iron,0,y+9.99,0,.08,3.97,.08)
     object("chandelier_rim",disc,iron,0,y+7.99,0,1.12,.07,1.12)
@@ -369,6 +418,8 @@ local function floor(s,index)
     for _,line in ipairs(T.partitions(s,index)) do
         plank("radial_wall",stone,line.x,line.z,line.xx,line.zz,y+height*.5,height,.25)
     end
+    local room=Rooms.plan(s,index)
+    if room then room_door(s,room,y,height) end
     for _,d in ipairs(T.doors(index)) do threshold(d,y,s) end
     for _,node in ipairs(T.floors[index][4]) do fitting(node[4],node[2],y,node[3],index,s) end
     if index==T.bedroom then bedroom_finish(y)
@@ -497,7 +548,8 @@ local function near_door(s)
 end
 
 local function open_viewer()
-    local pocket=eng.scene.register_pocket("tower_through_door")
+    local name="tower_through_door"
+    local pocket=eng.scene.register_pocket(name)
     local function anchor(name,where)
         local id=eng.scene.spawn(name)
         eng.scene.set_pocket(id,where)
@@ -507,10 +559,10 @@ local function open_viewer()
     local entry=anchor("tower_sightline_source",A.pocket())
     local exit=anchor("tower_sightline_destination",pocket)
     eng.portal.link(entry,exit,1.52,2.26,1,false,false)
-    eng.render.add_light({type="dir",pocket=pocket,dir={.14,-.56,-.34},color={1.57,1.48,1.39}})
+    eng.render.add_light({type="dir",pocket=name,dir={.14,-.56,-.34},color={1.57,1.48,1.39}})
     viewer={pocket=pocket,entry=entry,exit=exit,
-        lamp=eng.render.add_light({type="point",pocket=pocket,color={0,0,0},range=25}),
-        doorway=eng.render.add_light({type="point",pocket=pocket,color={0,0,0},range=19})}
+        lamp=eng.render.add_light({type="point",pocket=name,color={0,0,0},range=25}),
+        doorway=eng.render.add_light({type="point",pocket=name,color={0,0,0},range=19})}
 end
 
 local function stream_join(s)
@@ -521,12 +573,13 @@ local function stream_join(s)
     if joining and joining.key~=wanted then release_join() end
     if not joining then
         if not viewer then open_viewer() end
-        joining={key=wanted,pieces={},cages={},leaves={},index=index,thread=coroutine.create(function()
+        joining={key=wanted,pieces={},cages={},leaves={},room_leaves={},index=index,thread=coroutine.create(function()
             if index then floor(s,index) else stairs(s,door) end
         end)}
     end
     if joining.ready then
         for _,leaf in ipairs(joining.leaves) do swing_stair_leaf(s,leaf) end
+        for _,leaf in ipairs(joining.room_leaves) do swing_room_leaf(s,leaf) end
         return
     end
     working=joining
@@ -592,7 +645,7 @@ function A.reset()
     release_join()
     if not key then return end
     for _,id in ipairs(pieces) do eng.scene.despawn(id) end
-    pieces,cages,stair_leaves={},{},{}
+    pieces,cages,stair_leaves,room_leaves={},{},{},{}
     if smoke then eng.particles.set_rate(smoke,0);eng.particles.set_rate(sparks,0) end
     for _,emitter in ipairs(chimney_smoke) do eng.particles.set_rate(emitter,0) end
     key=nil
@@ -628,6 +681,9 @@ function A.sync(s)
     end
     if key==wanted then
         for _,leaf in ipairs(stair_leaves) do swing_stair_leaf(s,leaf) end
+        for _,leaf in ipairs(room_leaves) do
+            if swing_room_leaf(s,leaf) then light_room(s,leaf.room,leaf.y) end
+        end
         if indoors then stream_join(s) else release_join() end
         return
     end
@@ -648,23 +704,27 @@ function A.sync(s)
                 glyphs[name][i]={tex=tex,color=material.color,emissive=material.emissive,cast_shadow=false}
             end
         end
-        sun=eng.render.add_light({type="dir",pocket=A.pocket(),dir={.14,-.56,-.34},color={.92,.94,1.03},shadow=true})
-        lamplight=eng.render.add_light({type="point",pocket=A.pocket(),pos={-3,2,0},color={2.7,1.46,.64},range=11,shadow=true})
-        chandelier_light=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=37})
+        sun=eng.render.add_light({type="dir",pocket=tower_pocket,dir={.14,-.56,-.34},color={.92,.94,1.03},shadow=true})
+        lamplight=eng.render.add_light({type="point",pocket=tower_pocket,color={0,0,0},range=11})
+        chandelier_light=eng.render.add_light({type="point",pocket=tower_pocket,color={0,0,0},range=37})
         for i=1,2 do
-            gallery_lamps[i]=eng.render.add_light({type="point",pocket=A.pocket(),color={0,0,0},range=23})
+            gallery_lamps[i]=eng.render.add_light({type="point",pocket=tower_pocket,color={0,0,0},range=23})
         end
     end
     if flight then stairs(s,flight) else floor(s,index) end
     local height=flight and (T.base(flight.lower)+T.flight(flight.lower,flight.lane).dy*.5) or T.base(index)
+    local private=not flight and Rooms.plan(s,index)
     eng.render.set_light(sun,{color=flight and {1.5,1.38,1.27} or {1.94,1.88,1.80}})
     eng.render.set_light(lamplight,{pos=flight and {0,height+4,0} or {-3.42,height+1.47,-.73},
         color={3.6,2.53,1.56},range=flight and 25 or 16})
     local hall=not flight and tower.floor==T.hall
     local bedroom=not flight and index==T.bedroom
     local candle=bedroom and {-1.08,height+1.10,-T.inner(T.bedroom)+.25} or {0,height+8,0}
-    eng.render.set_light(chandelier_light,{pos=candle,range=bedroom and 8 or 37,
-        color=hall and {23,18,13} or bedroom and {3.6,2.10,1.0} or {0,0,0}})
+    if private then light_room(s,private,height)
+    else
+        eng.render.set_light(chandelier_light,{pos=candle,range=bedroom and 8 or 37,dir={0,0,0},
+            color=hall and {23,18,13} or bedroom and {3.6,2.10,1.0} or {0,0,0}})
+    end
     for i,id in ipairs(gallery_lamps) do
         if flight then
             local f=T.flight(flight.lower,flight.lane)

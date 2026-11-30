@@ -36,6 +36,14 @@ def run(game, web, seed):
             fixture.write_text(f'district_phase="{leg}"\n' + source, encoding="utf-8")
             run_script(game, web, 52, fixture, profile, frames)
         print("Walked 4.35 km between districts, restarted across the region boundary and entered the hall.", flush=True)
+    with TemporaryDirectory(prefix="zauberer-infirmary-") as directory:
+        profile = Path(directory)
+        source = field_fixture("tower_rooms_journey.lua")
+        for leg, frames in (("setup", "8"), ("enter", "2800"), ("recover", "1600")):
+            fixture = profile / f'infirmary_{leg}.lua'
+            fixture.write_text(f'room_phase="{leg}"\n' + source, encoding="utf-8")
+            run_script(game, web, 493, fixture, profile, frames)
+        print("Walked through the infirmary door and restarted with the mage inside and the door closed.", flush=True)
 
 
 if __name__ == "__main__":

@@ -130,6 +130,16 @@ def play(game, web, out):
         strike = saved_record(casting / "saves", "field_magic_witness")
         assert strike["law"] == "fireball" and strike["integrity"] == 68
         records[493]["parish_cast"] = strike
+        polities = root / "polities"
+        polities.mkdir()
+        path = polities / "rolls.lua"
+        fixture = field_fixture("polities_journey.lua")
+        for phase, frames in (("setup", "8"), ("quay", "13000"), ("approach", "8"), ("court", "6500")):
+            path.write_text(f'polity_phase="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, polities, frames)
+        rolls = saved_record(polities / "saves", "polity_witness")
+        assert rolls["source"] == "compact" and rolls["founding"] < rolls["compact"]
+        records[493]["polities"] = rolls
         mortality = root / "mortality"
         mortality.mkdir()
         path = mortality / "mortality.lua"

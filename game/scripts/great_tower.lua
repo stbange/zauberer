@@ -59,7 +59,7 @@ function T.install(s)
     local variants={}
     for i=1,#T.floors do variants[i]=pick(5) end
     variants[T.bedroom]=bedroom_variant
-    s.tower={floor=T.bedroom,variants=variants,doors={},seen={[T.bedroom]=true},stations={}}
+    s.tower={floor=T.bedroom,variants=variants,doors={},seen={[T.bedroom]=true},stations={},room_plan=TowerRooms.version}
 end
 
 function T.inside(s)
@@ -159,14 +159,18 @@ function T.partitions(s,index)
     local inner,outer=6,T.inner(floor)
     local phase=(variant-3)*.055
     local result={}
+    local room=TowerRooms.plan(s,floor)
     for j=0,3 do
         local a=phase+math.pi/4+j*math.pi/2
         for _,ends in ipairs({{inner,inner+1},{inner+3.4,outer-1.2}}) do
-            local x,z=polar(ends[1],a)
-            local xx,zz=polar(ends[2],a)
-            result[#result+1]={x=x,z=z,xx=xx,zz=zz}
+            if ends[1]>inner or not TowerRooms.bearing(room,a) then
+                local x,z=polar(ends[1],a)
+                local xx,zz=polar(ends[2],a)
+                result[#result+1]={x=x,z=z,xx=xx,zz=zz}
+            end
         end
     end
+    if room then for _,w in ipairs(room.walls) do result[#result+1]=w end end
     plans[key]=result
     return result
 end
@@ -211,7 +215,7 @@ local function walls_clear(s,floor,x,z,margin)
         local p=math.max(0,math.min(1,((x-w.x)*dx+(z-w.z)*dz)/(dx*dx+dz*dz)))
         if distance2(x,z,w.x+dx*p,w.z+dz*p)<(.13+margin)^2 then return false end
     end
-    return true
+    return not TowerRooms.blocked(s,TowerRooms.plan(s,floor),x,z,margin)
 end
 
 function T.lean_clear(s,x,z,xx,zz)
@@ -399,9 +403,9 @@ function T.bar(s,id)
 end
 
 function T.advance_doors(s,dt)
-    if not s or not s.tower or not s.tower.latches then return end
-    local changed=false
-    for _,door in pairs(s.tower.latches) do
+    if not s or not s.tower then return end
+    local changed=TowerRooms.advance(s,dt)
+    for _,door in pairs(s.tower.latches or {}) do
         local target=door.barred and 0 or 1
         if target~=door.fraction then
             local change=door.fraction+(door.barred and -1 or 1)*dt*2.35
@@ -511,6 +515,8 @@ function T.landmarks(s)
         list[#list+1]={"gallery_stair",x,z}
     end
     for _,d in ipairs(T.doors(tower.floor)) do list[#list+1]={d.id,d.x,d.z} end
+    local room=TowerRooms.plan(s)
+    if room then list[#list+1]={room.id,room.x,room.z} end
     return list
 end
 

@@ -25,6 +25,12 @@ The generator SHALL support kingdoms, multi-province empires, other forms of aut
 - **WHEN** succession is disputed across a kingdom and an imperial province
 - **THEN** claims refer to real offices, kinship or electoral obligations in that society, and the surviving settlements retain a dated consequence of the chosen settlement.
 
+#### Scenario: Read competing jurisdictions in their places of custody
+
+- **WHEN** the mage walks to the quay and provincial clerks and copies their versions of the compact
+- **THEN** the two copies preserve their own dates and refer to the same original. They describe distinct rights over customs, transport, ferry accounts and appeals.
+- **AND** the compact reveals the empire's seat as a surveyed road destination. The royal, imperial and league rolls preserve the dates and predecessors of their officeholders, and the journal records any later assize award.
+
 ### Requirement: Gods, religions and realm denizens have distinct histories
 
 Each campaign SHALL generate named gods and cult traditions with practices, constituencies and historical relationships. At least two independently attributable accounts of creation SHALL be discoverable. Each of the six visitable realms SHALL have historical human contact with a material, legal, cultural or ecological consequence.

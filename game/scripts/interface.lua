@@ -111,7 +111,9 @@ local function act(name,value)
 end
 
 local function target()
-    local candidates=Survey.landmarks(ui.run or ui.morning)
+    local s=ui.run or ui.morning
+    local candidates=Survey.landmarks(s)
+    local in_tower=GreatTower.inside(s)
     local fx,fz = -math.sin(math.rad(ui.yaw)), -math.cos(math.rad(ui.yaw))
     local ox,oz=ui.x,ui.z
     if ui.point and eng.xr.is_active() then
@@ -124,7 +126,9 @@ local function target()
         local angle = d < 0.05 and 1 or (dx*fx+dz*fz)/d
         if d < 2.15 and (angle > 0.29 or d < 0.67) then
             local worth = angle - d*0.28
-            if worth > score then best, score = p[1],worth end
+            if worth > score and (not in_tower or TowerRooms.visible(s,ox,oz,p[2],p[3],p[1])) then
+                best, score = p[1],worth
+            end
         end
     end
     if not ui.run and best~="case" and best~="hearth" then return nil end
@@ -886,6 +890,11 @@ function ui.update(dt)
                 end
                 account_move(s,ox,oz,previous_y,step)
                 recenter(s)
+                local goal=ui.land_destination
+                if goal and goal.exit and Overland.active(s) and not s.land.room then
+                    goal.survey=Overland.select_road(s,goal.id,goal.exit)
+                    goal.exit=nil
+                end
                 if landing and ui.dirty and not s.life.dead then commit() end
             end
         end

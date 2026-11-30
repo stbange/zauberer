@@ -328,6 +328,7 @@ function H.act(s,id,value)
     local h,b=s.tower,s.life
     if id=="tower_route" then return T.route(s,value) end
     if id=="tower_bar" then return T.bar(s,value) end
+    if id=="tower_room_door" then return TowerRooms.toggle(s,value) end
     if id=="tower_gallery" then return T.climb_gallery(s) end
     if id=="tower_cross" then
         if T.cross(s,value) then return "tower_crossed",4 end

@@ -985,11 +985,21 @@ local function district_access(w,x,z)
     return entries
 end
 
-function L.select_road(s,destination)
+function L.select_road(s,destination,exit)
     local w=s.world
     local goal=L.site(w,destination)
     if s.land.room or (not goal and destination~="gate") then return end
-    local x,z=L.position(s)
+    local wx,wz=L.position(s)
+    local departure=exit and L.site(w,exit.site)
+    local x,z=wx,wz
+    local prefix={{x,z}}
+    if departure then
+        x,z=departure.x,departure.z
+        local step_x,step_z=L.building_point(exit,0,L.hall.half_depth+2)
+        push_point(prefix,{step_x,step_z})
+        if not exit.ward then push_point(prefix,{x,step_z}) end
+        push_point(prefix,{x,z})
+    end
     local named,away="gate",math.sqrt(x*x+(z-gate_z)^2)
     for _,site in ipairs(w.landscape.places) do
         local distance=math.sqrt((x-site.x)^2+(z-site.z)^2)
@@ -997,9 +1007,8 @@ function L.select_road(s,destination)
     end
     local distant=goal and goal.road
     if distant and math.abs(goal.x-x)<12 and z>=distant[2] and z<goal.z+9 then
-        local path={{x,z}}
-        push_point(path,{goal.x,z});push_point(path,{goal.x,goal.z})
-        return path
+        push_point(prefix,{goal.x,z});push_point(prefix,{goal.x,goal.z})
+        return prefix
     end
     if not distant and (away<250 or x*x+z*z<11000^2) then return end
     local starts=district_access(w,x,z)
@@ -1022,7 +1031,7 @@ function L.select_road(s,destination)
         end
     end
     if not best then return end
-    local path={{x,z}}
+    local path=prefix
     for _,p in ipairs(best.a.path) do push_point(path,p) end
     for _,p in ipairs(best.middle) do push_point(path,p) end
     for i=#best.b.path,1,-1 do push_point(path,best.b.path[i]) end

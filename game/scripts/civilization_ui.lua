@@ -3,6 +3,14 @@ CivilizationUI={}
 
 function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
     local C,L=Civilization,Overland
+    local function append_roll(s,options)
+        local id=Polities.at_desk(s)
+        if id then
+            local learned=s.civil.rolls and s.civil.rolls[id]
+            options[#options+1]=learned and link("history_polities") or action("history_copy_roll",nil,id)
+            return t("loc.roll_"..id)
+        end
+    end
     local function council_body(s)
         local open=s.civil.assembly
         if not open then return t("history.assembly_unopened") end
@@ -40,8 +48,10 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
     extend("journal",function(_,options) table.insert(options,math.max(1,#options),link("history_chronicle")) end)
     extend("record_desk",function(_,options)
         options[#options+1]=link("history_chronicle")
+        options[#options+1]=link("history_polities")
         options[#options+1]=action("history_compare")
     end)
+    extend("land_remote",append_roll)
     extend("calorimeter",function(s,options)
         if GreatTower.inside(s) and s.tower.floor==8 then
             options[#options+1]=action("history_compare")
@@ -176,6 +186,8 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             if not inside then return title,body,{} end
             local stock=c.supply[site.id]
             body=body.."\n"..fmt("history.stocks",stock.people,math.floor(stock.food),stock.use,stock.yield,stock.credit)
+            local roll=append_roll(s,options)
+            if roll then body=body.."\n"..roll end
             if kind=="granary" then
                 local relief=c.relief and c.relief[site.id]
                 if relief then body=body.."\n"..t("history.relief."..relief.status) end
@@ -230,7 +242,22 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             t("history.event."..w.vow.event))
         return t("loc.history_chronicle"),C.summary(s,t).."\n\n"..named.."\n"..motive,{
             link("history_beliefs"),link("history_contacts"),link("history_evidence"),
+            link("history_polities"),
             s.civil.assembly and link("history_assembly") or nil}
+    end
+    function m.history_polities()
+        local s=ui.run
+        local lines={t("polity.summary")}
+        for _,id in ipairs(Polities.rolls) do
+            if s.civil.rolls and s.civil.rolls[id] then
+                lines[#lines+1]=Notebook.passages(Polities.passages(s.world,id),t)
+            end
+        end
+        if #lines==1 then lines[2]=t("polity.unread") end
+        if s.civil.regency then
+            lines[#lines+1]=fmt("polity.current_result",C.person_name(s.civil.regency.ruler,t))
+        end
+        return t("loc.history_polities"),table.concat(lines,"\n\n"),{link("history_chronicle")}
     end
     function m.history_assembly() return t("loc.history_assembly"),council_body(ui.run),{} end
     function m.history_beliefs()

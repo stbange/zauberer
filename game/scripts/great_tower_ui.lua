@@ -40,6 +40,19 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return fmt("tower.stair",level(i),T.floors[i][2]).."\n"..t("tower.walk_stair")
     end,function() return {stair_action("tower_landing",T.landing(ui.run))} end)
 
+    for _,name in ipairs({"infirmary","guest_cell","guest"}) do
+        local id=name.."_door"
+        read(id,function()
+            local s=ui.run
+            local _,open=TowerRooms.position(s,TowerRooms.plan(s))
+            return fmt("tower.room_door",t("loc."..name),t(open and "open" or "closed"))
+        end,function()
+            local s=ui.run
+            local _,open=TowerRooms.position(s,TowerRooms.plan(s))
+            return {action("tower_room_door",open and "do.close_room_door" or "do.open_room_door",id)}
+        end)
+    end
+
     read("tower_index",function()
         local s=ui.run
         local i=s.tower.floor
@@ -93,7 +106,9 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
     end,function()
         local function destination(label,id,name)
             return button(name or t(label),function()
-                ui.land_destination={label=label,id=id,name=name,survey=Overland.select_road(ui.run,id)}
+                local s=ui.run
+                local exit=s.land.physical and Overland.indoor_building(s)
+                ui.land_destination={label=label,id=id,name=name,exit=exit,survey=Overland.select_road(s,id)}
                 ui.notice=""
                 menu("walk")
             end)
@@ -102,10 +117,16 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         for _,site in ipairs(ui.run.world.landscape.places) do
             options[#options+1]=destination("loc.land_"..site.id,site.id)
         end
+        local court=Polities.known_seat(ui.run)
+        if court and court.road then
+            options[#options+1]=destination("loc.land_remote",court.id,fmt("polity.seat",t("history.place."..court.name)))
+        end
         for _,place in ipairs(Overland.district_destinations(ui.run)) do
             local site=place.site
-            local name=fmt("land.district_destination",t("history.place."..site.name),site.dx,site.dz)
-            options[#options+1]=destination("loc.land_remote",site.id,name)
+            if not court or court.id~=site.id then
+                local name=fmt("land.district_destination",t("history.place."..site.name),site.dx,site.dz)
+                options[#options+1]=destination("loc.land_remote",site.id,name)
+            end
         end
         options[#options+1]=link("routes")
         if ui.land_destination then
@@ -279,7 +300,7 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return fmt("tower.outfall_reading",h.bath.waste+h.waterworks.still.waste,h.outflow or 0)
     end,function() return {action("tower_drain")} end)
     read("linen",function() return fmt("tower.linen_reading",ui.run.stock.linen) end,function()
-        return {action("dress"),link("infirmary")}
+        return {action("dress")}
     end)
     read("winter_store",function()
         local s=ui.run

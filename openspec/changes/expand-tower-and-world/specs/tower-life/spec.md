@@ -20,6 +20,12 @@ The expansion SHALL provide the eighteen interior levels and open crown in the r
 - **WHEN** the player identifies the library or bedroom aperture from outdoors and visits that room
 - **THEN** height, wall bearing, sill and visible terrain agree with the exterior aperture and the selected site.
 
+#### Scenario: Enter and close a radial side room
+
+- **WHEN** a mage approaches the infirmary, pact guest chamber or solar guest room
+- **THEN** the walls and leaf block movement and observation from the corridor. The player can open the door from either side and walk in through the same sill. An occupied swing prevents closing.
+- **AND** each door keeps its angle and intent when saved. The main passage remains clear around the enclosure. The infirmary inspection and dressing are reachable on foot beside the bed.
+
 ### Requirement: Separate workrooms support physical work and discovery
 
 The kitchen, bath, stillhouse, artificery, ritual hall, library, summoning room, rune shop, casting gallery, herbarium, observatory and other spaces in the room book SHALL support their specified instruments and actions. Instruments, ingredients, books and samples SHALL have an identifiable location and custody throughout a trial.
@@ -42,7 +48,7 @@ The kitchen, bath, stillhouse, artificery, ritual hall, library, summoning room,
 
 ### Requirement: The household moves real matter and spends real campaign time
 
-Rooms SHALL exchange heat, water, goods and labour via identifiable sources, connections and destinations. The eight-metre lift SHALL supply the kitchen from the headworks. A known-route traversal SHALL account for load, elapsed time, locked doors and interruptions in the same way as the ordinary journey.
+Rooms SHALL exchange heat, water, goods and labour via identifiable sources, connections and destinations. The eight-metre lift SHALL supply the kitchen from the headworks. Guidance SHALL indicate the next accessible threshold while the mage walks. The walk SHALL account for load, elapsed time, locked doors and interruptions.
 
 #### Scenario: Stop a delivery
 

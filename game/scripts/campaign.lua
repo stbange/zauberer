@@ -62,6 +62,7 @@ function Campaign.resume(store)
         end
         Overland.restore_walkable_room(s)
         Atlas.restore_routes(s)
+        TowerRooms.restore(s)
     end
     return s,head and head.slot
 end

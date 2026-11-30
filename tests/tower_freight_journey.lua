@@ -8,7 +8,7 @@ local function floor(i)
 end
 
 local function transfer()
-    walk(1.8,2.8);walk(1.8,-2.78);walk(7.17,-2.78);inspect(8.56,-2.78,"freight")
+    walk(0,-2.78);walk(7.17,-2.78);inspect(8.56,-2.78,"freight")
 end
 
 local function staffed()
@@ -29,7 +29,7 @@ local function staffed()
     local tray=s.tower.delivery
     assert(tray.id==house.job.tray and tray.stop=="bar" and s.stock.grain==2)
     label("do.tower_freight");choose(-2);floor(17)
-    walk(1.8,2.5);walk(1.8,-2.8);walk(3.2,-2.8);inspect(4,-4,"breakfast_shelf")
+    walk(0,-2.8);walk(3.2,-2.8);inspect(4,-4,"breakfast_shelf")
     for _=1,3 do if not s.tower.breakfast then label("do.wait") end end
     assert(house.job.stage=="received" and house.trays==1 and s.tower.breakfast.id==tray.id)
     label("do.tower_eat_tray")
@@ -63,7 +63,7 @@ local function exercise()
         local midway=TowerHouse.cage_height(s,"solar")
         assert(midway>T.base(10) and midway<T.base(17))
         choose(-2);floor(17)
-        walk(1.8,2.5);walk(1.8,-2.8);walk(3.2,-2.8);inspect(4,-4,"breakfast_shelf")
+        walk(0,-2.8);walk(3.2,-2.8);inspect(4,-4,"breakfast_shelf")
         if not s.tower.breakfast then label("do.wait") end
         assert(s.tower.breakfast.id==tray.id and not s.tower.delivery)
         label("do.tower_eat_tray");assert(not s.tower.breakfast and s.life.meal)

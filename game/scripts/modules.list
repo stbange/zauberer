@@ -5,6 +5,7 @@ scripts/district_road.lua
 scripts/overland.lua
 scripts/wards.lua
 scripts/history_records.lua
+scripts/polities.lua
 scripts/charter_assembly.lua
 scripts/civilization.lua
 scripts/sky.lua
@@ -14,6 +15,7 @@ scripts/scriptorium.lua
 scripts/circle_geometry.lua
 scripts/craft_catalog.lua
 scripts/great_tower.lua
+scripts/tower_rooms.lua
 scripts/stair.lua
 scripts/stride.lua
 scripts/waypact.lua

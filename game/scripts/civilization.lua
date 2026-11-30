@@ -44,7 +44,7 @@ function C.generate(w)
         contacts[i]={id=axis,year=failure+6*i,house=politics(8),
             site=places[(i-1)%#places+1],witness=i%2==1 and "covenant" or kind}
     end
-    w.civilization={version=2,year=age,epoch=failure,event=kind,chronicle=chronicles,contacts=contacts,
+    w.civilization={version=2,government_version=Polities.version,year=age,epoch=failure,event=kind,chronicle=chronicles,contacts=contacts,
         cults={{god=beliefs(12),form=cult_forms[first],site="parish",founded=pre+37},
             {god=beliefs(12)+12,form=cult_forms[other],site="port",founded=pre+183}},
         houses={crown=politics(12),empire=politics(12),successor=politics(12)+12},
@@ -90,6 +90,8 @@ end
 function C.install(s)
     if not s.world.civilization then return end
     HistoryRecords.install(s.world)
+    local history=s.world.civilization
+    history.government_version=history.government_version or Polities.version
     local rival={depart=7200,energy=2400,cargo=0,stage="home"}
     if s.civil then s.civil.rival=s.civil.rival or rival;return end
     local supply={}
@@ -417,6 +419,7 @@ function C.act(s,id,value)
     local c=s.civil
     if not c then return end
     if id=="history_evidence" then return record(s,value) end
+    if id=="history_copy_roll" then return Polities.copy(s,value) end
     if id=="history_assembly_call" or id=="history_assembly_seal" or id=="history_delegate" then
         local site,ward=ward_office(s,"court")
         if not site then site,ward=ward_office(s,"guild") end
