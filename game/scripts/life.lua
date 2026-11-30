@@ -21,6 +21,13 @@ function Life.temperature(pot)
     return clamp((pot.energy / pot.mass - latent_fusion) / specific_heat, 0, 100)
 end
 
+function Life.exchange_liquid(kg, energy, ambient, conductance, seconds)
+    -- Exact heat exchange over an interval with a fixed air temperature.
+    local equilibrium = kg * (latent_fusion + specific_heat * ambient)
+    local decay = math.exp(-conductance * seconds / (kg * specific_heat))
+    return equilibrium + (energy - equilibrium) * decay
+end
+
 function Life.liquid(pot)
     return clamp(pot.energy / latent_fusion, 0, pot.mass)
 end

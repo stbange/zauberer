@@ -40,9 +40,11 @@ function H.install(s,morning)
         s.tower.bedfire={fuel=b.fuel,lit=b.lit,draft=b.draft,room=b.room,shutters=false,
             flue=opening and b.flue}
         if opening then b.flue=nil end
-        s.tower.bath={cold=0,hot=0,waste=0}
+        s.tower.bath={cold=0,hot=0,waste=0,energy=0}
         b.fuel,b.lit,b.room=0,false,1
     end
+    local bath=s.tower.bath
+    bath.energy=bath.energy or Life.water(bath.cold,4).energy+Life.water(bath.hot,44).energy
     for _,outlet in ipairs(T.flues) do
         local fire=T.fire(s,outlet[1])
         fire.flue=fire.flue or {open=true,vented=0,spilled=0,air=0}
@@ -182,7 +184,7 @@ end
 function H.bath_temperature(s)
     local bath=s.tower.bath
     local total=bath.hot+bath.cold
-    return total>0 and (4*bath.cold+44*bath.hot)/total or 4
+    return total>0 and Life.temperature({mass=total,energy=bath.energy}) or 4
 end
 
 function H.freight_help(s,servant)
@@ -257,6 +259,14 @@ end
 function H.advance(s,dt)
     local h=s.tower
     if not h then return end
+    local bath=h.bath
+    local filled=bath.cold+bath.hot
+    if filled>0 then
+        local door=TowerRooms.find(s,"bath_room",5)
+        local opening=TowerRooms.position(s,door)
+        local conductance=1.4+1.7*opening
+        bath.energy=Life.exchange_liquid(filled,bath.energy,H.temperature(s,5),conductance,dt)
+    end
     local fire=h.bedfire
     local burned=fire.lit and math.min(fire.fuel,rate(fire,.00034,.00011)*dt) or 0
     fire.fuel=math.max(0,fire.fuel-burned)
@@ -428,13 +438,14 @@ function H.act(s,id,value)
             if not Practice.take(source,key,.25) then return "empty",0 end
             if temperature=="hot" then b.charge=b.charge-41800 end
             bath[temperature]=bath[temperature]+.25
+            bath.energy=bath.energy+Life.water(.25,temperature=="hot" and 44 or 4).energy
             return "tower_bath_filled",22
         end
         if bath.cold+bath.hot<.5 then return "tower_bath_short",0 end
         local temperature=H.bath_temperature(s)
         if temperature>42 then return "tower_bath_hot",0 end
         bath.waste=bath.waste+bath.cold+bath.hot
-        bath.cold,bath.hot=0,0
+        bath.cold,bath.hot,bath.energy=0,0,0
         return "tower_washed",150
     elseif id=="tower_load_tray" and h.floor==T.kitchen then
         return load_tray(s)

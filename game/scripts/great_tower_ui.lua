@@ -209,7 +209,7 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return {action("tower_wash","do.bath_cold","cold"),action("tower_wash","do.bath_hot","hot"),
             action("tower_wash","do.bath_pipe_cold","pipe_cold"),action("tower_wash","do.bath_pipe_hot","pipe_hot"),
             action("tower_water_valve"),action("tower_wash","do.tower_rain_rinse","rain"),
-            action("tower_wash","do.bath_wash","wash")}
+            action("tower_wash","do.bath_wash","wash"),action("wait")}
     end)
     read("infirmary",function()
         local body=ui.run.life

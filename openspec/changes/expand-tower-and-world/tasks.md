@@ -90,6 +90,8 @@ Using the M0 measurements, build a player-scale greybox of all eighteen interior
 
 ## M2 · Live and experiment in the house
 
+- [x] Retain the bath basin's heat and mass across a restart. Measure its temperature after five minutes with the door open, and verify the same drained mass through portrait touch. [Bath journey](../../../tests/tower_rooms_journey.lua)
+
 Use the M1 building for the first breakfast and a working journey through the library, stillhouse and great hall.
 
 - [ ] Carry the existing hearth, pot, water physics, injury and nutrition into named rooms. Connect the −3 m intake and +5 m kitchen header, bath mixing, heat loss, shutters, flues, distinct water stores and greywater. Give doors and containers saved state.

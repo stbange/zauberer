@@ -58,8 +58,8 @@ function R.rooms(s,index)
     return plans[key]
 end
 
-function R.find(s,name)
-    for _,room in ipairs(R.rooms(s)) do
+function R.find(s,name,index)
+    for _,room in ipairs(R.rooms(s,index)) do
         if room.name==name or room.id==name then return room end
     end
 end
