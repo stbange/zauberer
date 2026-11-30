@@ -1,9 +1,11 @@
 -- SPDX-License-Identifier: MIT
-TowerRooms={version=2}
+TowerRooms={version=3}
 local R=TowerRooms
 R.layouts={
     [5]={name="infirmary",bearing=117,half=26,width=1.55,light=10},
+    [8]={name="optical_bay",bearing=315,half=28,width=1.44,light=11,dark=true},
     [10]={name="guest_cell",bearing=117,half=23,width=1.38,light=12},
+    [14]={name="oratory",bearing=45,half=26,width=1.48,light=13},
     [15]={name="drying",bearing=45,half=29,width=1.52,light=15},
     [17]={name="guest",bearing=117,half=25,width=1.36,light=14},
 }
@@ -30,7 +32,7 @@ function R.plan(s,index)
     local outer=6.7
     local plan={name=definition.name,id=definition.name.."_door",angle=angle,half=half,spread=math.tan(half),
         front=front,outer=outer,x=x,z=z,nx=nx,nz=nz,tx=tx,tz=tz,width=width,height=height,
-        light=definition.light,walls={}}
+        light=definition.light,dark=definition.dark,walls={}}
     for _,sign in ipairs({-1,1}) do
         local start_x,start_z=x+sign*side*tx,z+sign*side*tz
         plan.walls[#plan.walls+1]={x=start_x,z=start_z,xx=start_x/inner*outer,zz=start_z/inner*outer}

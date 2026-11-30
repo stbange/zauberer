@@ -1068,10 +1068,13 @@ inspect_menu("roof_flues")
 local potable=s.stock.water
 eq(Campaign.act(s,"tower_roof_water"),"poured")
 near(s.stock.water,potable+.24)
-inside(s,14)
+inside(s,T.archive)
+eq(Campaign.act(s,"history_offering"),"history_out_of_reach")
+s.x,s.z=3.07,-3.2
 inspect_menu("oratory")
 eq(Campaign.act(s,"history_offering"),"history_offered")
 eq(Campaign.act(s,"history_offering"),"history_already")
+assert(s.notes[#s.notes].origin=="oratory")
 outside(s,"market")
 inspect_menu("land_market")
 s.land_receipt={metres=8932,seconds=7300,surveyed=true}

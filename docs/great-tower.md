@@ -65,6 +65,8 @@ In the stillhouse, **The Telltale Joint** stains the first leaking joint during 
 
 At +80 m, choose a specimen at the drawers, then open the drying room door and walk to the tray. Load one specimen, open or close the air vent and take a reading. The tray shows temperature, total mass and moisture. Drying continues as you spend time elsewhere. Returning the specimen to a drawer preserves its origin, grade and remaining moisture.
 
+Use the proof fork in the dark bay at +27 m. Close the door, take a blank reading with clear water, then measure the receiver. Open the door and use the same blank to see how stray light affects the result. At +73 m, enter the oratory to read the altar's dedication and leave a measured offering.
+
 ## Screens from the preview
 
 These frames show campaigns played in the browser and native builds. The native frames use the engine's capture camera.
@@ -80,6 +82,7 @@ These frames show campaigns played in the browser and native builds. The native 
 | [![The forge repair record after the millwright refitted the drive](screenshots/forge-repair.jpg)](screenshots/forge-repair.jpg)<br>The millwright’s signed repair for the bellows drive. | [![An open oak door with the infirmary bed and lamp beyond](screenshots/infirmary.png)](screenshots/infirmary.png)<br>The infirmary seen through its open oak door. |
 | [![The two leaves of the open great gate from the winter road](screenshots/great-gate.png)](screenshots/great-gate.png)<br>The open great gate from the winter road. | [![The stair between Hell's upper circles under an orange sky](screenshots/hell-physical-stair.png)](screenshots/hell-physical-stair.png)<br>The open stair between Hell's upper circles. |
 | [![The summoned bailiff holds a brass key beside a stair door](screenshots/bailiff-key.png)](screenshots/bailiff-key.png)<br>The bailiff beside the stair whose key it holds. | [![Open louvres and a silverfrond specimen on a slatted tray](screenshots/herbarium-drying.png)](screenshots/herbarium-drying.png)<br>The loaded drying rack at +80 m. |
+| [![Candles and the offering bowl on a stone altar](screenshots/oratory.png)](screenshots/oratory.png)<br>The oratory altar at +73 m. | |
 
 The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-ART.md).
 
@@ -110,6 +113,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Porter's Return Bell | Both hosts tagged a real 120 g breakfast tray, restarted at the stopped cage and released it. The chime and receipt appeared when that tray reached the shelf. Units cover expiry, repeat processing and a different parcel. |
 | Millrace diversion | Both hosts walked to the bank mark, performed the working and restarted halfway through it. The upstream gauge went from 6.000 to 4.000 tonnes as the meadow stake rose to 2.000 tonnes. The journal kept one receipt. |
 | Herbarium drying | Both hosts opened the drying room, transferred one specimen, worked the vent, weighed the tray and restarted between readings. The specimen kept 4 g of solid matter and returned to a drawer with about 5.07 g of moisture and its original provenance. |
+| Optical dark bay and oratory | Both hosts read 39.8% transmission with the dark bay shut and 44.9% after restarting and opening it, using the same blank. The oratory journey walked to the altar and recorded a measured offering there. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

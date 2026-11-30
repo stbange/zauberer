@@ -1,5 +1,7 @@
 {
   "loc.proof": "The glassmaker’s proof fork",
+  "proof.stray": "Stray light adds %.1f%% of the blank beam. The last blank admitted %.1f%%.",
+  "msg.proof_reach": "Stand beside the proof bench to work the fork.",
   "loc.proof_card": "The glassmaker’s proof card",
   "proof.empty_stand": "Two screw holes flank the receiving glasses. A trade mark on the oak names the village glassmaker.",
   "proof.loose": "The fork is still wrapped in your pack. The holes in its brass rail fit the screws beside the receivers.",

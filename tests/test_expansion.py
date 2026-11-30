@@ -173,6 +173,16 @@ def play(game, web, out):
         drying = saved_record(dry / "saves", "drying_witness")
         assert drying["dry"] == 4 and drying["count"] == 2 and 4000 < drying["moisture"] < 6000
         records[493]["drying"] = drying
+        bays = root / "optical-bay"
+        bays.mkdir()
+        path = bays / "light.lua"
+        fixture = field_fixture("optical_bay_journey.lua")
+        for phase in ("setup", "blank", "ambient", "approach_oratory", "offering"):
+            path.write_text(f'bay_phase="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, bays, "8" if phase in ("setup", "approach_oratory") else "6500")
+        readings = saved_record(bays / "saves", "bay_witness")
+        assert readings["open"] > readings["closed"] and readings["source"] == "oratory"
+        records[493]["side_rooms"] = readings
         pact = root / "bailiff"
         pact.mkdir()
         path = pact / "key.lua"

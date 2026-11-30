@@ -52,6 +52,16 @@ The kitchen, bath, stillhouse, artificery, ritual hall, library, summoning room,
 - **THEN** moisture falls at a rate set by the air and vent. Solid mass stays fixed. The journal records the readings.
 - **AND** restarting preserves the tray, vent and specimen. Retrieving it once returns the same origin, grade and remaining moisture to a drawer.
 
+#### Scenario: Control stray light at the proof fork
+
+- **WHEN** the mage closes the dark bay door, takes a blank reading, and measures a receiver before and after reopening the door
+- **THEN** the open door adds stray light to the reading, and the journal records the conditions of the blank and the measurement. Reloading keeps the same blank and door state.
+
+#### Scenario: Make an offering at the oratory altar
+
+- **WHEN** the mage walks through the oratory door and leaves water at the dedicated altar
+- **THEN** the journal records the place and the local patron. The water is taken from the carried supply only when the altar is within reach.
+
 ### Requirement: The household moves real matter and spends real campaign time
 
 Rooms SHALL exchange heat, water, goods and labour via identifiable sources, connections and destinations. The eight-metre lift SHALL supply the kitchen from the headworks. Guidance SHALL indicate the next accessible threshold while the mage walks. The walk SHALL account for load, elapsed time, locked doors and interruptions.

@@ -64,9 +64,10 @@ function CivilizationUI.attach(m,ui,t,fmt,link,action,button)
             if s.world.vow=="research" and s.civil.reproduced then options[#options+1]=action("fulfil") end
         end
     end)
-    extend("oratory",function(_,options)
+    extend("oratory",function(s,options)
         options[#options+1]=link("history_beliefs")
         options[#options+1]=action("history_offering")
+        return fmt("history.oratory_dedication",C.person_name(s.world.civilization.cults[1].god,t))
     end)
     extend("victory",function(s,options)
         options[#options+1]=link("history_chronicle")

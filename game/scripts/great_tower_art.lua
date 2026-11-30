@@ -265,6 +265,25 @@ local function fitting(kind,x,y,z,index,s)
                 box("brass_parcel_tag",gold,x+.09,y+1.07,z+.16,.115,.021,.084,-14)
             end
         end
+    elseif kind=="proof_bench" then
+        table_at(x,y,z,1.48,.76)
+        box("proof_baffle",iron,x,y+1.26,z-.28,1.32,.62,.11)
+        box("proof_slide",gold,x,y+1.035,z,.91,.08,.16)
+        for _,side in ipairs({-1,1}) do
+            box("proof_head",iron,x+side*.49,y+1.20,z,.18,.26,.31)
+        end
+        object("proof_cuvette",disc,glass,x,y+1.14,z,.102,.20,.102)
+    elseif kind=="altar" then
+        box("altar_foot",dark,x,y+.13,z,1.41,.26,.71)
+        box("altar_stone",stone,x,y+.52,z,1.18,.60,.62)
+        box("altar_slab",dark,x,y+.87,z,1.45,.15,.74)
+        box("altar_cloth",velvet,x-.24,y+1.005,z,.63,.07,.70)
+        object("offering_basin",disc,gold,x+.31,y+1.01,z+.045,.20,.13,.20)
+        object("offering_basin_interior",disc,water,x+.31,y+1.082,z+.045,.15,.012,.15)
+        for _,side in ipairs({-1,1}) do
+            box("oratory_candle",linen,x+side*.48,y+1.09,z-.23,.07,.21,.07)
+            box("oratory_flame",wax,x+side*.48,y+1.23,z-.23,.042,.08,.041)
+        end
     elseif kind and kind~="window" then
         table_at(x,y,z,kind=="wide_table" and 2.86 or 1.48,.76)
         box("working_surface",kind=="garden" and ink or linen,x+.13,y+1.01,z,.82,.07,.52)
@@ -353,8 +372,10 @@ end
 
 local function light_room(s,room,y)
     local x,h,z=room_lamp_point(room,y)
-    eng.render.set_light(chandelier_light,{pos={x,h,z},range=10,color={9.2,5.51,2.69},
-        dir={room.nx,room.nz,room.light+Rooms.position(s,room)}})
+    local swing=Rooms.position(s,room)
+    local color=room.dark and {1.6*swing,1.3*swing,.91*swing} or {9.2,5.51,2.69}
+    eng.render.set_light(chandelier_light,{pos={x,h,z},range=10,color=color,
+        dir={room.nx,room.nz,room.light+swing}})
 end
 
 local function room_door(s,room,y,ceiling)
@@ -370,10 +391,12 @@ local function room_door(s,room,y,ceiling)
     box("worn_sill",dark,x,y+.015,z,room.width,.03,.32,yaw)
     local panel=box(room.id,wood,x,y+room.height/2,z,room.width-.03,room.height-.04,.11,yaw)
     local handle=box("room_door_handle",gold,x,y+1.06,z,.13,.073,.26,yaw)
-    local lx,lh,lz=room_lamp_point(room,y)
-    box("lamp_bracket",iron,lx+room.nx*.28,lh-.18,lz+room.nz*.28,.23,.11,.77,yaw)
-    object("lamp_bowl",disc,gold,lx,lh-.13,lz,.19,.11,.19)
-    box("lamp_wick",wax,lx,lh,lz,.058,.16,.065,yaw)
+    if not room.dark then
+        local lx,lh,lz=room_lamp_point(room,y)
+        box("lamp_bracket",iron,lx+room.nx*.28,lh-.18,lz+room.nz*.28,.23,.11,.77,yaw)
+        object("lamp_bowl",disc,gold,lx,lh-.13,lz,.19,.11,.19)
+        box("lamp_wick",wax,lx,lh,lz,.058,.16,.065,yaw)
+    end
     local leaf={room=room,y=y,panel=panel,handle=handle}
     local group=working and working.room_leaves or room_leaves
     group[#group+1]=leaf

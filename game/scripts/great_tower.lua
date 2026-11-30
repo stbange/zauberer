@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- Elevations are metres above the gate. The engine's local zero is the bedroom.
-GreatTower = {version=1, foot=3, kitchen=4, stillhouse=6, forge=7, hall=9, herbarium=15, bedroom=18}
+GreatTower = {version=1, foot=3, kitchen=4, stillhouse=6, forge=7, measures=8, hall=9, archive=14, herbarium=15, bedroom=18}
 local T=GreatTower
 T.floors={
     {"foundation",-9,20,{{"seep",0,-4,"spring"},{"outfall",4,2,"barrel"}}},
@@ -14,7 +14,7 @@ T.floors={
         {"lab_fire",-3.2,-.7,"hearth"}}},
     {"forge",21,19,{{"workshop",3.04,-1.3,"workbench"},{"fabricate",4,2,"anvil"},{"proof",-4,-4,"workbench"},
         {"fitter_book",0,-4,"desk"}}},
-    {"measures",27,19,{{"measure",3.04,-1.3,"still"},{"calorimeter",4,2,"table"},{"proof",-4,-4,"workbench"},{"monochord",0,-4,"table"}}},
+    {"measures",27,19,{{"measure",3.04,-1.3,"still"},{"calorimeter",4,2,"table"},{"proof",-4,-4,"proof_bench"},{"monochord",0,-4,"table"}}},
     {"ritual",33,18,{{"floor_circle",0,0},{"slate",1.77,-2.62},{"chalk_store",0,13.1,"chest"}}},
     {"pacts",45,18,{{"summon",3.04,-1.3,"pact"},{"boundaries",0,-4,"table"},{"guest_cell",4,2,"bed"},
         {"freight",8.56,-2.78,"lower_cage"},{"upper_cage",10.65,-2.78,"upper_cage"}}},
@@ -22,7 +22,7 @@ T.floors={
     {"casting",59,16.5,{{"spell",3.04,-1.3,"still"},{"practice_screen",2.76,-.72},{"field_scope",0,-4,"table"}}},
     {"library",66,15,{{"folio",0,-4,"shelf"},{"library_table",0,0,"wide_table"},{"circulation",4,2,"desk"},
         {"plate",3.04,-1.3,"workbench"}}},
-    {"archive",73,15,{{"chronicle",0,-4,"shelf"},{"oratory",4,-4,"pact"},{"parlour",4,2,"table"},{"record_desk",-4,2,"desk"}}},
+    {"archive",73,15,{{"chronicle",0,-4,"shelf"},{"oratory",4,-4,"altar"},{"parlour",4,2,"table"},{"record_desk",-4,2,"desk"}}},
     {"herbarium",80,14,{{"herbarium",0,-4,"garden"},{"drawers",4,2,"rack"},{"drying",4,-4,"drying_rack"}}},
     {"clockroom",88,14,{{"armillary",0,-4,"sight"},{"star_sight",4,-4,"table"},{"clockwork",4,2,"workbench"}}},
     {"solar",96,13,{{"day_desk",0,-4,"desk"},{"guest",4,2,"bed"},{"breakfast_shelf",4,-4,"bell_shelf"},
@@ -39,6 +39,7 @@ local fittings={hearth={.54,.87},shelf={1.5,.24},rack={1.5,.24},still={.53,1.25}
     bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.48,.33},screen={.96,.1},
     anvil={.42,.30},wide_table={1.43,.38},table={.74,.38},desk={.74,.38},workbench={.74,.38},
     pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},drying_rack={.74,.38},bell_shelf={.74,.38},
+    proof_bench={.74,.38},altar={.74,.38},
     lower_cage={.73,.65},upper_cage={.73,.65},flue_bank={1.95,.60}}
 T.ritual_scale=.0238
 

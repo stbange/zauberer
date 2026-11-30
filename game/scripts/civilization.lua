@@ -609,7 +609,7 @@ function C.act(s,id,value)
         return "history_succeeded",420
     end
     if id=="history_offering" then
-        local tower=GreatTower.inside(s) and s.tower.floor==14 and not s.tower.flight
+        local tower=GreatTower.at_station(s,"oratory")
         local ward=ward_office(s,"chapel")
         if not tower and not ward and not near_site(s,"port") and not near_site(s,"parish") then return "history_out_of_reach",0 end
         if c.last_offering==c.day then return "history_already",0 end
@@ -617,6 +617,11 @@ function C.act(s,id,value)
         c.last_offering=c.day
         local chosen=s.world.civilization.cults[(ward=="port" or near_site(s,"port")) and 2 or 1]
         c.answer={god=chosen.god,site=chosen.site,at=s.life.seconds,sign="bell"}
+        if tower then
+            local note=Practice.note(s,"history_offered",chosen.god)
+            note.tag,note.origin="observation","oratory"
+            note.passages={{"history.answer","history.person."..chosen.god}}
+        end
         return "history_offered",120
     end
 end
