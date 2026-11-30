@@ -25,7 +25,11 @@ local function noise(seed,stream,x,z,side)
     return lerp(north,south,v)/prime
 end
 
+local region_world,regions,region_count=nil,{},0
 function L.region_at(w,rx,rz)
+    local key=rx.."/"..rz
+    if region_world==w and regions[key] then return regions[key] end
+    if region_world~=w or region_count==256 then region_world,regions,region_count=w,{},0 end
     local rank=L.hash(w.seed,711,rx,rz)%4096
     local outlet,low
     for _,d in ipairs(cardinal) do
@@ -38,7 +42,10 @@ function L.region_at(w,rx,rz)
     end
     local influence={}
     for i=1,3 do influence[i]=(L.hash(w.seed,718+i,rx,rz)%2001-1000)/1000 end
-    return {x=rx,z=rz,rank=rank,outlet=outlet,influence=influence}
+    local region={x=rx,z=rz,rank=rank,outlet=outlet,influence=influence}
+    regions[key]=region
+    region_count=region_count+1
+    return region
 end
 
 function L.sky(w,x,z)
@@ -96,15 +103,20 @@ local function surface(w,x,z)
     return total
 end
 
-function L.ground(w,x,z)
+local carve_channel
+
+local function ground(w,x,z,channels)
     -- Rendered slabs and footsteps agree at the same canonical 8 m cells.
     local step=8
     local cx,cz=math.floor(x/step)*step+step/2,math.floor(z/step)*step+step/2
     local height=surface(w,cx,cz)-w.landscape.datum
     -- A level apron reaches through the great gate, then meets the valley grade.
     local slope=ease(clamp((math.sqrt(cx*cx+cz*cz)-26)/24,0,1))
-    return math.floor(height*slope*5+.5)/5-Parish.tower_height
+    local channel=channels and w.landscape.version>=3 and carve_channel(w,cx,cz) or 0
+    return math.floor((height*slope-channel)*5+.5)/5-Parish.tower_height
 end
+
+function L.ground(w,x,z) return ground(w,x,z,true) end
 
 local function segment(x,z,a,b)
     local dx,dz=b[1]-a[1],b[2]-a[2]
@@ -211,36 +223,53 @@ function L.edge(w,x,z,xx,zz)
     return {math.max(x,xx)*L.region,z*L.region+along}
 end
 
-local drainage={}
+local drainage_world,drainage,drainage_count=nil,{},0
 
 local flow_world,flows,flow_count=nil,{},0
-local function runoff(w,x,z)
+local basin_world,basins,basin_count=nil,{},0
+local function runoff(w,x,z,day)
     -- One tenth to one millimetre per day after evaporation and soil storage.
     local tenths=1+L.hash(w.seed,762,x,z)%10
-    return math.floor(L.region*L.region*tenths/10)
+    local rate=math.floor(L.region*L.region*tenths/10)
+    if day then
+        local latitude=L.sky(w,(x+.5)*L.region,(z+.5)*L.region)
+        return Watershed.measure(latitude,rate,day)
+    end
+    return rate
 end
 
-function L.water_balance(w,rx,rz)
+local function upstream(w,rx,rz)
     local key=rx.."/"..rz
-    if flow_world==w and flows[key] then return flows[key] end
-    if flow_world~=w or flow_count==32 then flow_world,flows,flow_count=w,{},0 end
-    local incoming,soil=0,0
+    if basin_world==w and basins[key] then return basins[key] end
+    if basin_world~=w or basin_count==32 then basin_world,basins,basin_count=w,{},0 end
+    local sources={}
     local function collect(x,z,depth)
-        if depth==6 then
-            soil=soil+runoff(w,x,z)
-            return
-        end
         for _,d in ipairs(cardinal) do
             local ux,uz=x+d[1],z+d[2]
             local outlet=L.region_at(w,ux,uz).outlet
             if outlet and outlet.x==x and outlet.z==z then
-                incoming=incoming+runoff(w,ux,uz)
-                collect(ux,uz,depth+1)
+                sources[#sources+1]={ux,uz,depth==5}
+                if depth<5 then collect(ux,uz,depth+1) end
             end
         end
     end
     collect(rx,rz,0)
-    local rain=runoff(w,rx,rz)
+    basins[key]=sources
+    basin_count=basin_count+1
+    return sources
+end
+
+function L.water_balance(w,rx,rz,day)
+    local key=rx.."/"..rz.."/"..(day or "average")
+    if flow_world==w and flows[key] then return flows[key] end
+    if flow_world~=w or flow_count==32 then flow_world,flows,flow_count=w,{},0 end
+    local incoming,soil=0,0
+    for _,source in ipairs(upstream(w,rx,rz)) do
+        local amount=runoff(w,source[1],source[2],day)
+        incoming=incoming+amount
+        if source[3] then soil=soil+amount end
+    end
+    local rain,season=runoff(w,rx,rz,day)
     local outlet=L.region_at(w,rx,rz).outlet
     local sink
     if not outlet then
@@ -248,41 +277,61 @@ function L.water_balance(w,rx,rz)
     end
     local outgoing=outlet and rain+incoming-soil or 0
     local result={rain=rain,incoming=incoming,outgoing=outgoing,soil=soil,
-        terminal=rain+incoming-outgoing-soil,sink=sink}
+        terminal=rain+incoming-outgoing-soil,sink=sink,season=season}
     flows[key]=result
     flow_count=flow_count+1
     return result
 end
 
-local function channel_width(w,rx,rz)
+local function channel_width(w,rx,rz,day)
     if w.landscape.version<2 then return 110 end
-    local flow=L.water_balance(w,rx,rz).outgoing
+    local flow=L.water_balance(w,rx,rz,day).outgoing
     return (4.2+math.min(9.4,4.4*math.sqrt(flow/1e9)))^2
 end
 
-local function rivers(w,rx,rz)
-    if drainage.world==w and drainage.x==rx and drainage.z==rz then return drainage.lines,drainage.lake end
+local function rivers(w,rx,rz,day)
+    local key=rx.."/"..rz.."/"..(day or "average")
+    if drainage_world==w and drainage[key] then return unpack(drainage[key]) end
+    if drainage_world~=w or drainage_count==16 then drainage_world,drainage,drainage_count=w,{},0 end
     local here=L.region_at(w,rx,rz)
     local hub={(rx+.5)*L.region,(rz+.5)*L.region}
     local lines={}
     if here.outlet then
-        lines[#lines+1]={hub,L.edge(w,rx,rz,here.outlet.x,here.outlet.z),channel_width(w,rx,rz)}
+        lines[#lines+1]={hub,L.edge(w,rx,rz,here.outlet.x,here.outlet.z),channel_width(w,rx,rz,day)}
     end
     for _,d in ipairs(cardinal) do
         local x,z=rx+d[1],rz+d[2]
         local neighbour=L.region_at(w,x,z)
         local out=neighbour.outlet
         if out and out.x==rx and out.z==rz then
-            lines[#lines+1]={hub,L.edge(w,x,z,rx,rz),channel_width(w,x,z)}
+            lines[#lines+1]={hub,L.edge(w,x,z,rx,rz),channel_width(w,x,z,day)}
         end
     end
     local lake
     if not here.outlet and w.landscape.version>=2 then
-        local basin=L.water_balance(w,rx,rz)
+        local basin=L.water_balance(w,rx,rz,day)
         if basin.sink=="lake" then lake={hub[1],hub[2],36+math.min(70,math.sqrt(basin.terminal/2e6))} end
     end
-    drainage={world=w,x=rx,z=rz,lines=lines,lake=lake}
+    drainage[key]={lines,lake}
+    drainage_count=drainage_count+1
     return lines,lake
+end
+
+carve_channel=function(w,x,z)
+    if x*x+z*z<=15000^2 then return 0 end
+    local lines,lake=rivers(w,math.floor(x/L.region),math.floor(z/L.region))
+    local depth=0
+    for _,line in ipairs(lines) do
+        local distance=segment(x,z,line[1],line[2])
+        if distance<line[3]*2.25 then
+            depth=math.max(depth,2.5*ease(1-math.sqrt(distance/line[3])/1.5))
+        end
+    end
+    if lake then
+        local distance=((x-lake[1])^2+(z-lake[2])^2)/lake[3]^2
+        if distance<1.44 then depth=math.max(depth,3.4*ease(1-math.sqrt(distance)/1.2)) end
+    end
+    return depth>0 and not L.on_road(w,x,z) and depth or 0
 end
 
 function L.on_road(w,x,z,without_spurs)
@@ -302,10 +351,10 @@ function L.on_road(w,x,z,without_spurs)
     return false
 end
 
-function L.water(w,x,z,without_spurs)
+function L.water(w,x,z,without_spurs,day)
     if math.abs(z)<9800 and math.abs(x-L.river_x(w,z))<9 then return not L.on_road(w,x,z,without_spurs) end
     if x*x+z*z>15000^2 then
-        local lines,lake=rivers(w,math.floor(x/L.region),math.floor(z/L.region))
+        local lines,lake=rivers(w,math.floor(x/L.region),math.floor(z/L.region),day)
         for _,line in ipairs(lines) do
             if segment(x,z,line[1],line[2])<line[3] then return not L.on_road(w,x,z,without_spurs) end
         end
@@ -314,8 +363,14 @@ function L.water(w,x,z,without_spurs)
     -- The engine's coordinate origin is the bedroom. Sea level is ten
     -- metres below the gate, and an existing road can form a causeway.
     local sea=-Parish.tower_height-10
-    return L.biome(w,x,z)=="coast" and L.ground(w,x,z)<sea and not L.on_road(w,x,z,without_spurs)
+    return L.biome(w,x,z)=="coast" and ground(w,x,z,false)<sea and not L.on_road(w,x,z,without_spurs)
 end
+
+function L.water_day(s)
+    if s.world.landscape.version>=3 then return Watershed.day(s.world,s.life.seconds) end
+end
+
+function L.wet(s,x,z) return L.water(s.world,x,z,false,L.water_day(s)) end
 
 function L.connect_gate_road(w)
     local land=w.landscape
@@ -352,7 +407,7 @@ function L.init(w)
         {id="port",x=14200+rnd(4800),z=-20500-rnd(6300),style="port",households=260+rnd(92),name=rnd(12)},
         {id="province",x=25700+rnd(4100),z=-12400-rnd(4500),style="market",households=95+rnd(66),name=rnd(12)},
     }
-    w.landscape={version=2,road=road,places=places,
+    w.landscape={version=3,road=road,places=places,
         home={biome=layout==3 and "upland" or "forest",river=direction*(60+rnd(96)),layout=layout}}
     w.landscape.datum=surface(w,4,4)
     w.distance={sight=distance}
@@ -485,8 +540,10 @@ end
 function L.rebase(s)
     if s.x>=-64 and s.x<64 and s.z>=-64 and s.z<64 then return false end
     local room,ward,physical,wading,swimming=s.land.room,s.land.ward,s.land.physical,s.land.wading,s.land.swimming
+    local flooded=s.land.flooded
     L.place(s,L.position(s))
     s.land.room,s.land.ward,s.land.physical,s.land.wading,s.land.swimming=room,ward,physical,wading,swimming
+    s.land.flooded=flooded
     return true
 end
 
@@ -1091,7 +1148,7 @@ function L.clear(s,x,z,margin,airborne)
             return false
         end
     end
-    if not airborne and L.water(s.world,wx,wz) and not FieldMagic.crosses_water(s)
+    if not airborne and L.wet(s,wx,wz) and not FieldMagic.crosses_water(s)
         and not Ford.supports(s,wx,wz,margin) and not Ford.wadable(s,wz) then return false end
     if s.field.walkable then
         local route=Trail.frontier(s.world,s.field.axis)

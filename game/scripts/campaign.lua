@@ -108,10 +108,11 @@ end
 
 function Campaign.spend(s, seconds, outside)
     if outside==nil then outside=s.outside end
-    local shelter
+    local shelter,day
     if Overland.active(s) then
         if s.land.room then outside=false;shelter=Overland.room_air(s) end
         s.life.field_temperature=outside and Overland.temperature(s) or nil
+        if outside then day=Overland.water_day(s) end
     end
     Life.spend(s.life,seconds,outside,function()
         local magic=FieldMagic.before(s)
@@ -129,6 +130,7 @@ function Campaign.spend(s, seconds, outside)
         Scriptorium.advance(s);Waypact.advance(s,dt);Inkbench.advance(s,dt)
         if dt>0 then TowerHouse.advance(s,dt);Civilization.advance(s) end
     end)
+    if day then Ford.rising(s,day) end
     Observatory.settle(s)
     Civilization.advance(s)
     if s.life.rival_seconds >= 10800 and not s.rival_claim then

@@ -10,8 +10,25 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from playtest import field_fixture, run_script
 
+AXES = ("heaven", "hell", "order", "chaos", "magic", "mundane")
 
-def run(game, web, seed):
+
+def play_frontier(game, web, axis, round_trip):
+    with TemporaryDirectory(prefix=f"zauberer-{axis}-walk-") as directory:
+        profile = Path(directory)
+        source = field_fixture("frontier_journey.lua")
+        back_frames = "245000" if round_trip else "5000"
+        for leg, frames in (("setup", "8"), ("out", "245000"), ("back", back_frames)):
+            fixture = profile / f"frontier_walk_{leg}.lua"
+            choices = f'frontier_axis="{axis}"\nfrontier_phase="{leg}"\n'
+            if round_trip:
+                choices += 'frontier_round_trip=true\n'
+            fixture.write_text(choices + source, encoding="utf-8")
+            run_script(game, web, 493, fixture, profile, frames)
+        print(f"Reached {axis} on foot, read the sky, used the gate, restarted and returned.", flush=True)
+
+
+def run(game, web, seed, all_frontiers=False):
     source = field_fixture("continuous_journey.lua")
     with TemporaryDirectory(prefix="zauberer-parish-walk-") as directory:
         profile = Path(directory)
@@ -20,14 +37,8 @@ def run(game, web, seed):
             fixture.write_text(f'continuous_phase="{leg}"\n' + source, encoding="utf-8")
             run_script(game, web, seed, fixture, profile, "130000")
             print(f"Parish walk {leg} passed on seed {seed}", flush=True)
-    with TemporaryDirectory(prefix="zauberer-frontier-walk-") as directory:
-        profile = Path(directory)
-        source = field_fixture("frontier_journey.lua")
-        for leg, frames in (("setup", "8"), ("out", "245000"), ("back", "5000")):
-            fixture = profile / f"frontier_walk_{leg}.lua"
-            fixture.write_text(f'frontier_phase="{leg}"\n' + source, encoding="utf-8")
-            run_script(game, web, 493, fixture, profile, frames)
-        print("Mundane frontier reached on foot, with a survey stop, a realm crossing and an exact return.", flush=True)
+    for frontier in AXES if all_frontiers else ("mundane",):
+        play_frontier(game, web, frontier, all_frontiers)
     with TemporaryDirectory(prefix="zauberer-district-walk-") as directory:
         profile = Path(directory)
         source = field_fixture("district_journey.lua")
@@ -44,6 +55,14 @@ def run(game, web, seed):
             fixture.write_text(f'room_phase="{leg}"\n' + source, encoding="utf-8")
             run_script(game, web, 493, fixture, profile, frames)
         print("Walked through the infirmary door and restarted with the mage inside and the door closed.", flush=True)
+    with TemporaryDirectory(prefix="zauberer-watershed-") as directory:
+        profile = Path(directory)
+        source = field_fixture("watershed_journey.lua")
+        for leg, frames in (("setup", "8"), ("rise", "600"), ("recover", "1800")):
+            fixture = profile / f"watershed_{leg}.lua"
+            fixture.write_text(f'water_phase="{leg}"\n' + source, encoding="utf-8")
+            run_script(game, web, 493, fixture, profile, frames)
+        print("Saved during a seasonal flood, restarted at the same point and swam ashore.", flush=True)
 
 
 if __name__ == "__main__":
@@ -52,5 +71,6 @@ if __name__ == "__main__":
     host.add_argument("--game", type=lambda p: Path(p).resolve())
     host.add_argument("--web", type=lambda p: Path(p).resolve())
     cli.add_argument("--seed", type=int, default=493)
+    cli.add_argument("--all-frontiers", action="store_true", help="Walk the full round trip for all six realms")
     args = cli.parse_args()
-    run(args.game, args.web, args.seed)
+    run(args.game, args.web, args.seed, args.all_frontiers)

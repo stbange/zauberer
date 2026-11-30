@@ -95,18 +95,25 @@ end
 
 function F.legacy_depth(s) return swimming_depth*(s.swimming or 0) end
 
-function F.splash(s)
+function F.splash(s,flooding)
     if FieldMagic.crosses_water(s) then return false end
     if L.active(s) then
         local x,z=L.position(s)
-        if s.land.room or not L.water(s.world,x,z) or F.supports(s,x,z,.18) then return false end
-        s.land.wading,s.land.swimming=0,true
+        if s.land.room or not L.wet(s,x,z) or F.supports(s,x,z,.18) then return false end
+        s.land.wading,s.land.swimming,s.land.flooded=0,true,flooding or nil
     elseif s.outside and not s.stair and s.field.kind=="valley" and TowerArt.stream(s.x,s.z,0) then
         s.swimming=0
     else return false end
     s.life.exposure=math.min(1,s.life.exposure+.06)
-    Practice.note(s,"field_water_landing")
+    Practice.note(s,flooding and "region_flooded" or "field_water_landing")
     return true
+end
+
+function F.rising(s,day)
+    if not L.active(s) or s.land.room or s.land.wading or s.life.dead or FieldMagic.height(s)>0 then return end
+    if L.water_day(s)==day then return end
+    local x,z=L.position(s)
+    if x*x+z*z>15000^2 and not L.water(s.world,x,z,false,day) then F.splash(s,true) end
 end
 
 local function immersion(progress,dt,in_water)
@@ -119,8 +126,8 @@ function F.wade(s,dt)
     if L.active(s) and s.land.wading then
         local x,z=L.position(s)
         local old=s.land.wading
-        s.land.wading=immersion(old,dt,L.water(s.world,x,z) and not FieldMagic.crosses_water(s))
-        if not s.land.wading then s.land.swimming=nil end
+        s.land.wading=immersion(old,dt,L.wet(s,x,z) and not FieldMagic.crosses_water(s))
+        if not s.land.wading then s.land.swimming,s.land.flooded=nil,nil end
         return s.land.wading~=old
     elseif s and s.swimming then
         local old=s.swimming
@@ -138,7 +145,7 @@ function F.advance(s,ice)
     ice.solid=remainder-ice.drift
     if not L.active(s) or s.land.room or s.land.wading or FieldMagic.crosses_water(s) then return end
     local x,z=L.position(s)
-    if F.on_sheet(s,x,z) and not F.supports(s,x,z,.18) and L.water(s.world,x,z) then
+    if F.on_sheet(s,x,z) and not F.supports(s,x,z,.18) and L.wet(s,x,z) then
         s.land.wading=0
         Life.injure(s.life,"strain",1200)
         s.life.exposure=math.min(1,s.life.exposure+.06)

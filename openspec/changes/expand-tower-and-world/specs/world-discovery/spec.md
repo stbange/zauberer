@@ -65,6 +65,12 @@ The geography SHALL support multiple climates, ecotones, settlement forms and vi
 - **THEN** the same road reaches the square and connects to roads beyond the region boundary. The path and remaining distance update as the mage walks, and selecting the destination spends no time.
 - **AND** after restarting across the boundary, the mage resumes at the saved position and can continue to the district's public hall on foot.
 
+#### Scenario: Survey and survive a seasonal flood
+
+- **WHEN** precipitation, evaporation and snow storage change the runoff on a new world's survey date
+- **THEN** each downstream basin counts the same water leaving its upstream neighbours. The riverbed stays fixed while the estimated wet width changes. Surveyed causeways remain passable.
+- **AND** a rising bank can leave the mage in the water at the occupied position. The mage can restart there, swim onto dry ground and read the water balance in the survey map.
+
 #### Scenario: A ford, a city and an endpoint
 
 - **WHEN** the mage leaves the parish, travels through a different biome to a city and follows documented conditions to a realm threshold

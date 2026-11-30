@@ -609,7 +609,9 @@ function ui.view()
     local s=ui.run
     local place=t(Survey.place(s))
     local notice=ui.notice
-    if ui.mode=="walk" and s and s.land and s.land.wading then notice=t("msg.ford_wade") end
+    if ui.mode=="walk" and s and s.land and s.land.wading then
+        notice=t(s.land.flooded and "msg.region_flooded" or "msg.ford_wade")
+    end
     if ui.mode=="walk" and ui.land_destination and Overland.active(s) and not s.land.room
         and (notice=="" or notice==t("msg.inspect_nearby")) then
         local goal=ui.land_destination

@@ -31,6 +31,8 @@ Open **Surveyed roads** in the survey map and select a destination for direction
 
 Farther out, **Surveyed roads** lists nearby generated towns by name and district. Their branch roads run from the main road grid to the square. The map traces the selected route through each junction. You can choose the tower gate again from a district road to get directions home.
 
+Newly generated worlds show daily precipitation, evaporation and water stored as snow in the regional survey. Riverbeds keep their shape while the water widens or recedes. Water can rise around a mage on a low bank. The mage can swim ashore, including after a restart. Earlier campaigns keep their original relief and channel widths.
+
 Find the public hall east of the square or follow a ward road to the house that faces the square. Inspect the door, open it and walk to the counter. You can step outside while the door is still open or close it after clearing the sill. A checkpoint keeps both your position and the state of the door.
 
 Choose a frontier in **Surveyed roads** and follow the trail out of the parish. The halfway cairn has a staff for sighting the sun and predicting its position on arrival. The approach, record stone and gate stand in the same landscape. You cross into the realm through its prepared magical gate and return to the same point on the trail, even after saving inside the realm.
@@ -73,7 +75,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.45% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.41% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -83,11 +85,12 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Flight and landing | Native and packaged WASM crossed the ford on a loaded carpet, restarted in flight, landed and retrieved the load. A second landing in the ford left the mage swimming at the point of contact, with a continuous route to shore. |
 | Settlement doors | The market expedition enters the granary and public hall on foot. The assize journey opens the capital court and market guild doors and resumes inside the guild with a vote still in transit. |
 | The vow | The native and packaged WASM traversal starts with the tower's bedchamber before seed generation. Accepting the vow preserves the view, furniture layout and closed bedroom doors. |
-| Frontier travel | The Mundane journey chooses directions, walks to the cairn and gate, crosses on the gate's terms and reloads on the far side. Returning restores the mage's human-world position and heading. |
+| Frontier travel | The extended test walks from the parish to every realm gate on both hosts. It surveys, performs the crossing, reloads beyond the gate, restores the same position and heading on the human side and walks the route home. Run the traversal test with `--all-frontiers` for these longer journeys. |
 | Hell's circles | Native and packaged WASM rescue journeys descend and climb all three flights. A stair checkpoint test verifies the same tread and heading, and an older Hell checkpoint restores to its original circle. |
 | District roads | Native and packaged WASM walked a route of 4.35 km from one generated district to another. The mage saved across the 65,536 m region boundary, resumed in place and walked into the destination hall. Road units also sample continuous routes in negative coordinates. |
 | Radial rooms | Door geometry and sight tests cover five layouts for each new room. The infirmary journey checks the closed leaf, dresses an injury at the bed and resumes inside with the door shut. A matched native render verified that the closed leaf blocks the lamp's light at the sill. |
 | Crowns and charters | Native and packaged WASM copied the quay counterpart and later the imperial succession roll at their desks. Both recorded the same compact, dates and imperial seat. Units check document origins and succession dates across 64 seeds. |
+| Seasonal water | Units compare daily storage, losses and flow across adjacent basins. Native and packaged WASM crossed the date boundary on a low bank, restarted in the water at the same position and swam ashore. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

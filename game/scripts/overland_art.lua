@@ -8,7 +8,7 @@ local meshes,pieces={},{}
 local door_entities={}
 local tiles={}
 local hall
-local tile_world,tile_x,tile_z
+local tile_world,tile_x,tile_z,tile_day
 local gate_preview={land={cx=0,cz=0},outside=true}
 local tile_radius=5
 local outer_span=8*(2*tile_radius+1)
@@ -227,7 +227,7 @@ local function finish_ground(s,cellx,cellz)
             for v=math.floor(z/27)-3,math.floor(z/27)+3 do
                 local seed=L.hash(w.seed,759,u,v)
                 local wx,wz=u*27+seed%21,v*27+math.floor(seed/21)%22
-                if seed%3~=0 and not L.on_road(w,wx,wz) and not L.water(w,wx,wz)
+                if seed%3~=0 and not L.on_road(w,wx,wz) and not L.wet(s,wx,wz)
                     and wx*wx+wz*wz>45^2 then
                     local height=3+seed%22*.29
                     local a=math.floor((wx-centre_x)/outer_span+.5)
@@ -248,10 +248,10 @@ local function clear_tiles()
     tile_world=nil
 end
 
-local function begin_ground(s,cx,cz)
+local function begin_ground(s,cx,cz,day)
     local cells,keep={},{}
     local ox,oz=s.land.cx*L.chunk,s.land.cz*L.chunk
-    if tile_world~=s.world then clear_tiles() end
+    if tile_world~=s.world or tile_day~=day then clear_tiles() end
     for r=0,tile_radius do
         for x=-r,r do for z=-r,r do
             if math.max(math.abs(x),math.abs(z))==r then
@@ -269,7 +269,7 @@ local function begin_ground(s,cx,cz)
     for id,old in pairs(tiles) do
         if not keep[id] then eng.scene.despawn(old.id);tiles[id]=nil end
     end
-    tile_world,tile_x,tile_z=s.world,ox,oz
+    tile_world,tile_x,tile_z,tile_day=s.world,ox,oz,day
     return {cells=cells,cursor=1,cx=cx,cz=cz}
 end
 
@@ -291,7 +291,7 @@ local function stream_ground(s)
         local c=soil[biome]
         local hue=.95+(L.hash(w.seed,734,cell[1],cell[2])%13)*.005
         local mat={color={c[1]*hue,c[2]*hue,c[3]*hue,1},roughness=.98,cast_shadow=false}
-        if L.water(w,wx,wz) then mat=water
+        if L.wet(s,wx,wz) then mat=water
         elseif L.on_road(w,wx,wz) then mat=road
         else
             local surface=surface_names[biome]
@@ -444,9 +444,10 @@ function A.sync(s)
     end
     local x,z=L.position(s)
     local cx,cz=math.floor(x/8),math.floor(z/8)
+    local day=x*x+z*z>14900^2 and L.water_day(s) or nil
     local separate_room=s.land.room and not s.land.physical
     local place=separate_room and (s.land.ward or s.land.room) or (cx.."/"..cz)
-    local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel)
+    local wanted=s.id.."/"..place.."/"..s.land.cx.."/"..s.land.cz.."/"..tostring(s.land_parcel).."/"..tostring(day)
     local clerk=Civilization.clerk(s)
     if clerk then wanted=wanted.."/"..tostring(FieldMagic.person(s,clerk.id).health==0) end
     local ice=Ford.ice(s)
@@ -472,7 +473,7 @@ function A.sync(s)
         eng.render.set_light(lantern,{color={0,0,0}})
         -- Show a resumed room immediately. Give the surrounding terrain its own frame budget.
         if s.land.physical then hall(s,L.indoor_building(s)) end
-        loading=begin_ground(s,cx,cz)
+        loading=begin_ground(s,cx,cz,day)
     end
     eng.render.set_light(sun,{color={1.18,1.15,1.11}})
     key=wanted
