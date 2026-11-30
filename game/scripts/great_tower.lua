@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- Elevations are metres above the gate. The engine's local zero is the bedroom.
-GreatTower = {version=1, foot=3, kitchen=4, stillhouse=6, forge=7, hall=9, bedroom=18}
+GreatTower = {version=1, foot=3, kitchen=4, stillhouse=6, forge=7, hall=9, herbarium=15, bedroom=18}
 local T=GreatTower
 T.floors={
     {"foundation",-9,20,{{"seep",0,-4,"spring"},{"outfall",4,2,"barrel"}}},
@@ -23,7 +23,7 @@ T.floors={
     {"library",66,15,{{"folio",0,-4,"shelf"},{"library_table",0,0,"wide_table"},{"circulation",4,2,"desk"},
         {"plate",3.04,-1.3,"workbench"}}},
     {"archive",73,15,{{"chronicle",0,-4,"shelf"},{"oratory",4,-4,"pact"},{"parlour",4,2,"table"},{"record_desk",-4,2,"desk"}}},
-    {"herbarium",80,14,{{"herbarium",0,-4,"garden"},{"drawers",4,2,"rack"},{"drying",4,-4,"table"}}},
+    {"herbarium",80,14,{{"herbarium",0,-4,"garden"},{"drawers",4,2,"rack"},{"drying",4,-4,"drying_rack"}}},
     {"clockroom",88,14,{{"armillary",0,-4,"sight"},{"star_sight",4,-4,"table"},{"clockwork",4,2,"workbench"}}},
     {"solar",96,13,{{"day_desk",0,-4,"desk"},{"guest",4,2,"bed"},{"breakfast_shelf",4,-4,"table"},
         {"solar_cage",10.65,-2.78,"upper_cage"}}},
@@ -38,7 +38,7 @@ local fittings={hearth={.54,.87},shelf={1.5,.24},rack={1.5,.24},still={.53,1.25}
     sight={.61,.36},windlass={.85,.40},tub={.87,.87},barrel={.57,.57},spring={.57,.57},
     bed={.66,1.01},chest={.59,.35},crate={.59,.35},keepsake={.48,.33},screen={.96,.1},
     anvil={.42,.30},wide_table={1.43,.38},table={.74,.38},desk={.74,.38},workbench={.74,.38},
-    pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},
+    pact={.74,.38},garden={.74,.38},serving={.74,.38},ink={.74,.38},drying_rack={.74,.38},
     lower_cage={.73,.65},upper_cage={.73,.65},flue_bank={1.95,.60}}
 T.ritual_scale=.0238
 
@@ -68,6 +68,17 @@ end
 
 function T.level(s) return T.floors[s.tower.floor] end
 function T.base(i) return T.floors[i][2]-Parish.tower_height end
+
+function T.at_station(s,id)
+    if not T.inside(s) or s.tower.flight or FieldMagic.height(s)>0 then return false end
+    for _,node in ipairs(T.level(s)[4]) do
+        if node[1]==id then
+            local x,z=node[2],node[3]
+            return (s.x-x)^2+(s.z-z)^2<2.16^2 and TowerRooms.visible(s,s.x,s.z,x,z,id)
+        end
+    end
+    return false
+end
 function T.fire(s,i)
     if i==T.kitchen then return s.life end
     if i==T.bedroom then return s.tower.bedfire end

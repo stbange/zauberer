@@ -40,7 +40,8 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return fmt("tower.stair",level(i),T.floors[i][2]).."\n"..t("tower.walk_stair")
     end,function() return {stair_action("tower_landing",T.landing(ui.run))} end)
 
-    for _,name in ipairs({"infirmary","guest_cell","guest"}) do
+    for _,room in pairs(TowerRooms.layouts) do
+        local name=room.name
         local id=name.."_door"
         read(id,function()
             local s=ui.run
@@ -387,9 +388,31 @@ function GreatTowerUI.attach(m,ui,t,fmt,link,action,button,menu)
         return title,body,options
     end
     for _,id in ipairs({"seep","receiving","privy",
-            "chalk_store","guest_cell","parlour","drying","guest"}) do
+            "chalk_store","guest_cell","parlour","guest"}) do
         read(id,description(id))
     end
+    read("drying",function()
+        local s=ui.run
+        local rack=s.works.drying
+        local sample=rack and rack.sample
+        local air,rate=Herbs.drying_air(s)
+        local text=fmt("drying.air",t(rack and rack.vent and "drying.vent_open" or "drying.vent_closed"),air,rate)
+        if sample then
+            return text.."\n"..fmt("drying.measurement",t("herb."..sample.species),sample.dry_g+sample.water_g,sample.water_g)
+                .."\n"..fmt("drying.specimen",Herbs.origin(sample.origin,t),Herbs.vitality(sample)*100)
+        end
+        local selected=Herbs.sample(s)
+        return text.."\n"..(selected and fmt("drying.selected",t("herb."..selected.species)) or t("msg.no_specimen"))
+    end,function()
+        local rack=ui.run.works.drying
+        local options={action("drying_vent",rack and rack.vent and "do.drying_shut" or "do.drying_open")}
+        if rack and rack.sample then
+            options[#options+1]=action("drying_weigh")
+            options[#options+1]=action("drying_wait")
+            options[#options+1]=action("drying_collect")
+        else options[#options+1]=action("drying_load") end
+        return options
+    end)
     local folio=m.folio
     function m.folio()
         local title,body,options=folio()

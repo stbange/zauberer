@@ -1,9 +1,10 @@
 -- SPDX-License-Identifier: MIT
-TowerRooms={version=1}
+TowerRooms={version=2}
 local R=TowerRooms
-local definitions={
+R.layouts={
     [5]={name="infirmary",bearing=117,half=26,width=1.55,light=10},
     [10]={name="guest_cell",bearing=117,half=23,width=1.38,light=12},
+    [15]={name="drying",bearing=45,half=29,width=1.52,light=15},
     [17]={name="guest",bearing=117,half=25,width=1.36,light=14},
 }
 local plans={}
@@ -12,7 +13,7 @@ local thickness=.13
 
 function R.plan(s,index)
     local floor=index or s.tower.floor
-    local definition=definitions[floor]
+    local definition=R.layouts[floor]
     if not definition then return end
     local variation=s.tower.variants[floor]
     local key=floor*5+variation

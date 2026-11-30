@@ -4,6 +4,7 @@ local plots=CraftCatalog.herbs
 local drawers=8
 local capacitance=.004
 local bare_resistance=120000
+local retained_ratio=.08
 
 local function bed(shade)
     return {seeded=false,shaded=shade or false,moisture=0,growth=0,stress=0,wet_h=0,frost_h=0,light_h=0}
@@ -45,6 +46,27 @@ end
 
 function Herbs.vitality(sample)
     return 2^(-sample.age/(plots[sample.species].half_h*3600))
+end
+
+local function moisture_ageing(sample)
+    return sample.water_g and (.20+.80*sample.water_g/plots[sample.species].moisture_g) or 1
+end
+
+function Herbs.drying_air(s)
+    local temperature=TowerHouse.temperature(s,GreatTower.herbarium)
+    local rack=s.works.drying
+    local airflow=rack and rack.vent and 3.7 or .62
+    return temperature,airflow*2^((temperature-12)/15)
+end
+
+local function dry(s,sample,dt)
+    local temperature,rate=Herbs.drying_air(s)
+    local limit=sample.dry_g*retained_ratio
+    local falling=math.min(dt,(sample.water_g-limit)*3600/rate)
+    local initial=moisture_ageing(sample)
+    sample.water_g=math.max(limit,sample.water_g-rate*dt/3600)
+    local final=moisture_ageing(sample)
+    sample.age=sample.age+2^((temperature-15)/10)*(falling*(initial+final)/2+(dt-falling)*final)
 end
 
 local function consume(w)
@@ -97,9 +119,10 @@ function Herbs.elapse(s,dt)
         local ageing=2^((math.max(-5,math.min(35,s.life.room))-15)/10)
         for _,sample in ipairs(w.samples) do
             local protected=math.min(sample.sealed,dt)
-            sample.age=sample.age+(dt-protected)*ageing;sample.sealed=sample.sealed-protected
+            sample.age=sample.age+(dt-protected)*ageing*moisture_ageing(sample);sample.sealed=sample.sealed-protected
         end
     end
+    if w.drying and w.drying.sample then dry(s,w.drying.sample,dt) end
     local test=w.plate_test
     local first=test and math.min(dt,test.left) or dt
     for _,p in ipairs(w.plates) do discharge(p,first) end
@@ -156,8 +179,45 @@ local function coat(s,sample)
     return "plate_coated",law.onset_s
 end
 
+local function drying(s,id,sample)
+    if not GreatTower.at_station(s,"drying") then return "drying_reach",0 end
+    local w=s.works
+    local rack=w.drying or {vent=false}
+    if id=="drying_vent" then
+        rack.vent=not rack.vent;w.drying=rack
+        return rack.vent and "drying_open" or "drying_closed",4
+    elseif id=="drying_load" then
+        if rack.sample then return "drying_occupied",0 end
+        if not sample then return "no_specimen",0 end
+        if sample.sealed>0 then return "drying_sealed",0 end
+        local mass=plots[sample.species]
+        rack.sample={species=sample.species,grade=sample.grade,origin=sample.origin,born=sample.born,
+            count=1,age=sample.age,sealed=0,dry_g=sample.dry_g or mass.dry_g,water_g=sample.water_g or mass.moisture_g}
+        w.drying=rack
+        consume(w)
+        return "drying_loaded",12
+    end
+    local piece=rack.sample
+    if not piece then return "drying_empty",0 end
+    if id=="drying_collect" then
+        if #w.samples>=drawers then return "drawers_full",0 end
+        w.samples[#w.samples+1]=piece
+        w.drawer=#w.samples;rack.sample=nil
+        return "drying_collected",12
+    elseif id=="drying_weigh" then
+        local note=Practice.note(s,"drying_weighed",piece.species)
+        note.tag,note.origin="observation","drying"
+        note.passages={{"drying.measurement","herb."..piece.species,piece.dry_g+piece.water_g,piece.water_g}}
+        return "drying_weighed",12
+    end
+    return "drying_waited",1800
+end
+
+local rack_actions={drying_vent=true,drying_load=true,drying_collect=true,drying_weigh=true,drying_wait=true}
+
 function Herbs.act(s,id,value)
     local w=s.works;local p=w.beds[w.bed];local sample=Herbs.sample(s)
+    if rack_actions[id] then return drying(s,id,sample) end
     if id=="bed_pick" then w.bed=3-w.bed;return "bed_picked",0
     elseif id=="plant" then return sow(s,value or "emberseed")
     elseif id=="irrigate" then

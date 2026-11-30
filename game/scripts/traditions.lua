@@ -47,11 +47,7 @@ function T.at_record(s)
 end
 
 function T.at_archive(s)
-    if not T.enabled(s.world) or not GreatTower.inside(s) or s.tower.flight
-        or GreatTower.level(s)[1]~="archive" then return false end
-    for _,node in ipairs(GreatTower.level(s)[4]) do
-        if node[1]=="record_desk" then return (s.x-node[2])^2+(s.z-node[3])^2<2.16^2 end
-    end
+    return T.enabled(s.world) and GreatTower.at_station(s,"record_desk")
 end
 
 function T.passages(w,id)

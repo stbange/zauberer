@@ -59,6 +59,8 @@ Follow the river to the marked millrace below the parish to perform **Mercy of t
 
 In the stillhouse, **The Telltale Joint** stains the first leaking joint during the next ten minutes. Compare a dry run with a loose inlet or outlet at the thermal bench. The two joints put losses in different places and need to be tightened by hand. **Prime the Pump** transfers a measured priming charge beside the cistern windlass. The next pump stroke is faster when the kitchen tank can supply the rest of the measure.
 
+At +80 m, choose a specimen at the drawers, then open the drying room door and walk to the tray. Load one specimen, open or close the air vent and take a reading. The tray shows temperature, total mass and moisture. Drying continues as you spend time elsewhere. Returning the specimen to a drawer preserves its origin, grade and remaining moisture.
+
 ## Screens from the preview
 
 These frames show campaigns played in the browser and native builds. The native frames use the engine's capture camera.
@@ -73,7 +75,7 @@ These frames show campaigns played in the browser and native builds. The native 
 | [![The cooling header and wash bench in the stillhouse](screenshots/stillhouse-header.jpg)](screenshots/stillhouse-header.jpg)<br>The stillhouse cooling header and its stopcock. | [![Smoke rising from the tower’s three chimneys into a snowy sky](screenshots/tower-flues.jpg)](screenshots/tower-flues.jpg)<br>Separate chimney outlets on the observing crown. |
 | [![The forge repair record after the millwright refitted the drive](screenshots/forge-repair.jpg)](screenshots/forge-repair.jpg)<br>The millwright’s signed repair for the bellows drive. | [![An open oak door with the infirmary bed and lamp beyond](screenshots/infirmary.png)](screenshots/infirmary.png)<br>The infirmary seen through its open oak door. |
 | [![The two leaves of the open great gate from the winter road](screenshots/great-gate.png)](screenshots/great-gate.png)<br>The open great gate from the winter road. | [![The stair between Hell's upper circles under an orange sky](screenshots/hell-physical-stair.png)](screenshots/hell-physical-stair.png)<br>The open stair between Hell's upper circles. |
-| [![The summoned bailiff holds a brass key beside a stair door](screenshots/bailiff-key.png)](screenshots/bailiff-key.png)<br>The bailiff beside the stair whose key it holds. | |
+| [![The summoned bailiff holds a brass key beside a stair door](screenshots/bailiff-key.png)](screenshots/bailiff-key.png)<br>The bailiff beside the stair whose key it holds. | [![Open louvres and a silverfrond specimen on a slatted tray](screenshots/herbarium-drying.png)](screenshots/herbarium-drying.png)<br>The loaded drying rack at +80 m. |
 
 The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-ART.md).
 
@@ -82,7 +84,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Check | Local result |
 | --- | --- |
 | C host unit tests | Passed at 98.73% executable-line coverage |
-| Lua campaign and pack units | Passed at 95.19% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
+| Lua campaign and pack units | Passed at 95.07% executable-line coverage. The expansion fixtures exercise 256 seed-and-vow combinations and all 312 field entries. |
 | Native and packaged WASM journeys | Both hosts walked the tower, borrowed a condenser, completed ordered double distillation, and corrected a reversed glyph. A stopped 0.50 kg measure resumed after reload. A 240 kg grain delivery earned a seal, and the seal survived a reload in transit. Both hosts completed all four vows on two seeds and produced identical reports. |
 | Workshop and assize controls | The stillhouse tests compare a dry run with separate inlet and outlet leaks. A mid-cut reload retains the measured fuel, heat, vapour, smoke and receiver mass. A paid forge repair survives a reload and restores one fitting with its reserved binder. Two seal combinations can seat different candidates, and an assize with no majority refunds its pledges. |
 | Desktop, touch and virtual WebXR | All three controls reached the kitchen, entrance, both basements and crown. Chromium reopened the saved hall on desktop and touch. The simulated headset used the journal and floor plan through its controller. [Software-renderer timings](frame-measurements.md#great-tower-preview) |
@@ -101,6 +103,7 @@ The Zauberer contributors license the screenshots under [CC BY 4.0](../LICENSE-A
 | Seasonal water | Units compare daily storage, losses and flow across adjacent basins. Native and packaged WASM crossed the date boundary on a low bank, restarted in the water at the same position and swam ashore. |
 | Bailiff's pact | Both hosts drew the same seeded ring and invoked the bailiff at a barred stair. The return stayed pending across a restart on the sill and closed the same latch when the mage stepped clear. Units also check an automatic return at expiry. |
 | Millrace diversion | Both hosts walked to the bank mark, performed the working and restarted halfway through it. The upstream gauge went from 6.000 to 4.000 tonnes as the meadow stake rose to 2.000 tonnes. The journal kept one receipt. |
+| Herbarium drying | Both hosts opened the drying room, transferred one specimen, worked the vent, weighed the tray and restarted between readings. The specimen kept 4 g of solid matter and returned to a drawer with about 5.07 g of moisture and its original provenance. |
 | OpenSpec and catalogue | All five OpenSpec changes validated in strict mode. The legacy 300-entry reference matches its catalogue. |
 
 This preview exposes the new campaign alongside the original. The full plan still includes specialized side rooms and more kinds of tower work, seasonal terrain and distant districts, broader government and history, further catalogue trials, and qualification on a physical phone and headset. [Milestone status and acceptance criteria](../openspec/changes/expand-tower-and-world/tasks.md)

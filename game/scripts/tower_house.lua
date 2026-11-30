@@ -49,9 +49,9 @@ function H.install(s,morning)
     end
 end
 
-function H.temperature(s)
-    local floor=s.tower.floor
-    if s.tower.flight or s.tower.route then return 5+(s.life.room-5)*.05 end
+function H.temperature(s,floor)
+    if not floor and (s.tower.flight or s.tower.route) then return 5+(s.life.room-5)*.05 end
+    floor=floor or s.tower.floor
     if floor==T.bedroom then return s.tower.bedfire.room end
     if floor==T.kitchen then return s.life.room end
     if floor==T.stillhouse then return s.tower.furnace.room end

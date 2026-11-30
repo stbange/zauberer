@@ -151,6 +151,16 @@ def play(game, web, out):
         traditions = saved_record(faith / "saves", "faith_witness")
         assert traditions["parish"] == "parish" and traditions["province"] == "province"
         records[493]["traditions"] = traditions
+        dry = root / "drying"
+        dry.mkdir()
+        path = dry / "tray.lua"
+        fixture = field_fixture("drying_journey.lua")
+        for phase in ("setup", "dry", "resume"):
+            path.write_text(f'drying_phase="{phase}"\n' + fixture, encoding="utf-8")
+            run_script(game, web, 493, path, dry, "8" if phase == "setup" else "4500")
+        drying = saved_record(dry / "saves", "drying_witness")
+        assert drying["dry"] == 4 and drying["count"] == 2 and 4000 < drying["moisture"] < 6000
+        records[493]["drying"] = drying
         pact = root / "bailiff"
         pact.mkdir()
         path = pact / "key.lua"

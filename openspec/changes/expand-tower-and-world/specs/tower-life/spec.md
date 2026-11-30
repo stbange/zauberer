@@ -22,7 +22,7 @@ The expansion SHALL provide the eighteen interior levels and open crown in the r
 
 #### Scenario: Enter and close a radial side room
 
-- **WHEN** a mage approaches the infirmary, pact guest chamber or solar guest room
+- **WHEN** a mage approaches the infirmary, pact guest chamber, herbarium drying room or solar guest room
 - **THEN** the walls and leaf block movement and observation from the corridor. The player can open the door from either side and walk in through the same sill. An occupied swing prevents closing.
 - **AND** each door keeps its angle and intent when saved. The main passage remains clear around the enclosure. The infirmary inspection and dressing are reachable on foot beside the bed.
 
@@ -45,6 +45,12 @@ The kitchen, bath, stillhouse, artificery, ritual hall, library, summoning room,
 
 - **WHEN** the mage stands within reach and looks along the receiver scale, the proof gauge or the clockroom eyepiece
 - **THEN** the close view moves continuously from the standing viewpoint and returns there when closed. The physical player position and clock stay fixed. An intervening wall or excessive distance keeps the standing view.
+
+#### Scenario: Follow one specimen through drying
+
+- **WHEN** the mage moves one specimen from the selected drawer to the herbarium tray, opens the vent and weighs it before and after spending campaign time
+- **THEN** moisture falls at a rate set by the air and vent. Solid mass stays fixed. The journal records the readings.
+- **AND** restarting preserves the tray, vent and specimen. Retrieving it once returns the same origin, grade and remaining moisture to a drawer.
 
 ### Requirement: The household moves real matter and spends real campaign time
 
