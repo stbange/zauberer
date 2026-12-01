@@ -20,6 +20,7 @@
   "web.storage": "The browser could not open the save store. Allow site storage and try again.",
   "web.movement": "Movement",
   "web.look": "Look",
+  "web.resume_look": "Resume mouse look",
   "web.mute": "Mute sound",
   "web.unmute": "Unmute sound",
   "web.fullscreen": "Full screen",

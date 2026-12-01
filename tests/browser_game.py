@@ -64,6 +64,52 @@ async def fitted_raster(page):
     }""", polling=100, timeout=10000)
 
 
+async def desktop_mouse_look(page, viewport):
+    resume = page.get_by_role("button", name="Resume mouse look")
+    folio = page.locator("#folio")
+    inspect = page.locator("#field-choices button")
+    x, y = viewport["width"] // 2, viewport["height"] // 2
+    locked = "document.pointerLockElement === document.getElementById('canvas')"
+
+    await expect(resume).to_be_visible()
+    target = await inspect.get_attribute("aria-label")
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    # Give the WASM input loop time to receive a press before releasing it.
+    await page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    await expect(folio).to_be_hidden()
+    await page.mouse.up()
+    await page.wait_for_function(locked)
+    await expect(resume).to_be_hidden()
+    await page.mouse.move(viewport["width"] - 1, y)
+    await expect(inspect).not_to_have_accessible_name(target)
+    await page.mouse.move(x, y)
+    await expect(inspect).to_have_accessible_name(target)
+
+    await page.mouse.down()
+    await expect(folio).to_be_visible()
+    await page.mouse.up()
+    await page.wait_for_function("!document.pointerLockElement")
+    await page.keyboard.press("l")
+    await expect(resume).to_be_hidden()
+    await expect(folio).to_be_visible()
+    assert not await page.evaluate(locked)
+
+    await page.locator("#back").click()
+    await resume.click()
+    await page.wait_for_function(locked)
+    await expect(folio).to_be_hidden()
+    await page.keyboard.press("Escape")
+    await expect(resume).to_be_visible()
+    await page.keyboard.press("l")
+    await page.wait_for_function(locked)
+    await expect(folio).to_be_hidden()
+    await page.keyboard.press("e")
+    await expect(folio).to_be_visible()
+    await page.wait_for_function("!document.pointerLockElement")
+    await page.locator("#back").click()
+
+
 async def exercise(browser, url, profile, viewport, screenshot_dir):
     mobile = profile != "desktop"
     context = await browser.new_context(viewport=viewport,
@@ -79,6 +125,10 @@ async def exercise(browser, url, profile, viewport, screenshot_dir):
     await fitted_raster(page)
     assert await page.title() == "Zauberer"
     assert await page.locator("#canvas").evaluate("el => !!el.getContext('webgl2')")
+    if mobile:
+        await expect(page.locator("#resume-look")).to_be_hidden()
+    elif browser.browser_type.name == "chromium":
+        await desktop_mouse_look(page, viewport)
     inspect = page.locator("#touch-use" if mobile else "#field-choices button")
     await page.evaluate("() => Module._za_look(180, 0)")
     await page.wait_for_function("() => JSON.parse(Module.UTF8ToString(Module._za_snapshot())).options.length === 0")

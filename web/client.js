@@ -2,6 +2,7 @@
 "use strict";
 const byId = id => document.getElementById(id);
 const canvas = byId("canvas");
+const resumeLook = byId("resume-look");
 const coarse = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 if (coarse) document.body.classList.add("touch");
 let language = {}, ready = false, current = null, previous = "", flushChain = Promise.resolve();
@@ -16,6 +17,7 @@ const game = (name, type, types, args) => Module.ccall(name,type,types,args);
 
 function report(message) {
     failure = true;
+    updateMouseLook();
     byId("loading").hidden = false;
     byId("load-label").textContent = message;
     byId("progress").hidden = true;
@@ -60,10 +62,31 @@ function setButtons(container, labels, focus, choose = command) {
     }
     Array.from(container.children).forEach((b,i) => b.classList.toggle("active",i+1===focus));
 }
+function canResumeLook() {
+    return typeof canvas.requestPointerLock === "function"
+        && ready && !failure && !coarse && current?.mode === "walk"
+        && !byId("credits-dialog").open && !window.ZaubererXR.immersive?.();
+}
+function updateMouseLook() {
+    const locked = document.pointerLockElement === canvas;
+    const walking = canResumeLook();
+    resumeLook.hidden = !walking || locked;
+    if (locked && !walking) document.exitPointerLock();
+}
+async function lockMouseLook() {
+    if (!canResumeLook()) return;
+    canvas.focus({preventScroll:true});
+    if (document.pointerLockElement) return;
+    try { await canvas.requestPointerLock(); }
+    catch { updateMouseLook(); }
+}
 function refresh() {
     if (!ready) return;
     const text = Module.UTF8ToString(Module._za_snapshot());
-    if (!text || text === previous) return;
+    if (!text || text === previous) {
+        updateMouseLook();
+        return;
+    }
     const s = JSON.parse(text);
     const opened = !current || s.mode !== current.mode || s.title !== current.title;
     previous = text; current = s;
@@ -96,10 +119,16 @@ function refresh() {
     if (opened) byId("folio").scrollTop = 0;
     if (s.terrain && !s.terrain.failed) requestTerrain(s.terrain);
     else if (!s.terrain) transferTicket = "";
-    if (s.panel && document.pointerLockElement === canvas) document.exitPointerLock();
+    updateMouseLook();
 }
 function keyChoice(event) {
     if (!ready || failure || event.ctrlKey || event.altKey || event.metaKey || byId("credits-dialog").open) return;
+    if (event.code === "KeyL" && canResumeLook()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (event.type === "keydown" && !event.repeat) lockMouseLook();
+        return;
+    }
     if (!current.panel && (event.code==="PageUp" || event.code==="PageDown")) {
         event.preventDefault();event.stopImmediatePropagation();
         if(event.type==="keydown")Module._za_look(0,event.code==="PageUp"?-15:15);
@@ -111,6 +140,10 @@ function keyChoice(event) {
     if (index===undefined || (index===-7 && event.target.closest?.("button,a"))) return;
     event.preventDefault();event.stopImmediatePropagation();
     if(event.type==="keydown" && (!event.repeat || index===-5 || index===-6)){
+        if (index === -2 && current.mode === "walk" && document.pointerLockElement === canvas) {
+            document.exitPointerLock();
+            return;
+        }
         const moving = index===-5 || index===-6;
         if (moving) canvas.focus({preventScroll:true});
         if (command(index) && moving) {
@@ -125,7 +158,11 @@ byId("journal").onclick = () => command(-3);
 byId("help").onclick = () => command(-4);
 byId("back").onclick = () => command(-2);
 byId("touch-use").onclick = () => command(-1);
-byId("credits").onclick = () => byId("credits-dialog").showModal();
+byId("credits").onclick = () => {
+    byId("credits-dialog").showModal();
+    updateMouseLook();
+};
+byId("credits-dialog").addEventListener("close", updateMouseLook);
 byId("sound").onclick = () => {
     if (!ready) return;
     muted = !muted; Module._za_mute(muted ? 1 : 0);
@@ -134,12 +171,15 @@ byId("sound").onclick = () => {
 };
 document.addEventListener("pointerlockchange", () => {
     if (ready) Module._eng_web_set_mouse_lock_state(document.pointerLockElement===canvas?1:0);
+    updateMouseLook();
 });
-canvas.addEventListener("click", () => {
-    canvas.focus();
-    if (!coarse && current && !current.panel && !document.pointerLockElement)
-        Promise.resolve(canvas.requestPointerLock?.()).catch(()=>{});
-});
+// SDL receives pointerdown before click. Keep the unlocked press out of its Inspect binding.
+canvas.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button === 0 && canResumeLook() && document.pointerLockElement !== canvas)
+        event.stopImmediatePropagation();
+}, true);
+canvas.addEventListener("click", event => { if (event.button === 0) lockMouseLook(); });
+resumeLook.onclick = lockMouseLook;
 function held(direction,down) {
     if (ready) game("eng_web_inject_action",null,["string","number"],[direction,down?1:0]);
 }
@@ -315,6 +355,7 @@ function suspendGame() {
     touchLook=null;
     checkpointProfile();
     ready=false;
+    updateMouseLook();
     Module.pauseMainLoop();
     window.ZaubererXR.suspend?.();
 }

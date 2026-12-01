@@ -36,6 +36,12 @@ Windows, Linux and macOS SHALL run a native first-person 3D game. Emscripten web
 - **WHEN** a desktop, touch or XR player moves to the workbench, picks up a receiver, pours, sets it down and selects a known gesture from the spell UI
 - **THEN** the same target and ordered operations reach the simulation on each device. A touch player can complete the sequence by touch alone, and an XR player can point and confirm the gesture choice.
 
+#### Scenario: Resume desktop browser mouse look
+
+- **WHEN** a desktop browser player returns to walking with the mouse released
+- **THEN** clicking the scene, using the Resume mouse look control or pressing L requests pointer lock without inspecting the aimed object or choosing an option.
+- **AND** opening a reading panel releases the pointer. The player can still inspect deliberately with E or the Inspect control.
+
 #### Scenario: Winter scene
 
 - **WHEN** the player looks from a lit hearth through the frosted window

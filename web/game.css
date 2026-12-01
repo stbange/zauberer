@@ -18,6 +18,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offs
 footer button{background:transparent;border:0;font-size:.83rem;padding:.3rem 0}
 #frame-tools{display:flex;flex-wrap:wrap;gap:.2rem .6rem}#frame-tools button{background:var(--control);border:1px solid var(--line);padding:.3rem .4rem}
 #reticle{position:absolute;left:50%;top:50%;width:4px;height:4px;background:#f4f6f6;border-radius:50%;box-shadow:0 0 0 1px #141819b8;transform:translate(-50%,-50%)}
+#resume-look{position:absolute;left:50%;top:calc(50% + 1.15rem);transform:translateX(-50%);white-space:nowrap;box-shadow:0 4px 16px #080b0e88}
+#resume-look kbd{margin-left:.7rem;padding:0 .28rem;border:1px solid var(--line);font-size:.77em;color:var(--silver)}
 #field{position:absolute;left:4cqw;bottom:4rem;max-width:26rem;text-shadow:0 2px 10px #07090b}
 #field-place,#place{color:var(--silver);font-size:.84rem;letter-spacing:.105em;text-transform:uppercase}
 h1{font-family:Cormorant,Georgia,serif;font-weight:500;letter-spacing:-.035em;line-height:1.03;margin:.4rem 0 .85rem;font-size:clamp(2.05rem,4.3cqw,3.65rem)}
