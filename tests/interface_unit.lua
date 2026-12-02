@@ -262,4 +262,44 @@ ui.mode="star_sight";ui.camera();ui.elapsed=ui.elapsed+.30;ui.camera()
 assert(math.abs(last_cam[3]+3.64)<.0001)
 immersive=true;ui.camera();assert(last_cam[3]==ui.z and not ui.lean)
 immersive=false;GreatTowerArt=original_tower_art
+
+-- Replacing a campaign keeps the old checkpoint until the seeded vow saves.
+GreatTowerArt={sync=noop,draw_gate=noop,pocket=function()return 8 end}
+saved={}
+ui.launch_seed=0;init()
+assert(not ui.run and ui.view().draft_seed==0 and ui.launch_seed==nil)
+local function research_oath()
+    key("interact");visible_label("vow.research.token");visible_label("price.comfort.name")
+    assert(ui.mode=="oath" and ui.view().body:find("World seed 0",1,true))
+end
+local before_seeded=calls
+research_oath();assert(calls==before_seeded)
+visible_label("do.vow_tower")
+local original_run=assert(ui.run)
+local generated=Codec.save(original_run.world)
+assert(calls==before_seeded+1 and ui.view().world_seed==0 and not ui.view().draft_seed)
+original_run.stock.water=.13
+original_run.life.seconds=7200
+original_run.discoveries.cast=true
+Practice.note(original_run,"saved")
+assert(Campaign.persist(original_run,eng.save))
+local before_reset=calls
+assert(ui.new_game(0))
+assert(not ui.run and ui.view().draft_seed==0 and ui.morning.stock.water==.75 and calls==before_reset)
+init()
+assert(ui.run.id==original_run.id and ui.run.stock.water==.13)
+assert(ui.new_game(0));research_oath()
+eng.save.write=function()return false end
+visible_label("do.vow_tower")
+assert(ui.mode=="oath" and not ui.run and ui.notice==Words["msg.save_error"])
+assert(Campaign.resume(eng.save).id==original_run.id and ui.morning.stock.water==.75)
+eng.save.write=old_write
+visible_label("do.vow_tower")
+local restarted=assert(ui.run)
+assert(restarted.id~=original_run.id and restarted.world.seed==0 and Codec.save(restarted.world)==generated)
+assert(restarted.stock.water==.75 and restarted.life.seconds==0 and Notebook.count(restarted)==0 and not restarted.discoveries.cast)
+init();assert(ui.run.id==restarted.id and ui.view().world_seed==0)
+assert(ui.new_game());key("interact");visible_label("vow.research.token");visible_label("price.comfort.name")
+visible_label("do.vow_tower");assert(ui.run.world.seed~=0)
+GreatTowerArt=original_tower_art
 World.generate=original_generate

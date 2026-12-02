@@ -23,10 +23,23 @@
 <h1 id="title"></h1><canvas id="survey-map" width="690" height="330" aria-hidden="true" hidden></canvas><p id="body"></p><div id="choices"></div></main>
 <section id="field" hidden><div id="field-place"></div><h1 id="field-title"></h1><div id="field-choices"></div><small id="hint"></small></section>
 <p id="notice" aria-live="polite"></p>
-<footer><span id="status"></span><div id="frame-tools" hidden><button id="measure-frames" data-key="web.frames_measure"></button><button id="download-frames" data-key="web.frames_download" hidden></button></div><button id="credits" data-key="web.credits"></button></footer>
+<footer><span id="status"></span><div id="frame-tools" hidden><button id="measure-frames" data-key="web.frames_measure"></button><button id="download-frames" data-key="web.frames_download" hidden></button></div>
+<div class="footer-controls"><button id="new-game" type="button" data-key="web.new_game" hidden></button><button id="credits" data-key="web.credits"></button></div></footer>
 <div id="touchpad" aria-hidden="true"><i></i></div>
 <button id="touch-use" data-key="web.interact" hidden></button>
 <div id="loading" role="status"><span class="loading-seal" aria-hidden="true"></span><h1>Zauberer</h1><p id="load-label"></p><progress id="progress" max="1" value="0"></progress><button id="retry" data-key="web.retry" hidden></button></div>
+<dialog id="new-game-dialog" aria-labelledby="new-game-title">
+<h1 id="new-game-title" data-key="web.new_game"></h1>
+<form id="new-game-form">
+<p id="current-seed" hidden></p>
+<label for="world-seed" data-key="web.world_seed"></label>
+<input id="world-seed" name="seed" inputmode="numeric" autocomplete="off" aria-describedby="seed-help" autofocus>
+<p id="seed-help" data-key="web.seed_help"></p>
+<p id="replace-campaign" data-key="web.replace_campaign" hidden></p>
+<p id="seed-error" role="alert" hidden></p>
+<div class="dialog-controls"><button id="cancel-new-game" type="button" data-key="web.cancel"></button><button type="submit" data-key="web.choose_vow"></button></div>
+</form>
+</dialog>
 <dialog id="credits-dialog"><h1 data-key="web.credits"></h1><p data-key="web.studio"></p><a href="game/assets/ART-CREDITS.md">CC BY 4.0</a><p><a href="notices/THIRD_PARTY_NOTICES.md">stbange/engine</a> · <a href="fonts/LICENSES.txt">OFL</a></p><form method="dialog"><button data-key="web.back"></button></form></dialog>
 </div>
 <script src="map.js"></script><script src="xr.js"></script><script src="client.js"></script><script src="zauberer.js"></script>

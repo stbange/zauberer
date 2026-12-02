@@ -67,10 +67,10 @@ function Campaign.resume(store)
     return s,head and head.slot
 end
 
-function Campaign.birth(seed, vow, price, store, tower_version, morning)
+function Campaign.birth(seed, vow, price, store, tower_version, morning, chosen_seed)
     local previous = newest(store)
     local rev = previous and previous.rank or 0
-    if previous then
+    if previous and not chosen_seed then
         seed=World.stream(seed,previous.rank+previous.seed)(1000000000)
         if seed==previous.seed then seed=seed%1000000000+1 end
     end

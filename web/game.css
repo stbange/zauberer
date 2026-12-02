@@ -16,6 +16,7 @@ button,a{font:inherit;color:inherit}button{cursor:pointer;pointer-events:auto;to
 button:hover{background:var(--selected);border-color:var(--silver)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 footer button{background:transparent;border:0;font-size:.83rem;padding:.3rem 0}
+.footer-controls{display:flex;align-items:center;gap:1rem;white-space:nowrap}
 #frame-tools{display:flex;flex-wrap:wrap;gap:.2rem .6rem}#frame-tools button{background:var(--control);border:1px solid var(--line);padding:.3rem .4rem}
 #reticle{position:absolute;left:50%;top:50%;width:4px;height:4px;background:#f4f6f6;border-radius:50%;box-shadow:0 0 0 1px #141819b8;transform:translate(-50%,-50%)}
 #resume-look{position:absolute;left:50%;top:calc(50% + 1.15rem);transform:translateX(-50%);white-space:nowrap;box-shadow:0 4px 16px #080b0e88}
@@ -45,6 +46,12 @@ progress{accent-color:var(--silver);width:min(12rem,60cqw);height:3px}#loading p
 #touchpad i{position:absolute;inset:32%;border:1px solid #e9edefa8;border-radius:50%;background:#bbc5c988}
 .touch.walk #field{left:4cqw;bottom:10.3rem}.touch.walk #field h1{font-size:1.8rem}.touch.walk #field-choices{display:none}
 dialog{width:min(24rem,90cqw);padding:1.2rem 1.5rem}dialog::backdrop{background:#171b1eed}dialog a{color:var(--silver)}[hidden]{display:none!important}
+#new-game-dialog{max-height:calc(var(--surface-height,100dvh) - 1.5rem);overflow:auto;border-top:2px solid var(--silver)}
+#world-seed{display:block;width:100%;margin:.3rem 0;padding:.6rem .7rem;border:1px solid var(--line);border-radius:2px;background:#1b1f22;color:var(--text);font:inherit}
+#world-seed:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#seed-help,#current-seed{font-size:.88rem;color:var(--silver)}
+#seed-error{color:#ffcbab}
+.dialog-controls{display:flex;justify-content:flex-end;gap:.5rem}
 @container game ((max-width:680px) or (max-height:460px)){
 header{top:max(.65rem,env(safe-area-inset-top));left:3cqw;right:3cqw}.brand{font-size:1.85rem;gap:.55rem}.seal{width:.95rem;height:.95rem}.tools{gap:.12rem}.tools button{font-size:.83rem;padding:.38rem .45rem}
 #folio{left:3cqw;width:min(94cqw,30rem);top:3.7rem;max-height:calc(100% - 7rem);transform:none;padding:.8rem 1rem}

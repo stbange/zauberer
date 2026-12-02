@@ -3,6 +3,8 @@
 const byId = id => document.getElementById(id);
 const canvas = byId("canvas");
 const resumeLook = byId("resume-look");
+const newGameButton = byId("new-game"), newGameDialog = byId("new-game-dialog");
+const seedField = byId("world-seed"), seedError = byId("seed-error");
 const coarse = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 if (coarse) document.body.classList.add("touch");
 let language = {}, ready = false, current = null, previous = "", flushChain = Promise.resolve();
@@ -11,13 +13,14 @@ let checkpointProfile = () => {};
 const lifetime = new AbortController();
 const realmRoot = "game/assets/realms/visual/";
 const realmPaths = new Map();
-let transferTicket = "";
+let transfer = null;
 const word = key => language[key] || key;
 const game = (name, type, types, args) => Module.ccall(name,type,types,args);
 
 function report(message) {
     failure = true;
-    updateMouseLook();
+    if (newGameDialog.open) newGameDialog.close();
+    updateFlatControls();
     byId("loading").hidden = false;
     byId("load-label").textContent = message;
     byId("progress").hidden = true;
@@ -65,26 +68,30 @@ function setButtons(container, labels, focus, choose = command) {
 function canResumeLook() {
     return typeof canvas.requestPointerLock === "function"
         && ready && !failure && !coarse && current?.mode === "walk"
-        && !byId("credits-dialog").open && !window.ZaubererXR.immersive?.();
+        && !byId("credits-dialog").open && !newGameDialog.open && !window.ZaubererXR.immersive?.();
 }
-function updateMouseLook() {
+function canStartNewGame() {
+    return ready && !failure && typeof Module._za_new_game === "function" && !window.ZaubererXR.immersive?.();
+}
+function updateFlatControls() {
     const locked = document.pointerLockElement === canvas;
     const walking = canResumeLook();
     resumeLook.hidden = !walking || locked;
     if (locked && !walking) document.exitPointerLock();
+    newGameButton.hidden = !canStartNewGame();
 }
 async function lockMouseLook() {
     if (!canResumeLook()) return;
     canvas.focus({preventScroll:true});
     if (document.pointerLockElement) return;
     try { await canvas.requestPointerLock(); }
-    catch { updateMouseLook(); }
+    catch { updateFlatControls(); }
 }
 function refresh() {
     if (!ready) return;
     const text = Module.UTF8ToString(Module._za_snapshot());
     if (!text || text === previous) {
-        updateMouseLook();
+        updateFlatControls();
         return;
     }
     const s = JSON.parse(text);
@@ -118,10 +125,15 @@ function refresh() {
     }
     if (opened) byId("folio").scrollTop = 0;
     if (s.terrain && !s.terrain.failed) requestTerrain(s.terrain);
-    else if (!s.terrain) transferTicket = "";
-    updateMouseLook();
+    else if (!s.terrain) transfer = null;
+    updateFlatControls();
 }
 function keyChoice(event) {
+    if (newGameDialog.open) {
+        // Keep text entry in the form while letting SDL observe key releases.
+        if (event.type === "keydown") event.stopImmediatePropagation();
+        return;
+    }
     if (!ready || failure || event.ctrlKey || event.altKey || event.metaKey || byId("credits-dialog").open) return;
     if (event.code === "KeyL" && canResumeLook()) {
         event.preventDefault();
@@ -160,9 +172,56 @@ byId("back").onclick = () => command(-2);
 byId("touch-use").onclick = () => command(-1);
 byId("credits").onclick = () => {
     byId("credits-dialog").showModal();
-    updateMouseLook();
+    updateFlatControls();
 };
-byId("credits-dialog").addEventListener("close", updateMouseLook);
+byId("credits-dialog").addEventListener("close", updateFlatControls);
+newGameButton.onclick = () => {
+    if (!canStartNewGame()) return;
+    seedField.value = current.draft_seed ?? "";
+    seedError.hidden = true;
+    seedField.removeAttribute("aria-invalid");
+    const saved = typeof current.world_seed === "number";
+    const currentSeed = byId("current-seed");
+    currentSeed.hidden = byId("replace-campaign").hidden = !saved;
+    if (saved) currentSeed.textContent = word("web.current_seed").replace("%d", current.world_seed);
+    releasePad();
+    touchLook = null;
+    Module.pauseMainLoop();
+    newGameDialog.showModal();
+    updateFlatControls();
+};
+byId("cancel-new-game").onclick = () => newGameDialog.close();
+newGameDialog.addEventListener("close", () => {
+    if (ready && !failure && !graphicsLost) Module.resumeMainLoop();
+    updateFlatControls();
+});
+seedField.addEventListener("input", () => {
+    seedError.hidden = true;
+    seedField.removeAttribute("aria-invalid");
+});
+byId("new-game-form").addEventListener("submit", event => {
+    event.preventDefault();
+    if (!canStartNewGame()) return;
+    const value = seedField.value.trim();
+    const seed = value === "" ? -1 : Number(value);
+    if (value !== "" && (!/^[0-9]+$/.test(value) || seed > 1000000000)) {
+        seedField.setAttribute("aria-invalid", "true");
+        seedError.textContent = word("web.seed_invalid");
+        seedError.hidden = false;
+        seedField.focus();
+        return;
+    }
+    checkpointProfile();
+    if (failure) return;
+    if (!Module._za_new_game(seed)) {
+        seedError.textContent = word("web.new_game_failed");
+        seedError.hidden = false;
+        return;
+    }
+    resetGraphicsRetry();
+    newGameDialog.close();
+    refresh();
+});
 byId("sound").onclick = () => {
     if (!ready) return;
     muted = !muted; Module._za_mute(muted ? 1 : 0);
@@ -171,7 +230,7 @@ byId("sound").onclick = () => {
 };
 document.addEventListener("pointerlockchange", () => {
     if (ready) Module._eng_web_set_mouse_lock_state(document.pointerLockElement===canvas?1:0);
-    updateMouseLook();
+    updateFlatControls();
 });
 // SDL receives pointerdown before click. Keep the unlocked press out of its Inspect binding.
 canvas.addEventListener("pointerdown", event => {
@@ -257,9 +316,10 @@ async function loadFiles(startupData) {
     Module._za_set_realm_streaming(deferred.size>0 ? 1 : 0);
 }
 async function requestTerrain(job) {
-    const ticket=JSON.stringify([job.names,job.attempt]);
-    if (ticket===transferTicket) return;
-    transferTicket=ticket;
+    const key=JSON.stringify([job.names,job.attempt]);
+    if (key===transfer?.key) return;
+    const request={key};
+    transfer=request;
     const fs=Module.FS;
     try {
         if (job.invalid) {
@@ -271,14 +331,14 @@ async function requestTerrain(job) {
             if (!path) throw new Error("Unlisted realm model "+name);
             if (!fs.analyzePath("/"+path).exists) await installFile(path);
         });
-        if (ready && !lifetime.signal.aborted && !graphicsLost) Module._za_realm_models_ready(1);
+        if (request===transfer && ready && !lifetime.signal.aborted && !graphicsLost) Module._za_realm_models_ready(1);
     } catch(error) {
-        if (ready && !lifetime.signal.aborted && !graphicsLost) {
+        if (request===transfer && ready && !lifetime.signal.aborted && !graphicsLost) {
             console.warn("[Zauberer]",error.message);
             Module._za_realm_models_ready(0);
         }
     }
-    if (ready && ticket===transferTicket) refresh();
+    if (ready && request===transfer) refresh();
 }
 function encodeSave(bytes) {
     let text="";
@@ -355,7 +415,7 @@ function suspendGame() {
     touchLook=null;
     checkpointProfile();
     ready=false;
-    updateMouseLook();
+    updateFlatControls();
     Module.pauseMainLoop();
     window.ZaubererXR.suspend?.();
 }

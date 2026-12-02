@@ -110,6 +110,21 @@ async def desktop_mouse_look(page, viewport):
     await page.locator("#back").click()
 
 
+async def read_campaign(page):
+    return await page.evaluate("() => JSON.parse(Module.UTF8ToString(Module._za_snapshot()))")
+
+
+async def stage_seed(page, press, seed):
+    dialog = page.get_by_role("dialog", name="New Game")
+    await press(page.get_by_role("button", name="New Game", exact=True))
+    await expect(dialog.get_by_text("Accepting a new vow replaces your current campaign.", exact=False)).to_be_visible()
+    await dialog.get_by_label("World seed").fill(str(seed))
+    await press(dialog.get_by_role("button", name="Choose a vow"))
+    await expect(dialog).to_be_hidden()
+    draft = await read_campaign(page)
+    assert draft["mode"] == "walk" and draft["draft_seed"] == seed and "world_seed" not in draft
+
+
 async def exercise(browser, url, profile, viewport, screenshot_dir):
     mobile = profile != "desktop"
     context = await browser.new_context(viewport=viewport,
@@ -172,12 +187,43 @@ async def exercise(browser, url, profile, viewport, screenshot_dir):
     assert (await page.locator("#body").inner_text()).strip()
     before = await page.locator("#body").inner_text()
     await press(page.locator("#choices button").last)
+    seeded = profile in ("desktop", "portrait") and browser.browser_type.name == "chromium"
+    if seeded:
+        old_seed = (await read_campaign(page))["world_seed"]
+        seed = 0 if mobile else (43 if old_seed == 42 else 42)
+        if not mobile:
+            await press(page.get_by_role("button", name="New Game", exact=True))
+            dialog = page.get_by_role("dialog", name="New Game")
+            seed_box = dialog.get_by_label("World seed")
+            await seed_box.fill("1e2")
+            await seed_box.press("Enter")
+            await expect(seed_box).to_have_attribute("aria-invalid", "true")
+            await expect(dialog.get_by_role("alert")).to_be_visible()
+            await press(dialog.get_by_role("button", name="Cancel"))
+            assert (await read_campaign(page))["world_seed"] == old_seed
+        await stage_seed(page, press, seed)
     await page.wait_for_timeout(300)
     await page.reload(wait_until="domcontentloaded")
     await page.wait_for_selector("#loading", state="hidden", timeout=90000)
     await press(page.locator("#journal"))
     assert before == await page.locator("#body").inner_text()
     await press(page.locator("#back"))
+    if seeded:
+        previous = await read_campaign(page)
+        assert previous["world_seed"] == old_seed
+        await stage_seed(page, press, seed)
+        await press(inspect)
+        await press(first)
+        await press(first)
+        await expect(page.locator("#body")).to_contain_text(f"World seed {seed}")
+        await press(first)
+        await expect(page.locator("#map")).to_be_visible()
+        restarted = await read_campaign(page)
+        assert restarted["world_seed"] == seed and restarted["revision"] > previous["revision"]
+        if not mobile:
+            await page.reload(wait_until="domcontentloaded")
+            await page.wait_for_selector("#loading", state="hidden", timeout=90000)
+            assert (await read_campaign(page))["world_seed"] == seed
     if mobile:
         assert await page.locator("#touchpad").is_visible()
     if screenshot_dir:

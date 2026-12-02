@@ -22,10 +22,13 @@ uint32_t za_hud_render(eng_ui_t *ui);
 void za_help(eng_ui_t *ui, const eng_runtime_t *rt);
 const char *za_snapshot(void);
 int za_choose(int index);
+int za_new_game(int seed);
 int za_set_realm_streaming(int enabled);
 int za_realm_models_ready(int delivered);
 int za_launch(int argc, char **argv);
 bool za_profile_open(const char *directory);
 void za_profile_close(void);
 extern const char *za_profile_root;
+enum { ZA_MAX_WORLD_SEED = 1000000000 };
+extern int za_launch_world_seed;
 #endif

@@ -14,6 +14,8 @@ You wake in the highest room of a cold tower. The hearth is out, the water is co
 
 The new campaign generates the parish, roads, trading towns, historical records and clues to the vow from the world seed. It has 312 field workings plus the 17 original effects. Existing campaigns resume from their saved layout. Choose **Use the original tower** to start a mage in the first-release layout. [Great Tower guide and test results](docs/great-tower.md) · [Implementation plan and remaining acceptance work](openspec/changes/expand-tower-and-world/tasks.md)
 
+On the web, choose **New Game** at the bottom of the screen and enter a world seed from **0 to 1,000,000,000**. Leave it blank for a random world. The new mage wakes in the bedchamber. Accepting a new vow replaces the active save.
+
 ## The first morning
 
 Choose a keepsake, commit to a vow, and make yourself breakfast. The handwritten folio and a copper plate offer different pieces of a working spell. Try it on the vessel at the bench. Move the pewter hood aside and bring the glass into view before you release the spell. To pursue the still’s second distillation, walk down to the village, visit the glassmaker and bring the borrowed instrument back. The still has a barometer, a flask thermometer and a snow-packed condenser. You can heat a batch for thirty seconds, inspect a cut, change receivers and compare the measured yield with an earlier run. The glassmaker’s tracing gives the radius, winding and direction of each ritual glyph. At the slate you can slide its pins, reverse a glyph and lift a chalk strip to see where the current stops. Your journal keeps the order of your trials and their results. The procedures change with every campaign. [The test vessel and its sight hood](docs/spell-sight.jpg)
@@ -88,7 +90,7 @@ cmake --build build --config Release --parallel
 cmake --install build --config Release --prefix "$PWD/dist/native"
 ```
 
-Launch `zauberer` or `zauberer.exe` inside `dist/native`. The installed game finds its assets from any working directory. For a reproducible fresh campaign, pass `--seed 42 --profile PATH` and choose an empty profile directory.
+Launch `zauberer` or `zauberer.exe` inside `dist/native`. The installed game finds its assets from any working directory. Pass `--world-seed 42` to start a new mage with that exact world seed. Add `--profile PATH` to keep it in a separate save directory. The engine's `--seed` option sets the random sequence for reproducible playtests.
 
 For the browser, activate Emscripten 7.0.1 and run the following from the repository root.
 

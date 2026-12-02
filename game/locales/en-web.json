@@ -32,6 +32,15 @@
   "web.walk": "Walk",
   "web.controls": "Controls",
   "web.begin": "Enter the tower",
+  "web.new_game": "New Game",
+  "web.world_seed": "World seed",
+  "web.current_seed": "Current world seed %d",
+  "web.seed_help": "Enter a whole number from 0 to 1,000,000,000. Leave the field blank for a random world.",
+  "web.seed_invalid": "Enter a whole number from 0 to 1,000,000,000.",
+  "web.replace_campaign": "Accepting a new vow replaces your current campaign. Until then, reloading resumes your saved mage.",
+  "web.choose_vow": "Choose a vow",
+  "web.cancel": "Cancel",
+  "web.new_game_failed": "Could not start a new game. Try again.",
   "web.studio": "Zauberer contributors",
   "web.credits": "Credits"
 }

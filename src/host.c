@@ -124,6 +124,11 @@ bool za_boot(eng_runtime_t *rt, char *error, size_t cap) {
         !load_manifest(rt, "scripts/modules.list", load_script, error, cap)) return false;
     if (stream_realm_models && !eng_runtime_exec_lua(rt,"defer realm artwork","RealmArt.streaming=true",error,cap))
         return false;
+    if (za_launch_world_seed >= 0) {
+        char command[96];
+        snprintf(command, sizeof(command), "Interface.launch_seed=%d", za_launch_world_seed);
+        if (!eng_runtime_exec_lua(rt, "set launch seed", command, error, cap)) return false;
+    }
     static const struct { const char *name; SDL_Scancode key; } bindings[] = {
         {"journal", SDL_SCANCODE_J}, {"read_map", SDL_SCANCODE_M}, {"back", SDL_SCANCODE_ESCAPE},
         {"next", SDL_SCANCODE_DOWN}, {"previous", SDL_SCANCODE_UP},
@@ -240,5 +245,14 @@ int za_choose(int index) {
     char command[96], result[160];
     snprintf(command, sizeof(command), "return tostring(Interface.choose(%d))", index);
     return eng_runtime_exec_lua(active_runtime, "player action", command, result, sizeof(result))
+        && strcmp(result, "true") == 0;
+}
+
+int za_new_game(int seed) {
+    if (!active_runtime || seed < -1 || seed > ZA_MAX_WORLD_SEED) return 0;
+    char command[96], result[160];
+    if (seed == -1) strcpy(command, "return tostring(Interface.new_game())");
+    else snprintf(command, sizeof(command), "return tostring(Interface.new_game(%d))", seed);
+    return eng_runtime_exec_lua(active_runtime, "start a new game", command, result, sizeof(result))
         && strcmp(result, "true") == 0;
 }

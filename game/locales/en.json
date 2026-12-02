@@ -52,6 +52,7 @@
   "oath.title": "A vow before dawn",
   "do.vow": "Use the original tower",
   "do.reconsider": "Return to the keepsakes",
+  "campaign.seed": "World seed %d",
   "do.observe": "Record the view",
   "hearth.body": "Wood on the grate %.2f kg · Split logs left %d\nThe hearth is %s. The damper is %s.",
   "flame": "alight",

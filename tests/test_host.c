@@ -58,7 +58,7 @@ static int test_runtime(const char *root, const char *repo) {
     eng_runtime_t *rt=eng_runtime_create(&cfg);
     CHECK(rt != NULL);
     CHECK(!za_realm_models_ready(1) && za_set_realm_streaming(1));
-    CHECK(!za_choose(1) && !*za_snapshot() && !za_checkpoint() && !za_flat_size(320, 180));
+    CHECK(!za_choose(1) && !za_new_game(0) && !*za_snapshot() && !za_checkpoint() && !za_flat_size(320, 180));
     za_mute(1); za_ray(0,0,0,1); za_look(0,0); za_xr_size(0,-4); za_xr_step(0,0,0);
     CHECK(!za_boot(rt,error,sizeof(error)));
     snprintf(dir,sizeof(dir),"%s/locales",root); CHECK(SDL_CreateDirectory(dir));
@@ -74,7 +74,8 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(!za_boot(rt,error,sizeof(error)) && strstr(error,"unit.lua"));
     CHECK(write_file(root,"scripts/unit.lua","function broken(") && !za_boot(rt,error,sizeof(error)));
     CHECK(write_file(root,"scripts/unit.lua","Interface={look=function(x,y) seen=x+y end, ray=function(x,z,dx,dz) pointed=x+z+dx+dz end,"
-        "choose=function(i) return i==1 or i==61 end,snapshot=function() return screen end}; screen='{}';"
+        "choose=function(i) return i==1 or i==61 end,snapshot=function() return screen end,"
+        "new_game=function(i) return i==nil or i==0 or i==1000000000 end}; screen='{}';"
         "RealmArt={complete_stream=function(ok) return RealmArt.streaming and ok end}"));
     snprintf(dir,sizeof(dir),"%s/assets/audio",root); CHECK(SDL_CreateDirectory(dir));
     CHECK(write_file(root,"assets/audio/clips.list","broken line") && !za_boot(rt,error,sizeof(error)));
@@ -86,6 +87,8 @@ static int test_runtime(const char *root, const char *repo) {
     CHECK(!za_set_realm_streaming(0) && za_realm_models_ready(1) && !za_realm_models_ready(0));
     CHECK(eng_runtime_exec_lua(rt,"escaped","return Words.hello",reply,sizeof(reply)) && !strcmp(reply,"Tower\n\"shelf\""));
     CHECK(za_choose(1) && !za_choose(2) && !za_choose(-9) && !za_choose(49) && za_choose(61) && !za_choose(62) && za_checkpoint());
+    CHECK(za_new_game(-1) && za_new_game(0) && za_new_game(ZA_MAX_WORLD_SEED)
+          && !za_new_game(11) && !za_new_game(-2) && !za_new_game(ZA_MAX_WORLD_SEED + 1));
     za_look(NAN,0); za_look(4,8); za_ray(0,0,NAN,1); za_ray(2,3,4,5);
     CHECK(eng_runtime_exec_lua(rt,"look and ray","return tostring(seen+pointed)",reply,sizeof(reply)) && !strcmp(reply,"26"));
     CHECK(!za_flat_size(0, 180) && za_flat_size(320, 180));
@@ -199,6 +202,14 @@ int main(int argc, char **argv) {
     CHECK(za_launch(10,explicit_args)==0);
     CHECK(za_profile_open(root) && za_launch(10,explicit_args)!=0);
     za_profile_close();
+    char *bad_seed[]={"Zauberer","--world-seed","12.5"};
+    CHECK(za_launch(2,bad_seed)!=0 && za_launch(3,bad_seed)!=0);
+    char engine_root[4096];
+    snprintf(engine_root,sizeof(engine_root),"%s/engine",argv[1]);
+    CHECK(write_file(root,"seed_start.lua","function playtest_verify() assert(Interface.launch_seed==0) end"));
+    char *seeded_args[]={"Zauberer","--profile",root,"--game",root,"--repo-root",engine_root,
+        "--world-seed","0","--headless","--test","seed_start.lua","--frames","1"};
+    CHECK(za_launch((int)(sizeof(seeded_args)/sizeof(*seeded_args)),seeded_args)==0);
     puts("Host, native controls, translated modules, profile locking and XR frames passed.");
     return 0;
 }

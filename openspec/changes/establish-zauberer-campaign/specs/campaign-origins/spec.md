@@ -43,6 +43,18 @@ The same generator version, content set, seed and accepted vow SHALL produce the
 - **WHEN** the player notes a successful procedure, leaves and restores the campaign
 - **THEN** the procedure still produces the documented effect under the recorded conditions.
 
+#### Scenario: Choose a world seed for a new mage
+
+- **WHEN** a player enters a whole-number seed from 0 to 1,000,000,000 in the web New Game dialog or supplies `--world-seed` to the native launcher
+- **THEN** the player wakes in the opening bedchamber. The entered number becomes the exact world seed when the player accepts the vow.
+- **AND** choosing the same seed, vow, price and tower layout with the same game content reproduces the initial generated world, with fresh inventory, time, discoveries and a separate campaign identity.
+
+#### Scenario: Replace an existing campaign
+
+- **WHEN** a player starts a new game with a living checkpoint and closes the game before accepting a new vow
+- **THEN** the earlier campaign can resume.
+- **AND** once the new vow is saved, reopening resumes the new mage.
+
 ### Requirement: Rival progress and personal endings
 
 AI rival mages SHALL pursue identifiable goals using spent in-world time and traceable resources. A player SHALL be able to observe the consequences of rival progress, fulfil their own vow and continue using the tower after its resolution.

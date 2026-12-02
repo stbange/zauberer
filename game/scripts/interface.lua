@@ -38,6 +38,25 @@ local function commit()
     return ok
 end
 
+local function reset_view()
+    ui.notice="";ui.elapsed=0;ui.footsteps=0;ui.hover_seconds=0;ui.wind=0;ui.crackle=0;ui.dirty=false;ui.distance_since_save=0
+    ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
+    ui.tower_destination,ui.land_destination=nil,nil
+    ui.lean,ui.inspection_blocked,ui.point,ui.freight_bell=nil,nil,nil,nil
+    ui.xr_side,ui.xr_forward=0,0
+end
+
+function ui.new_game(seed)
+    if ui.run and (ui.dirty or ui.run.life.dead) and not commit() then return false end
+    ui.run,ui.saved_slot,ui.vow,ui.price=nil,nil,nil,nil
+    ui.draft_seed=seed
+    reset_view()
+    begin_morning()
+    RealmArt.hide();RealmArt.transfer=nil
+    TowerArt.reset();menu("walk");ui.camera()
+    return true
+end
+
 local sound_for = {glass_breath="magic_resonance",glass_seal="magic_resonance",glass_turned="glass_set_down",ink_washed="pour_water",ink_wicking="pour_water",ink_eluted="pour_water",ink_visible="magic_resonance",ink_opened="greenhouse_work",new_flame="light_hearth",poured="pour_water",drunk="pour_water",
     way_chalked="magic_resonance",way_signed="threshold_arrival",
     hoist_filled="pour_water",hoist_poured="pour_water",hoist_raised="windlass_pawl",hoist_lowered="windlass_brake",
@@ -214,16 +233,19 @@ end
 
 function menus.oath()
     local function accept(tower_version)
-        local seed=math.floor(eng.math.range(1,1000000000))
-        ui.run=Campaign.birth(seed,ui.vow,ui.price,eng.save,tower_version,ui.morning)
+        local seed=ui.draft_seed or math.floor(eng.math.range(1,1000000000))
+        local morning=Codec.load(Codec.save(ui.morning))
+        ui.run=Campaign.birth(seed,ui.vow,ui.price,eng.save,tower_version,morning,ui.draft_seed~=nil)
+        if not commit() then ui.run=nil;return end
         ui.freight_bell=nil
-        ui.morning=nil
-        ui.run.x,ui.run.z,ui.run.yaw,ui.run.pitch=ui.x,ui.z,ui.yaw,ui.pitch
+        ui.morning,ui.draft_seed=nil,nil
         local w=ui.run.world
         if not ui.run.tower then TowerArt.reveal(w.scenery,w.copyhouse,w.distance.village) end
-        notify("vow");commit();menu("walk")
+        notify("vow");menu("walk")
     end
-    return t("oath.title"),t("vow."..ui.vow..".promise").."\n"..t("price."..ui.price..".line"),{
+    local promise=t("vow."..ui.vow..".promise").."\n"..t("price."..ui.price..".line")
+    if ui.draft_seed then promise=promise.."\n\n"..fmt("campaign.seed",ui.draft_seed) end
+    return t("oath.title"),promise,{
         button(t("do.vow_tower"),function() accept(GreatTower.version) end),link("case","do.reconsider"),
         button(t("do.vow"),function() accept(nil) end)}
 end
@@ -522,13 +544,7 @@ function menus.working()
     return t("loc.working"),fmt("working.body",math.floor((p.total-p.remaining)/60),math.ceil(p.total/60)),{}
 end
 function menus.death()
-    return t("death.title"),t("death.body"),{button(t("do.rebegin"),function()
-        if not commit() then return end
-        ui.run=nil; ui.vow=nil; ui.price=nil;begin_morning()
-        ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
-        ui.hover_seconds=0
-        RealmArt.hide();TowerArt.reset(); ui.notice=""; menu("walk")
-    end)}
+    return t("death.title"),t("death.body"),{button(t("do.rebegin"),function() ui.new_game() end)}
 end
 
 local back_to={price="case",oath="price",parts="spell",spell="bench",alchemy="bench",
@@ -601,6 +617,7 @@ function ui.view()
         return {mode="terrain",panel=true,place=t("terrain.parish"),title=t("terrain.title"),
             body=t(job.failed and "terrain.failed" or "terrain.loading"),options=job.failed and {t("web.retry")} or {},
             focus=1,notice="",status=progress(s),alive=not s.life.dead,revision=s.rev,checkpoint_slot=ui.saved_slot,
+            world_seed=s.world.seed,
             terrain={names=job.names,attempt=job.attempt,failed=job.failed,invalid=job.invalid}}
     end
     local title,body,items,map=menus[ui.mode]()
@@ -653,22 +670,22 @@ function ui.view()
         options=labels,focus=ui.focus,notice=notice,status=s and progress(s) or t("dawn"),
         toolbar=ui.mode~="working" and ui.mode~="death" and {back=t("web.back"),journal=t("web.journal"),map=t("web.map"),help=t("web.help")} or nil,
         alive=s and not s.life.dead or false, fire=s and s.life.lit or false,
-        hint=not s and t("help.start") or "",revision=s and s.rev or 0,checkpoint_slot=s and ui.saved_slot or nil}
+        hint=not s and t("help.start") or "",revision=s and s.rev or 0,checkpoint_slot=s and ui.saved_slot or nil,
+        world_seed=s and s.world.seed or nil,draft_seed=ui.draft_seed}
 end
 
 function ui.snapshot() return Codec.json(ui.view()) end
 
 function ui.init()
+    ui.draft_seed,ui.launch_seed=ui.launch_seed,nil
     ui.run,ui.saved_slot=Campaign.resume(eng.save)
-    ui.notice=""; ui.elapsed=0; ui.footsteps=0;ui.hover_seconds=0;ui.wind=0;ui.crackle=0;ui.dirty=false;ui.distance_since_save=0
+    if ui.draft_seed then ui.run,ui.saved_slot=nil,nil end
+    reset_view()
     local s=ui.run
     local marks=s and s.tower and s.tower.experiments
     ui.freight_bell=marks and marks.bell_rung
-    ui.x,ui.z,ui.yaw,ui.pitch=0.15,2,0,-4
     ui.morning=nil
     if not s then begin_morning() end
-    ui.tower_destination,ui.land_destination=nil,nil
-    ui.lean,ui.inspection_blocked=nil,nil
     TowerArt.build()
     ObservatoryArt.build()
     LunarArt.build()
